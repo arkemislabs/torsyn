@@ -59,6 +59,6 @@
     <text x="480" y="211" font-size="13" text-anchor="middle" fill="#2e1d10">OpenCode</text>
     <text x="670" y="211" font-size="13" text-anchor="middle" fill="#2e1d10">Cursor</text>
     <text x="860" y="211" font-size="13" text-anchor="middle" fill="#2e1d10">Gemini CLI</text>
-    <text x="480" y="262" font-size="12.5" text-anchor="middle" fill="#7d6a58">all five get memory and lesson saving; Claude Code and Codex also block repeat mistakes</text>
+    <text x="480" y="262" font-size="12.5" text-anchor="middle" fill="#7d6a58">all five get memory, lesson saving and the crew; Claude Code and Codex also get the guard</text>
   </g>
 </svg>

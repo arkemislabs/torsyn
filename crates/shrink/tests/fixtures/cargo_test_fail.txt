@@ -1,0 +1,112 @@
+   Compiling ledger v0.1.0 (<tmp>\cargofail)
+warning: unused variable: `unused_fee`
+ --> src\lib.rs:7:13
+  |
+7 |         let unused_fee = 1;
+  |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused_fee`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ledger` (lib) generated 1 warning (run `cargo fix --lib -p ledger` to apply 1 suggestion)
+warning: `ledger` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.98s
+     Running unittests src\lib.rs (target\debug\deps\ledger-afd66466173667a7.exe)
+
+running 73 tests
+test tests::balance_after_0_deposits ... ok
+test tests::balance_after_12_deposits ... ok
+test tests::balance_after_11_deposits ... ok
+test tests::balance_after_10_deposits ... ok
+test tests::balance_after_13_deposits ... ok
+test tests::balance_after_14_deposits ... ok
+test tests::balance_after_15_deposits ... ok
+test tests::balance_after_16_deposits ... ok
+test tests::balance_after_17_deposits ... ok
+test tests::balance_after_18_deposits ... ok
+test tests::balance_after_1_deposits ... ok
+test tests::balance_after_19_deposits ... ok
+test tests::balance_after_20_deposits ... ok
+test tests::balance_after_21_deposits ... ok
+test tests::balance_after_22_deposits ... ok
+test tests::balance_after_23_deposits ... ok
+test tests::balance_after_24_deposits ... ok
+test tests::balance_after_25_deposits ... ok
+test tests::balance_after_26_deposits ... ok
+test tests::balance_after_27_deposits ... ok
+test tests::balance_after_28_deposits ... ok
+test tests::balance_after_29_deposits ... ok
+test tests::balance_after_2_deposits ... ok
+test tests::balance_after_30_deposits ... ok
+test tests::balance_after_31_deposits ... ok
+test tests::balance_after_32_deposits ... ok
+test tests::balance_after_33_deposits ... ok
+test tests::balance_after_34_deposits ... ok
+test tests::balance_after_35_deposits ... ok
+test tests::balance_after_36_deposits ... ok
+test tests::balance_after_37_deposits ... ok
+test tests::balance_after_38_deposits ... ok
+test tests::balance_after_39_deposits ... ok
+test tests::balance_after_3_deposits ... ok
+test tests::balance_after_40_deposits ... ok
+test tests::balance_after_41_deposits ... ok
+test tests::balance_after_42_deposits ... ok
+test tests::balance_after_43_deposits ... ok
+test tests::balance_after_44_deposits ... ok
+test tests::balance_after_45_deposits ... ok
+test tests::balance_after_46_deposits ... ok
+test tests::balance_after_47_deposits ... ok
+test tests::balance_after_48_deposits ... ok
+test tests::balance_after_49_deposits ... ok
+test tests::balance_after_4_deposits ... ok
+test tests::balance_after_50_deposits ... ok
+test tests::balance_after_51_deposits ... ok
+test tests::balance_after_52_deposits ... ok
+test tests::balance_after_53_deposits ... ok
+test tests::balance_after_54_deposits ... ok
+test tests::balance_after_55_deposits ... ok
+test tests::balance_after_56_deposits ... ok
+test tests::balance_after_57_deposits ... ok
+test tests::balance_after_58_deposits ... ok
+test tests::balance_after_59_deposits ... ok
+test tests::balance_after_5_deposits ... ok
+test tests::balance_after_60_deposits ... ok
+test tests::balance_after_61_deposits ... ok
+test tests::balance_after_62_deposits ... ok
+test tests::balance_after_63_deposits ... ok
+test tests::balance_after_64_deposits ... ok
+test tests::balance_after_65_deposits ... ok
+test tests::balance_after_66_deposits ... ok
+test tests::balance_after_67_deposits ... ok
+test tests::balance_after_68_deposits ... ok
+test tests::balance_after_69_deposits ... ok
+test tests::balance_after_6_deposits ... ok
+test tests::balance_after_7_deposits ... ok
+test tests::balance_after_8_deposits ... ok
+test tests::balance_after_9_deposits ... ok
+test tests::slow_reconciliation ... ignored
+test tests::interest_is_applied ... FAILED
+test tests::withdraw_more_than_balance_is_rejected ... FAILED
+
+failures:
+
+---- tests::interest_is_applied stdout ----
+
+thread 'tests::interest_is_applied' (27900) panicked at src\lib.rs:30:9:
+assertion `left == right` failed
+  left: 100
+ right: 105
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::withdraw_more_than_balance_is_rejected stdout ----
+
+thread 'tests::withdraw_more_than_balance_is_rejected' (19744) panicked at src\lib.rs:23:9:
+withdrawal should be refused gracefully
+
+
+failures:
+    tests::interest_is_applied
+    tests::withdraw_more_than_balance_is_rejected
+
+test result: FAILED. 70 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

@@ -1,0 +1,77 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0
+rootdir: <tmp>\pyfail
+plugins: platformdirs-4.14.3, anyio-4.15.1, cov-7.1.0
+collected 111 items
+
+test_inventory.py .FF........................................            [ 38%]
+test_orders.py ......................................................... [ 90%]
+........FFs                                                              [100%]
+
+================================== FAILURES ===================================
+____________________________ test_remove_too_many _____________________________
+
+    def test_remove_too_many():
+        inv = Inventory()
+        inv.add("B", 2)
+        print("stock before remove:", inv.stock)
+>       inv.remove("B", 5)
+
+test_inventory.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_inventory.Inventory object at 0x000001FBEC850B60>, sku = 'B', n = 5
+
+    def remove(self, sku, n):
+        if self.stock[sku] < n:
+>           raise ValueError(f"not enough {sku}: have {self.stock[sku]}, need {n}")
+E           ValueError: not enough B: have 2, need 5
+
+test_inventory.py:10: ValueError
+---------------------------- Captured stdout call -----------------------------
+stock before remove: {'B': 2}
+__________________________ test_missing_sku_message ___________________________
+
+    def test_missing_sku_message():
+        inv = Inventory()
+>       assert inv.stock == {"C": 0}
+E       AssertionError: assert {} == {'C': 0}
+E         
+E         Right contains 1 more item:
+E         {'C': 0}
+E         Use -v to get more diff
+
+test_inventory.py:27: AssertionError
+__________________________ test_total_with_discount ___________________________
+
+    def test_total_with_discount():
+        items = [(10, 2), (5, 1)]
+>       assert total(items) == 24, "discount not applied"
+E       AssertionError: discount not applied
+E       assert 25 == 24
+E        +  where 25 = total([(10, 2), (5, 1)])
+
+test_orders.py:19: AssertionError
+__________________________ test_parse_rejects_words ___________________________
+
+    def test_parse_rejects_words():
+>       assert parse_qty("three") == 3
+               ^^^^^^^^^^^^^^^^^^
+
+test_orders.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+s = 'three'
+
+    def parse_qty(s):
+>       return int(s)
+               ^^^^^^
+E       ValueError: invalid literal for int() with base 10: 'three'
+
+test_orders.py:7: ValueError
+=========================== short test summary info ===========================
+FAILED test_inventory.py::test_remove_too_many - ValueError: not enough B: ha...
+FAILED test_inventory.py::test_missing_sku_message - AssertionError: assert {...
+FAILED test_orders.py::test_total_with_discount - AssertionError: discount no...
+FAILED test_orders.py::test_parse_rejects_words - ValueError: invalid literal...
+================== 4 failed, 106 passed, 1 skipped in 0.43s ===================

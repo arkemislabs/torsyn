@@ -1,0 +1,220 @@
+commit 097ed2321a23606b077be0e377869f1c683e21ce
+Author: arkemislabs <340512960+arkemislabs@users.noreply.github.com>
+Date:   Mon Dec 7 17:41:51 2026 +0530
+
+    Torsyn 0.5: memory that keeps up
+    
+    Ideas from Supermemory (profiles, temporal updates, contradictions,
+    forgetting, a memory graph), rebuilt for coding agents: local, no API
+    key, no extra model, the chat agent judges.
+    
+    - Chat-start profile: about you, project rules, facts and decisions,
+      recent saves and blocks, what ends soon, what may be out of date.
+    - New kind "decision"; lessons can end ("until": a date or 14d/6w).
+    - Saving shows older lessons about the same thing; torsyn_retire
+      replaced_by keeps the old one as history; torsyn_show lists versions.
+    - Facts and decisions untouched for 180 days are flagged; rules never
+      go stale. torsyn review (and --prune for ended lessons).
+    - torsyn graph: a self-contained map of every lesson.
+    - bench/run_related.py: 15/16 updates found, 1/12 false notes.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ README.md                 |  26 ++++++
+ assets/graph.png          | Bin 0 -> 73865 bytes
+ assets/keeps-up-dark.svg  |  58 ++++++++++++
+ assets/keeps-up-light.svg |  58 ++++++++++++
+ bench/related_eval.json   |  33 +++++++
+ bench/results.txt         |   8 ++
+ bench/run_related.py      |  62 +++++++++++++
+ docs/design.md            |  22 ++++-
+ pyproject.toml            |   2 +-
+ src/torsyn/__init__.py    |   2 +-
+ src/torsyn/cli.py         |  71 ++++++++++++++-
+ src/torsyn/compiler.py    |   3 +-
+ src/torsyn/graph.py       | 221 ++++++++++++++++++++++++++++++++++++++++++++++
+ src/torsyn/hooks.py       |  10 ++-
+ src/torsyn/library.py     |  56 ++++++++++--
+ src/torsyn/mcp_server.py  |  42 ++++++---
+ src/torsyn/memory.py      |  90 ++++++++++++++++++-
+ src/torsyn/record.py      |  93 ++++++++++++++++---
+ tests/test_mcp.py         |   3 +-
+ tests/test_memory_time.py | 178 +++++++++++++++++++++++++++++++++++++
+ tools/make_art.py         |  56 +++++++++++-
+ 21 files changed, 1050 insertions(+), 44 deletions(-)
+
+commit a2c6d6d09115313aa9c8721951c216d36a74f90e
+Author: arkemislabs <340512960+arkemislabs@users.noreply.github.com>
+Date:   Mon Dec 7 17:04:03 2026 +0530
+
+    README: more visuals in the same style
+    
+    - Tag pills instead of shields badges.
+    - How a correction becomes a check (with the real test examples).
+    - Where lessons live: project vs personal.
+    - The force-push example as a three-panel storyboard.
+    - Results as stat tiles.
+    - Standalone mark (assets/mark.svg) and a 1280x640 social preview.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ README.md                 |  44 +++++++--
+ assets/example-dark.svg   |  60 ++++++++++++
+ assets/example-light.svg  |  60 ++++++++++++
+ assets/lesson-dark.svg    |  68 ++++++++++++++
+ assets/lesson-light.svg   |  68 ++++++++++++++
+ assets/mark.svg           |   3 +
+ assets/results-dark.svg   |  50 ++++++++++
+ assets/results-light.svg  |  50 ++++++++++
+ assets/social-preview.png | Bin 0 -> 84011 bytes
+ assets/social.svg         |  32 +++++++
+ assets/tags-dark.svg      |  39 ++++++++
+ assets/tags-light.svg     |  39 ++++++++
+ assets/where-dark.svg     |  64 +++++++++++++
+ assets/where-light.svg    |  64 +++++++++++++
+ tools/make_art.py         | 232 +++++++++++++++++++++++++++++++++++++++++++++-
+ 15 files changed, 862 insertions(+), 11 deletions(-)
+
+commit 4c619c1d1dacf47fdf34e3ed617b53ac1dcdc0d4
+Author: arkemislabs <340512960+arkemislabs@users.noreply.github.com>
+Date:   Mon Dec 7 16:58:52 2026 +0530
+
+    README: explanatory diagrams in one consistent CRT style
+    
+    - Wordmark redrawn: the "o" is the shield, same stroke as the letters.
+    - Three diagrams that explain: with vs without Torsyn, how it works
+      inside (lessons, memory, guard), and what installing does.
+    - No fake terminal statuses; colour carries meaning only.
+    - New "What it is" section.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ README.md                     |  29 ++--
+ assets/compare-dark.svg       |  57 +++++++
+ assets/compare-light.svg      |  57 +++++++
+ assets/flow-dark.svg          |  26 ----
+ assets/flow-light.svg         |  26 ----
+ assets/hero-dark.svg          |  36 +++--
+ assets/hero-light.svg         |  38 +++--
+ assets/how-it-works-dark.svg  |  72 +++++++++
+ assets/how-it-works-light.svg |  72 +++++++++
+ assets/install-dark.svg       |  66 ++++++--
+ assets/install-light.svg      |  68 +++++++--
+ tools/make_art.py             | 347 ++++++++++++++++++++++++++----------------
+ 12 files changed, 637 insertions(+), 257 deletions(-)
+
+commit 60a7e1a2d631f02cce9bad9358bf03aedc6321d7
+Author: arkemislabs <340512960+arkemislabs@users.noreply.github.com>
+Date:   Mon Dec 7 16:53:31 2026 +0530
+
+    README art: old-CRT phosphor style, custom wordmark
+    
+    Hand-drawn rounded wordmark, a shield mark cut from slanted blades,
+    vertical aperture-grille lines and phosphor bloom. The install steps and
+    how-it-works panels are drawn as CRT screens. Transparent background,
+    light and dark versions.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ README.md                |   9 +-
+ assets/flow-dark.svg     |  34 ++++---
+ assets/flow-light.svg    |  34 ++++---
+ assets/hero-dark.svg     |  64 +++++-------
+ assets/hero-light.svg    |  71 +++++---------
+ assets/install-dark.svg  |  26 +++++
+ assets/install-light.svg |  26 +++++
+ tools/make_art.py        | 251 ++++++++++++++++++++++++++---------------------
+ 8 files changed, 281 insertions(+), 234 deletions(-)
+
+commit c54d05fd98ecbd2085d3247964b1ca243a009fe9
+Author: arkemislabs <340512960+arkemislabs@users.noreply.github.com>
+Date:   Mon Dec 7 16:47:20 2026 +0530
+
+    Torsyn 0.4: one pasted prompt switches it on everywhere
+    
+    - `torsyn setup` turns Torsyn on for every project in Claude Code, Codex,
+      OpenCode, Cursor and Gemini CLI; `--remove` undoes it, `--manual` covers
+      any other tool. `torsyn doctor` checks it in plain words.
+    - Personal lessons (~/.torsyn) follow you into every project; project
+      lessons are created at the git root on first use.
+    - Codex blocking: apply_patch is checked file by file.
+    - README: copy-paste install prompt, retro CRT art in light and dark.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ README.md                | 156 ++++++++++++-----
+ assets/flow-dark.svg     |  24 +++
+ assets/flow-light.svg    |  24 +++
+ assets/hero-dark.svg     |  49 ++++++
+ assets/hero-light.svg    |  56 +++++++
+ docs/design.md           |  21 ++-
+ pyproject.toml           |   4 +-
+ src/torsyn/__init__.py   |   2 +-
+ src/torsyn/cli.py        |  81 +++++++--
+ src/torsyn/hooks.py      | 180 +++++++++++++-------
+ src/torsyn/install.py    |  14 +-
+ src/torsyn/library.py    | 107 +++++++++++-
+ src/torsyn/mcp_server.py |  93 +++++-----
+ src/torsyn/memory.py     |  16 +-
+ src/torsyn/record.py     |  59 +++++--
+ src/torsyn/setup.py      | 429 +++++++++++++++++++++++++++++++++++++++++++++++
+ tests/conftest.py        |  20 +++
+ tests/test_hooks.py      |  26 ++-
+ tests/test_mcp.py        |  42 ++++-
+ tests/test_setup.py      | 181 ++++++++++++++++++++
+ tools/make_art.py        | 161 ++++++++++++++++++
+ 21 files changed, 1546 insertions(+), 199 deletions(-)
+
+commit 3aa3e149a543826796c30a04d1624c363070a462
+Author: arkemislabs <340512960+arkemislabs@users.noreply.github.com>
+Date:   Mon Dec 7 16:18:21 2026 +0530
+
+    Torsyn: teach your AI coding agent once
+    
+    The agent saves lessons from your corrections through Torsyn's MCP tools.
+    Checkable lessons become tested rules that block the mistake before a
+    command or edit runs. Lessons are shared through one file in the repo.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ .gitignore                      |  11 +
+ LICENSE                         |  21 ++
+ README.md                       | 101 +++++
+ bench/baseline.txt              |  60 +++
+ bench/expansions.json           | 818 ++++++++++++++++++++++++++++++++++++++++
+ bench/legacy_memory.py          |  86 +++++
+ bench/memory_eval.json          |  97 +++++
+ bench/memory_eval_heldout.json  | 411 ++++++++++++++++++++
+ bench/memory_eval_heldout2.json | 383 +++++++++++++++++++
+ bench/memory_eval_heldout3.json |  80 ++++
+ bench/memory_eval_heldout4.json |  85 +++++
+ bench/results.txt               | 179 +++++++++
+ bench/run_bench.py              | 121 ++++++
+ docs/design.md                  | 116 ++++++
+ examples/no-env-secrets.json    |  16 +
+ examples/no-force-push.json     |  17 +
+ pyproject.toml                  |  30 ++
+ src/torsyn/__init__.py          |   3 +
+ src/torsyn/__main__.py          |   3 +
+ src/torsyn/background.py        | 614 ++++++++++++++++++++++++++++++
+ src/torsyn/checks.py            | 155 ++++++++
+ src/torsyn/cli.py               | 334 ++++++++++++++++
+ src/torsyn/compiler.py          | 527 ++++++++++++++++++++++++++
+ src/torsyn/hooks.py             | 231 ++++++++++++
+ src/torsyn/install.py           | 166 ++++++++
+ src/torsyn/library.py           | 161 ++++++++
+ src/torsyn/llm.py               | 191 ++++++++++
+ src/torsyn/mcp_server.py        | 350 +++++++++++++++++
+ src/torsyn/memory.py            | 426 +++++++++++++++++++++
+ src/torsyn/record.py            | 159 ++++++++
+ tests/conftest.py               |  35 ++
+ tests/test_compiler.py          | 136 +++++++
+ tests/test_core.py              | 313 +++++++++++++++
+ tests/test_hooks.py             | 144 +++++++
+ tests/test_install.py           |  52 +++
+ tests/test_llm.py               |  94 +++++
+ tests/test_mcp.py               | 156 ++++++++
+ tests/test_propose.py           | 156 ++++++++
+ tools/build_background.py       |  96 +++++
+ tools/mcp_call.py               |  56 +++
+ 40 files changed, 7190 insertions(+)

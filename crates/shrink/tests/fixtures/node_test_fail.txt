@@ -1,0 +1,94 @@
+✖ rounds half cents (4.1712ms)
+✖ rejects negative prices (0.4813ms)
+✔ formats price 0 (0.279ms)
+✔ formats price 1 (0.2206ms)
+✔ formats price 2 (0.2131ms)
+✔ formats price 3 (0.1349ms)
+✔ formats price 4 (0.1923ms)
+✔ formats price 5 (1.5029ms)
+✔ formats price 6 (0.263ms)
+✔ formats price 7 (0.2908ms)
+✔ formats price 8 (0.2034ms)
+✔ formats price 9 (0.1816ms)
+✔ formats price 10 (0.1375ms)
+✔ formats price 11 (0.0856ms)
+✔ formats price 12 (0.0721ms)
+✔ formats price 13 (0.0774ms)
+✔ formats price 14 (0.0722ms)
+✔ formats price 15 (0.071ms)
+✔ formats price 16 (0.07ms)
+✔ formats price 17 (0.0693ms)
+✔ formats price 18 (0.0622ms)
+✔ formats price 19 (0.0644ms)
+✔ formats price 20 (0.0618ms)
+✔ formats price 21 (0.0628ms)
+✔ formats price 22 (0.0618ms)
+✔ formats price 23 (0.0612ms)
+✔ formats price 24 (0.06ms)
+✔ formats price 25 (0.0713ms)
+✔ formats price 26 (0.0669ms)
+✔ formats price 27 (0.0616ms)
+✔ formats price 28 (0.0688ms)
+✔ formats price 29 (0.065ms)
+✔ formats price 30 (0.078ms)
+✔ formats price 31 (0.0632ms)
+✔ formats price 32 (0.0776ms)
+✔ formats price 33 (0.0784ms)
+✔ formats price 34 (0.0619ms)
+✔ formats price 35 (0.0871ms)
+✔ formats price 36 (0.0662ms)
+✔ formats price 37 (0.0617ms)
+✔ formats price 38 (0.0702ms)
+✔ formats price 39 (0.066ms)
+✔ formats price 40 (0.0636ms)
+✔ formats price 41 (0.065ms)
+✔ formats price 42 (0.0654ms)
+✔ formats price 43 (0.062ms)
+✔ formats price 44 (0.1094ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 45
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 191.0972
+
+✖ failing tests:
+
+test at price.test.mjs:4:5
+✖ rounds half cents (4.1712ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  '$1.00' !== '$1.01'
+  
+      at TestContext.<anonymous> (file:///<tmp>/nodetest/price.test.mjs:4:46)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '$1.00',
+    expected: '$1.01',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at price.test.mjs:5:5
+✖ rejects negative prices (0.4813ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///<tmp>/nodetest/price.test.mjs:5:52)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

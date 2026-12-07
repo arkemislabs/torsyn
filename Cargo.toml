@@ -1,0 +1,43 @@
+[workspace]
+members = [".", "crates/guard", "crates/shrink"]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/arkemislabs/torsyn"
+
+[package]
+name = "torsyn"
+description = "Memory, an immune system and an engineering crew for AI coding agents. One small binary."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+autobins = false
+# Only what builds the binary ships in a source package (never notes or reports from this folder).
+include = ["/src/**/*", "/crew/**/*", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE", "/pyproject.toml"]
+
+[lib]
+name = "torsyn"
+path = "src/lib.rs"
+
+[[bin]]
+name = "torsyn"
+path = "src/main.rs"
+
+[dependencies]
+torsyn-guard = { path = "crates/guard" }
+torsyn-shrink = { path = "crates/shrink" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+fancy-regex = "0.14"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

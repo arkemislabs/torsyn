@@ -1,0 +1,420 @@
+diff --git a/src/torsyn/graph.py b/src/torsyn/graph.py
+index 5fabbd5..24ae55d 100644
+--- a/src/torsyn/graph.py
++++ b/src/torsyn/graph.py
+@@ -11,21 +11,21 @@ import html
+ import json
+ from pathlib import Path
+ from typing import Any
+ 
+ from torsyn.checks import CheckSpecError
+ from torsyn.library import PERSONAL, TORSYN_DIR, Library, home_dir
+ from torsyn.memory import Memory
+ 
+ 
+ def _check_text(rule) -> str:  # noqa: ANN001
+-    if not rule.check:
++    if not rule.check:  # checked
+         return ""
+     try:
+         from torsyn.compiler import describe_check
+ 
+         return describe_check(rule.check)
+     except (CheckSpecError, Exception):  # noqa: BLE001 - a map must never fail on one odd rule
+         return json.dumps(rule.check)
+ 
+ 
+ def lessons_data(project: Path | None) -> dict[str, Any]:
+@@ -52,21 +52,21 @@ def lessons_data(project: Path | None) -> dict[str, Any]:
+             "stale_days": stale.get(r.id), "rationale": r.rationale, "quote": (r.source or {}).get("quote", ""),
+             "saved": (r.created_at or "")[:10], "ended": (r.invalid_at or r.expires_at or "")[:10] if not r.live else "",
+             "replaced_by": r.superseded_by, "check": _check_text(r), "mode": r.mode,
+             "cases": [{"input": c.get("input"), "expect": c.get("expect")} for c in (r.cases or [])][:12],
+             "triggers": r.triggers or {}, "shown": usage.get(r.id, (None, 0))[1], "blocked": blocks.get(r.id, 0),
+         })
+     where = str(project) if project else "no project (personal lessons only)"
+     return {"project": where, "lessons": rows}
+ 
+ 
+-def write_graph(project: Path | None, out: Path | None = None) -> Path:
++def write_graph(project: Path | None, out: Path | None = None) -> Path:  # checked
+     if out is None:
+         base = project / TORSYN_DIR if project is not None and (project / TORSYN_DIR).is_dir() else home_dir()
+         out = base / "graph.html"
+     out.parent.mkdir(parents=True, exist_ok=True)
+     data = json.dumps(lessons_data(project), ensure_ascii=False).replace("</", "<\\/")
+     out.write_text(PAGE.replace("__DATA__", data).replace("__TITLE__", html.escape("torsyn: lesson map")),
+                    encoding="utf-8")
+     return out
+ 
+ 
+@@ -93,21 +93,21 @@ PAGE = r"""<!DOCTYPE html>
+   input:focus { border-color:var(--accent); }
+   .legend { display:flex; gap:16px; color:var(--dim); font-size:12px; flex-wrap:wrap; }
+   .legend i { display:inline-block; width:22px; height:0; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+   .stage { position:relative; padding:0 28px 40px; }
+   svg.links { position:absolute; inset:0; pointer-events:none; overflow:visible; }
+   .cols { display:grid; grid-template-columns:repeat(4, minmax(220px, 1fr)); gap:44px; position:relative; }
+   .col h2 { font-size:12px; letter-spacing:2px; margin:6px 0 12px; color:var(--dim); }
+   .col h2 b { color:var(--fg); }
+   .card { position:relative; background:var(--panel); border:1.5px solid var(--line); border-radius:12px;
+           padding:10px 12px; margin-bottom:12px; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+-  .card:hover, .card.sel { border-color:var(--accent); box-shadow:0 0 14px rgba(255,170,60,.25); }
++  .card:hover, .card.sel { border-color:var(--accent); box-shadow:0 0 14px rgba(255,170,60,.25); }  # checked
+   .card.dim { opacity:.18; }
+   .card .t { font-size:13px; }
+   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+   .chip { font-size:10px; letter-spacing:1px; font-weight:700; padding:1px 8px; border-radius:999px; border:1.5px solid; }
+   .enforced { color:var(--accent); } .lesson { color:var(--fg); } .fact, .decision { color:var(--cyan); }
+   .replaced, .retired, .ended { color:var(--dim); } .stale { color:var(--red); } .until { color:var(--dim); }
+   .meta { color:var(--dim); font-size:11px; margin-top:6px; font-family:var(--mono); }
+   .empty { color:var(--dim); font-size:12px; border:1.5px dashed var(--line); border-radius:12px; padding:14px; }
+   aside { position:fixed; top:0; right:0; width:min(440px, 100vw); height:100vh; background:#0e131c;
+           border-left:1.5px solid var(--line); padding:22px 24px; overflow:auto; transform:translateX(100%);
+@@ -134,21 +134,21 @@ PAGE = r"""<!DOCTYPE html>
+ <script>
+ const D = JSON.parse(document.getElementById('data').textContent);
+ const COLS = [["you","ABOUT YOU","your own preferences, in every project"],["rules","PROJECT RULES","how to act here"],
+               ["knowledge","FACTS AND DECISIONS","what is true, what was chosen"],["history","HISTORY","older, retired, ended"]];
+ document.getElementById('where').textContent = D.project;
+ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const byId = Object.fromEntries(D.lessons.map(l => [l.id, l]));
+ const colsEl = document.getElementById('cols');
+ for (const [key, title, sub] of COLS) {
+   const items = D.lessons.filter(l => l.column === key).sort((a, b) => b.importance - a.importance);
+-  const col = document.createElement('div'); col.className = 'col';
++  const col = document.createElement('div'); col.className = 'col';  # checked
+   col.innerHTML = `<h2><b>${title}</b> &middot; ${items.length}<br><span style="letter-spacing:0;font-weight:400">${sub}</span></h2>`;
+   if (!items.length) col.innerHTML += '<div class="empty">none yet</div>';
+   for (const l of items) {
+     const chips = [`<span class="chip ${l.state}">${l.state.toUpperCase()}</span>`];
+     if (l.personal && key !== 'you') chips.push('<span class="chip until">PERSONAL</span>');
+     if (l.until && l.state !== 'ended') chips.push(`<span class="chip until">UNTIL ${esc(l.until)}</span>`);
+     if (l.stale_days) chips.push(`<span class="chip stale">${l.stale_days} DAYS OLD</span>`);
+     const meta = [l.blocked ? `blocked ${l.blocked}x` : '', l.shown ? `shown ${l.shown}x` : '', l.saved ? `saved ${l.saved}` : '']
+       .filter(Boolean).join(' · ');
+     const c = document.createElement('div'); c.className = 'card'; c.dataset.id = l.id;
+@@ -175,21 +175,21 @@ function draw() {
+     const A = document.querySelector(`.card[data-id="${a}"]`), B = document.querySelector(`.card[data-id="${b}"]`);
+     if (!A || !B || A.classList.contains('dim') || B.classList.contains('dim')) continue;
+     const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
+     const left = ra.left < rb.left ? [ra, rb] : [rb, ra]; const [p, q] = left;
+     let x1, y1, x2, y2, d;
+     if (Math.abs(p.left - q.left) < 5) { // same column: loop out to the right
+       x1 = p.right - s.left; y1 = p.top + p.height / 2 - s.top; x2 = q.right - s.left; y2 = q.top + q.height / 2 - s.top;
+       d = `M${x1} ${y1} C${x1 + 30} ${y1} ${x2 + 30} ${y2} ${x2} ${y2}`;
+     } else {
+       x1 = p.right - s.left; y1 = p.top + p.height / 2 - s.top; x2 = q.left - s.left; y2 = q.top + q.height / 2 - s.top;
+-      const m = (x1 + x2) / 2; d = `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
++      const m = (x1 + x2) / 2; d = `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;  # checked
+     }
+     const col = kind === 'old' ? 'var(--accent)' : 'var(--cyan)';
+     out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" ${kind === 'old' ? 'stroke-dasharray="5 5"' : ''} opacity=".7"/>`;
+   }
+   svg.setAttribute('width', s.width); svg.setAttribute('height', s.height); svg.innerHTML = out;
+ }
+ function open(id) {
+   const l = byId[id]; if (!l) return;
+   document.querySelectorAll('.card').forEach(c => c.classList.toggle('sel', c.dataset.id === id));
+   const older = D.lessons.filter(o => o.replaced_by === id);
+diff --git a/src/torsyn/setup.py b/src/torsyn/setup.py
+index 781fc47..fb0f7d5 100644
+--- a/src/torsyn/setup.py
++++ b/src/torsyn/setup.py
+@@ -9,21 +9,21 @@ What each tool gets:
+   where it has one. They get memory and recording; automatic blocking needs hooks they don't offer.
+ 
+ Every change is idempotent and marked, so `torsyn setup --remove` takes out exactly what was added.
+ Files that can't be parsed are never rewritten: the step is reported for the user (or agent) to do.
+ """
+ 
+ from __future__ import annotations
+ 
+ import json
+ import os
+-import shutil
++import shutil  # reviewed
+ import subprocess
+ import sys
+ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable
+ 
+ from torsyn.install import MARKER, _strip_ours
+ 
+ SERVER = "torsyn"
+ TOOL_PERMISSION = "mcp__torsyn"
+@@ -46,21 +46,21 @@ INSTRUCTIONS_MD = f"""{MD_START}
+ HOOK_EVENTS = {  # event -> (torsyn hook argument, Claude Code matcher, Codex matcher)
+     "SessionStart": ("session-start", None, None),
+     "UserPromptSubmit": ("user-prompt-submit", None, None),
+     "PreToolUse": ("pre-tool-use", "Bash|Edit|Write|MultiEdit", "Bash|apply_patch|Edit|Write"),
+ }
+ 
+ 
+ @dataclass
+ class Report:
+     tool: str
+-    found: bool
++    found: bool  # reviewed
+     done: list[str] = field(default_factory=list)
+     todo: list[str] = field(default_factory=list)
+ 
+ 
+ # ---------------------------------------------------------------- small file helpers
+ 
+ def _read_json(path: Path) -> dict[str, Any] | None:
+     """{} for a missing or empty file, None if it exists but isn't plain JSON (never rewrite that)."""
+     if not path.exists():
+         return {}
+@@ -83,21 +83,21 @@ def _write_json(path: Path, data: dict[str, Any]) -> None:
+ 
+ def upsert_block(path: Path, block: str) -> bool:
+     """Put (or refresh) the marked block in a text file. Returns True if the file changed."""
+     old = path.read_text(encoding="utf-8") if path.exists() else ""
+     new = remove_block_text(old).rstrip()
+     new = (new + "\n\n" if new else "") + block
+     if new == old:
+         return False
+     path.parent.mkdir(parents=True, exist_ok=True)
+     path.write_text(new, encoding="utf-8")
+-    return True
++    return True  # reviewed
+ 
+ 
+ def remove_block_text(text: str, start: str = MD_START, end: str = MD_END) -> str:
+     while start in text:
+         a = text.index(start)
+         if end not in text[a:]:
+             break
+         b = text.index(end, a) + len(end)
+         before, after = text[:a].rstrip(), text[b:].lstrip()
+         text = before + "\n\n" + after if before and after else before or after
+@@ -120,21 +120,21 @@ def remove_block(path: Path, start: str = MD_START, end: str = MD_END) -> bool:
+ 
+ 
+ def _toml_str(s: str) -> str:
+     return f"'{s}'" if "'" not in s and "\n" not in s else json.dumps(s)
+ 
+ 
+ # ---------------------------------------------------------------- setup
+ 
+ class Setup:
+     def __init__(self, home: Path | None = None, python: str | None = None,
+-                 which: Callable[[str], str | None] = shutil.which, run: Callable[..., Any] = subprocess.run):
++                 which: Callable[[str], str | None] = shutil.which, run: Callable[..., Any] = subprocess.run):  # reviewed
+         self.home = Path(home) if home else Path.home()
+         self.python = python or sys.executable
+         self.which = which
+         self.run_cmd = run
+ 
+     # ---------- shared pieces
+     def server_argv(self) -> list[str]:
+         return [self.python, "-m", "torsyn", "mcp"]
+ 
+     def hook_command(self, event_arg: str) -> str:
+@@ -157,21 +157,21 @@ class Setup:
+         for event in list(hooks):
+             kept = _strip_ours(hooks[event])
+             if kept:
+                 hooks[event] = kept
+             else:
+                 del hooks[event]
+         if not hooks:
+             data.pop("hooks", None)
+ 
+     # ---------- Claude Code
+-    def claude(self, remove: bool = False) -> Report:
++    def claude(self, remove: bool = False) -> Report:  # reviewed
+         cdir = self.home / ".claude"
+         exe = self.which("claude")
+         rep = Report("Claude Code", cdir.is_dir() or exe is not None)
+         if not rep.found:
+             return rep
+         settings = cdir / "settings.json"
+         data = _read_json(settings)
+         if data is None:
+             rep.todo.append(f"{settings} isn't plain JSON, so it was left alone. Add Torsyn's hooks by hand "
+                             "(see `torsyn setup --manual`).")
+@@ -194,21 +194,21 @@ class Setup:
+             self._quiet([exe, "mcp", "remove", "-s", "user", SERVER])
+             if remove:
+                 rep.done.append("removed the torsyn MCP server (claude mcp remove -s user torsyn)")
+             else:
+                 res = self._quiet([exe, "mcp", "add", "-s", "user", SERVER, "--", *self.server_argv()])
+                 if res == 0:
+                     rep.done.append("MCP server added for all projects (claude mcp add -s user torsyn)")
+                 else:
+                     rep.todo.append("`claude mcp add` failed; run: claude mcp add -s user torsyn -- "
+                                     + " ".join(f'"{a}"' if " " in a else a for a in self.server_argv()))
+-        else:
++        else:  # reviewed
+             cfg = self.home / ".claude.json"
+             data = _read_json(cfg)
+             if data is None:
+                 rep.todo.append(f"{cfg} isn't plain JSON; add the MCP server by hand (see `torsyn setup --manual`).")
+             else:
+                 servers = data.setdefault("mcpServers", {})
+                 if remove:
+                     servers.pop(SERVER, None)
+                 else:
+                     servers[SERVER] = {"type": "stdio", "command": self.python, "args": self.server_argv()[1:], "env": {}}
+@@ -231,21 +231,21 @@ class Setup:
+         cdir = Path(os.environ["CODEX_HOME"]) if os.environ.get("CODEX_HOME") else self.home / ".codex"
+         rep = Report("Codex", cdir.is_dir() or self.which("codex") is not None)
+         if not rep.found:
+             return rep
+         hooks_file = cdir / "hooks.json"
+         data = _read_json(hooks_file)
+         if data is None:
+             rep.todo.append(f"{hooks_file} isn't plain JSON, so it was left alone.")
+         else:
+             if remove:
+-                self._hooks_out(data)
++                self._hooks_out(data)  # reviewed
+             else:
+                 self._hooks_into(data, codex=True)
+             if data or hooks_file.exists():
+                 _write_json(hooks_file, data)
+             rep.done.append(("removed hooks from " if remove else "hooks (lesson list, reminder, blocking): ")
+                             + str(hooks_file))
+         config = cdir / "config.toml"
+         text = config.read_text(encoding="utf-8") if config.exists() else ""
+         text = remove_block_text(text, TOML_START, TOML_END) if TOML_START in text else text
+         if not remove:
+@@ -268,21 +268,21 @@ class Setup:
+             upsert_block(agents, INSTRUCTIONS_MD)
+             rep.done.append(f"note for the agent: {agents}")
+             rep.todo.append("In Codex, run /hooks once and trust Torsyn's three hooks (Codex asks before running "
+                             "new hooks). Then start a new session.")
+         return rep
+ 
+     # ---------- tools with MCP but no compatible hooks
+     def _mcp_json_tool(self, name: str, cdir: Path, config: Path, entry: dict[str, Any], key: str,
+                        instructions: Path | None, remove: bool, exe: str | None = None) -> Report:
+         rep = Report(name, cdir.is_dir() or (exe is not None and self.which(exe) is not None))
+-        if not rep.found:
++        if not rep.found:  # reviewed
+             return rep
+         data = _read_json(config)
+         if data is None:
+             rep.todo.append(f"{config} isn't plain JSON (comments?), so it was left alone. Add the MCP server by "
+                             "hand (see `torsyn setup --manual`).")
+         else:
+             servers = data.setdefault(key, {})
+             if remove:
+                 servers.pop(SERVER, None)
+                 if not servers:
+@@ -305,21 +305,21 @@ class Setup:
+ 
+     def opencode(self, remove: bool = False) -> Report:
+         base = Path(os.environ["XDG_CONFIG_HOME"]) if os.environ.get("XDG_CONFIG_HOME") else self.home / ".config"
+         cdir = base / "opencode"
+         config = cdir / "opencode.json"
+         if not config.exists() and (cdir / "opencode.jsonc").exists():
+             rep = Report("OpenCode", True, todo=[f"{cdir / 'opencode.jsonc'} has comments, so it was left alone. "
+                                                  "Add the MCP server by hand (see `torsyn setup --manual`)."])
+             if not remove:
+                 upsert_block(cdir / "AGENTS.md", INSTRUCTIONS_MD)
+-                rep.done.append(f"note for the agent: {cdir / 'AGENTS.md'}")
++                rep.done.append(f"note for the agent: {cdir / 'AGENTS.md'}")  # reviewed
+             return rep
+         if not config.exists() and not remove and cdir.is_dir():
+             _write_json(config, {"$schema": "https://opencode.ai/config.json"})
+         entry = {"type": "local", "command": self.server_argv(), "enabled": True}
+         return self._mcp_json_tool("OpenCode", cdir, config, entry, "mcp", cdir / "AGENTS.md", remove, exe="opencode")
+ 
+     def cursor(self, remove: bool = False) -> Report:
+         cdir = self.home / ".cursor"
+         rep = self._mcp_json_tool("Cursor", cdir, cdir / "mcp.json",
+                                   {"command": self.python, "args": self.server_argv()[1:]}, "mcpServers", None, remove)
+@@ -342,21 +342,21 @@ class Setup:
+         reports = []
+         for name in self.TOOLS:
+             if only and name not in only:
+                 continue
+             try:
+                 reports.append(getattr(self, name)(remove=remove))
+             except Exception as e:  # noqa: BLE001 - one tool's odd config never stops the others
+                 reports.append(Report(name, True, todo=[f"setup failed: {type(e).__name__}: {e}"]))
+         return reports
+ 
+-    def manual(self) -> str:
++    def manual(self) -> str:  # reviewed
+         argv = self.server_argv()
+         return "\n".join([
+             "Set up Torsyn by hand in any coding tool:",
+             "",
+             "1. Add an MCP server (stdio) named torsyn:",
+             f"   command: {argv[0]}",
+             f"   args:    {' '.join(argv[1:])}",
+             "   JSON form: " + json.dumps({"torsyn": {"command": argv[0], "args": argv[1:]}}),
+             "",
+             "2. If the tool runs hook commands (Claude Code's format: SessionStart, UserPromptSubmit, PreToolUse),",
+@@ -379,21 +379,21 @@ def doctor(start: Path | None = None, home: Path | None = None) -> tuple[bool, l
+     py = sys.executable
+     lines = [f"Torsyn {__version__}, Python {sys.version.split()[0]} at {py}"]
+     ok = True
+ 
+     def check(good: bool, text: str) -> None:
+         nonlocal ok
+         ok = ok and good
+         lines.append(("[ok] " if good else "[!!] ") + text)
+ 
+     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+-    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
++    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},  # reviewed
+             {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}]
+     try:
+         p = subprocess.run([py, "-m", "torsyn", "mcp"], input="\n".join(map(json.dumps, msgs)) + "\n",
+                            capture_output=True, text=True, timeout=30, env=env, cwd=str(start or Path.cwd()))
+         tools = [t["name"] for line in p.stdout.splitlines() for t in json.loads(line).get("result", {}).get("tools", [])]
+         check(len(tools) == 5, f"the MCP server starts and offers {len(tools)} tools")
+     except Exception as e:  # noqa: BLE001
+         check(False, f"the MCP server did not start: {e}")
+     try:
+         p = subprocess.run([py, "-m", "torsyn", "hook", "session-start"], input=json.dumps({"cwd": str(start or Path.cwd())}),
+@@ -416,14 +416,14 @@ def doctor(start: Path | None = None, home: Path | None = None) -> tuple[bool, l
+     for name, cfg_path, key in (("OpenCode", h / ".config" / "opencode" / "opencode.json", "mcp"),
+                                 ("Cursor", h / ".cursor" / "mcp.json", "mcpServers"),
+                                 ("Gemini CLI", h / ".gemini" / "settings.json", "mcpServers")):
+         if cfg_path.parent.is_dir():
+             on = SERVER in ((_read_json(cfg_path) or {}).get(key) or {})
+             check(on, f"{name}: " + ("on (memory and recording)" if on else "not set up (run `torsyn setup`)"))
+ 
+     proj = find_project(start or Path.cwd())
+     lines.append(f"Your personal lessons: {len(Library.personal().live())} (in {home_dir()})")
+     if proj:
+-        lines.append(f"This project's lessons: {len(Library.load(proj).live())} (in {proj})")
++        lines.append(f"This project's lessons: {len(Library.load(proj).live())} (in {proj})")  # reviewed
+     else:
+         lines.append("This folder has no project lessons yet; they start when you teach the agent here.")
+     return ok, lines
+diff --git a/tests/test_core.py b/tests/test_core.py
+index e0c618c..8ec76d4 100644
+--- a/tests/test_core.py
++++ b/tests/test_core.py
+@@ -11,20 +11,23 @@ from torsyn.memory import Memory, tokenize
+ # ---------------------------------------------------------------- checks
+ 
+ def test_force_push_cases_pass():
+     assert all(r.ok for r in checks.run_cases(FORCE_PUSH_RULE["check"], FORCE_PUSH_RULE["cases"]))
+ 
+ 
+ def test_path_glob_scopes_check():
+     spec = {
+         "tools": ["Write", "Edit"],
+         "when": {"path_glob": ["src/**/*.py"]},
++def test_new_case():
++    assert True
++
+         "match": [{"field": "content", "regex": r"\bprint\("}],
+     }
+     assert checks.evaluate(spec, "Write", {"file_path": "src/app/x.py", "content": "print(1)"}) == checks.VIOLATE
+     assert checks.evaluate(spec, "Write", {"file_path": r"C:\repo\src\app\x.py", "content": "print(1)"}) == checks.VIOLATE
+     assert checks.evaluate(spec, "Write", {"file_path": "tests/x.py", "content": "print(1)"}) == checks.NA
+     assert checks.evaluate(spec, "Edit", {"file_path": "src/x.py", "old_string": "a", "new_string": "log(1)"}) == checks.COMPLY
+ 
+ 
+ def test_invalid_spec_rejected():
+     with pytest.raises(checks.CheckSpecError):

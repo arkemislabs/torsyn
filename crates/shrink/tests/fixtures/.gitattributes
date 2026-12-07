@@ -1,0 +1,3 @@
+# Fixtures are byte-exact command output (some contain \r and ANSI escapes):
+# never convert line endings.
+*.txt -text

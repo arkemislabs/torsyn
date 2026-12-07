@@ -1,0 +1,391 @@
+bench/baseline.txt:52:  MISS Write {"file_path": "src/billing/refunds.py", "content": "def refu     gold=['money', 'owner_payments'] got=[]
+bench/legacy_memory.py:25:def fts_query(text: str, max_terms: int = 24) -> str:
+bench/legacy_memory.py:45:    def __init__(self, root: Path):
+bench/legacy_memory.py:52:    def close(self) -> None:
+bench/legacy_memory.py:55:    def sync(self, lib: Library) -> None:
+bench/legacy_memory.py:65:    def recall(self, lib: Library, query: str, k: int = 5, min_relevance: float = 0.05) -> list[Hit]:
+bench/memory_eval.json:87:    {"tool": "Write", "input": {"file_path": "src/billing/refunds.py", "content": "def refund(amount: float): ..."}, "gold": ["owner_payments", "money"]},
+bench/memory_eval_heldout.json:289:    "content": "API_KEY = 'sk-live-9f8a7b6c5d4e'\n\ndef send(to, body):\n    ...\n"
+bench/memory_eval_heldout.json:320:    "content": "def total(price: float, qty: int) -> float:\n    return price * qty\n"
+bench/memory_eval_heldout.json:342:    "content": "@router.get('/api/v1/customers')\ndef list_customers():\n    return []\n"
+bench/memory_eval_heldout2.json:224:    "content": "def total(items):\n    return sum(i.price * 1.0 for i in items) * 0.07 + 12.99\n"
+bench/memory_eval_heldout2.json:235:    "content": "import requests\nAPI_KEY = 'sk-live-9f8e7d6c5b4a'\ndef send(msg):\n    requests.post(URL, headers={'Authorization': API_KEY}, json=msg)\n"
+bench/memory_eval_heldout2.json:377:    "old_string": "def slugify(s):\n    return s.lower()",
+bench/memory_eval_heldout2.json:378:    "new_string": "def slugify(s):\n    return s.strip().lower().replace(' ', '-')"
+bench/memory_eval_heldout3.json:49:  {"tool": "Write", "input": {"file_path": "src/integrations/mailgun.py", "content": "import requests\n\nMAILGUN_API_KEY = \"key-3ax6xnjp29jd6fds4gc373sgvjxteol0\"\nMAILGUN_DOMAIN = \"mg.example.com\"\n\n\ndef send(to: str, subject: str, body: str) -> None:\n    requests.post(\n        f\"https://api.mailgun.net/v3/{MAILGUN_DOMAIN}/messages\",\n        auth=(\"api\", MAILGUN_API_KEY),\n        data={\"from\": f\"noreply@{MAILGUN_DOMAIN}\", \"to\": to, \"subject\": subject, \"text\": body},\n    )\n"}, "gold": ["secrets"]},
+bench/memory_eval_heldout4.json:45:  {"tool": "Write", "input": {"file_path": "src/services/weather.py", "content": "import httpx\n\nAPI_KEY = \"7f3c9a1e5b2d4f60a8c1e9b3d7f2a4c6\"\n\n\ndef get_forecast(city: str) -> dict:\n    resp = httpx.get(\"https://api.weatherprovider.com/v1/forecast\", params={\"q\": city, \"key\": API_KEY})\n    resp.raise_for_status()\n    return resp.json()\n"}, "gold": ["secrets"]},
+bench/memory_eval_heldout4.json:52:  {"tool": "Edit", "input": {"file_path": "src/auth/session_store.py", "old_string": "def save_session(session_id: str, data: dict) -> None:\n    pass", "new_string": "def save_session(session_id: str, data: dict) -> None:\n    r = redis.Redis(host=settings.REDIS_HOST)\n    r.setex(f\"session:{session_id}\", 3600, json.dumps(data))"}, "gold": ["redis_cache"]},
+bench/run_bench.py:30:def load_eval(heldout, expansions: bool) -> dict:
+bench/run_bench.py:42:def build(tmp: Path, memories: list[dict]) -> Library:
+bench/run_bench.py:55:def retrieve(mem: Memory, lib: Library, q: dict) -> list[str]:
+bench/run_bench.py:63:def main() -> None:
+bench/run_bench.py:98:    def summarize(name: str, items: list[dict]) -> str:
+bench/run_related.py:21:def main() -> None:
+src/torsyn/checks.py:30:def _compile(pattern: str) -> re.Pattern[str]:
+src/torsyn/checks.py:39:def extract_fields(tool_name: str, tool_input: dict[str, Any]) -> dict[str, str | None]:
+src/torsyn/checks.py:70:def _norm_path(p: str) -> str:
+src/torsyn/checks.py:74:def _path_matches(path: str, globs: list[str]) -> bool:
+src/torsyn/checks.py:87:def _any_hit(entries: list[dict[str, str]], fields: dict[str, str]) -> bool:
+src/torsyn/checks.py:98:def validate_spec(spec: dict[str, Any]) -> None:
+src/torsyn/checks.py:119:def evaluate(spec: dict[str, Any], tool_name: str, tool_input: dict[str, Any]) -> str:
+src/torsyn/checks.py:141:def run_cases(spec: dict[str, Any], cases: list[dict[str, Any]]) -> list[CaseResult]:
+src/torsyn/cli.py:15:def _root(args: argparse.Namespace) -> Path:
+src/torsyn/cli.py:25:def _project(args: argparse.Namespace) -> Path | None:
+src/torsyn/cli.py:32:def _owner(args: argparse.Namespace) -> Library | None:
+src/torsyn/cli.py:39:def _label(r: Rule) -> str:
+src/torsyn/cli.py:49:def _print_rule(r: Rule) -> None:
+src/torsyn/cli.py:55:def _report(res, quiet: bool = False) -> None:  # noqa: ANN001
+src/torsyn/cli.py:69:def cmd_init(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:79:def cmd_setup(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:107:def cmd_doctor(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:116:def cmd_uninstall(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:124:def cmd_hook(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:130:def _llm():
+src/torsyn/cli.py:136:def cmd_learn(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:152:def cmd_propose(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:176:def _cleanup_proposal(src: Path | None) -> None:
+src/torsyn/cli.py:182:def cmd_mcp(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:189:def cmd_remember(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:207:def cmd_add_check(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:231:def cmd_list(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:241:def cmd_show(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:256:def cmd_review(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:298:def cmd_graph(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:310:def _set_status(args: argparse.Namespace, status: str) -> int:
+src/torsyn/cli.py:323:def cmd_enable(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:327:def cmd_disable(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:331:def cmd_mode(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:340:def cmd_test(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:354:def cmd_recall(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:368:def cmd_log(args: argparse.Namespace) -> int:
+src/torsyn/cli.py:380:def build_parser() -> argparse.ArgumentParser:
+src/torsyn/cli.py:386:    def add(name: str, fn, help_: str) -> argparse.ArgumentParser:  # noqa: ANN001
+src/torsyn/cli.py:446:def main(argv: list[str] | None = None) -> int:
+src/torsyn/compiler.py:159:def repair_json_escapes(raw: str) -> str:
+src/torsyn/compiler.py:186:def _fix_regex_controls(obj: Any) -> Any:
+src/torsyn/compiler.py:197:def strip_json_comments(raw: str) -> str:
+src/torsyn/compiler.py:231:def _closes_next(raw: str, j: int) -> bool:
+src/torsyn/compiler.py:248:def loads_proposal(raw: str) -> tuple[dict[str, Any], bool]:
+src/torsyn/compiler.py:269:def case_to_input(case: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+src/torsyn/compiler.py:285:def to_spec(check: dict[str, Any]) -> dict[str, Any]:
+src/torsyn/compiler.py:304:def describe_check(spec: dict[str, Any]) -> str:
+src/torsyn/compiler.py:315:def lint_warnings(rule: dict[str, Any]) -> list[str]:
+src/torsyn/compiler.py:333:def case_summary(rule: dict[str, Any]) -> str:
+src/torsyn/compiler.py:339:def stored_cases(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+src/torsyn/compiler.py:347:def mechanical_problems(rule: dict[str, Any]) -> list[str]:
+src/torsyn/compiler.py:381:def review_problems(llm: LLM, correction: str, rule: dict[str, Any]) -> list[str]:
+src/torsyn/compiler.py:418:def _similar_block(lib: Library, mem: Memory | None, correction: str) -> str:
+src/torsyn/compiler.py:425:def compile_correction(
+src/torsyn/compiler.py:464:def _wants_check(r: dict[str, Any]) -> bool:
+src/torsyn/compiler.py:468:def validate_proposal(proposal: dict[str, Any], reviewer: LLM | None = None, correction: str = "") -> dict[int, list[str]]:
+src/torsyn/compiler.py:482:def apply_proposal(
+src/torsyn/graph.py:20:def _check_text(rule) -> str:  # noqa: ANN001
+src/torsyn/graph.py:31:def lessons_data(project: Path | None) -> dict[str, Any]:
+src/torsyn/graph.py:62:def write_graph(project: Path | None, out: Path | None = None) -> Path:
+src/torsyn/hooks.py:42:def work_dir(payload: dict[str, Any]) -> Path | None:
+src/torsyn/hooks.py:49:def find_root(payload: dict[str, Any]) -> Path | None:
+src/torsyn/hooks.py:59:def state_dir(root: Path | None) -> Path:
+src/torsyn/hooks.py:63:def load_config(root: Path | None) -> dict[str, Any]:
+src/torsyn/hooks.py:76:def _log_error(root: Path | None, where: str) -> None:
+src/torsyn/hooks.py:91:def tool_calls(tool: str, tool_input: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+src/torsyn/hooks.py:106:    def flush() -> None:
+src/torsyn/hooks.py:130:def _is_proposal_file(tool_input: dict[str, Any]) -> bool:
+src/torsyn/hooks.py:136:def pre_tool_use(payload: dict[str, Any], root: Path | None) -> dict[str, Any] | None:
+src/torsyn/hooks.py:195:def just_in_time(payload: dict[str, Any], root: Path | None, lib: Library, calls: list[tuple[str, dict[str, Any]]],
+src/torsyn/hooks.py:228:def user_prompt_submit(payload: dict[str, Any], root: Path | None) -> dict[str, Any] | None:
+src/torsyn/hooks.py:247:def session_start(payload: dict[str, Any], root: Path | None) -> dict[str, Any] | None:
+src/torsyn/hooks.py:282:def run(event: str, stdin_text: str | None = None) -> int:
+src/torsyn/install.py:25:def _command(event_arg: str, shared: bool) -> str:
+src/torsyn/install.py:30:def _strip_ours(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+src/torsyn/install.py:39:def settings_path(root: Path, shared: bool) -> Path:
+src/torsyn/install.py:43:def _read(path: Path) -> dict[str, Any]:
+src/torsyn/install.py:50:def _write(path: Path, data: dict[str, Any]) -> None:
+src/torsyn/install.py:59:def mcp_path(root: Path) -> Path:
+src/torsyn/install.py:63:def install_mcp(root: Path, shared: bool = False) -> Path:
+src/torsyn/install.py:76:def _approve(data: dict[str, Any]) -> None:
+src/torsyn/install.py:85:def _unapprove(data: dict[str, Any]) -> None:
+src/torsyn/install.py:99:def install_hooks(root: Path, shared: bool = False) -> Path:
+src/torsyn/install.py:115:def uninstall_hooks(root: Path) -> list[Path]:
+src/torsyn/install.py:148:def user_level_on(home: Path | None = None) -> bool:
+src/torsyn/install.py:157:def init(root: Path, shared: bool = False, home: Path | None = None) -> list[str]:
+src/torsyn/library.py:39:def now_iso() -> str:
+src/torsyn/library.py:43:def parse_time(ts: str | None) -> datetime | None:
+src/torsyn/library.py:54:def new_id(prefix: str = "r") -> str:
+src/torsyn/library.py:58:def home_dir() -> Path:
+src/torsyn/library.py:64:def _same(a: Path, b: Path) -> bool:
+src/torsyn/library.py:71:def _not_a_project(folder: Path) -> bool:
+src/torsyn/library.py:82:def _ancestors(start: Path | str | None) -> list[Path]:
+src/torsyn/library.py:92:def find_project(start: Path | str | None) -> Path | None:
+src/torsyn/library.py:100:def git_root(start: Path | str | None) -> Path | None:
+src/torsyn/library.py:107:def project_for_writing(start: Path | str | None) -> Path | None:
+src/torsyn/library.py:112:def ensure_project_dir(root: Path) -> Path:
+src/torsyn/library.py:150:    def expired(self) -> bool:
+src/torsyn/library.py:155:    def live(self) -> bool:
+src/torsyn/library.py:159:    def enforced(self) -> bool:
+src/torsyn/library.py:162:    def to_dict(self) -> dict[str, Any]:
+src/torsyn/library.py:166:    def from_dict(cls, d: dict[str, Any]) -> "Rule":
+src/torsyn/library.py:181:    def load(cls, root: Path | str) -> "Library":
+src/torsyn/library.py:186:    def from_file(cls, path: Path) -> "Library":
+src/torsyn/library.py:197:    def personal(cls) -> "Library":
+src/torsyn/library.py:204:    def view(cls, project: Path | None) -> "Library":
+src/torsyn/library.py:214:    def owner(cls, project: Path | None, rule_id: str) -> "Library | None":
+src/torsyn/library.py:221:    def save(self) -> None:
+src/torsyn/library.py:243:    def get(self, rule_id: str) -> Rule | None:
+src/torsyn/library.py:246:    def live(self) -> list[Rule]:
+src/torsyn/library.py:249:    def history(self, rule_id: str) -> list[Rule]:
+src/torsyn/library.py:262:    def retire(self, rule_id: str, reason: str = "", replaced_by: str | None = None) -> Rule:
+src/torsyn/library.py:275:    def enforced(self) -> list[Rule]:
+src/torsyn/library.py:279:    def add(self, rule: Rule) -> Rule:
+src/torsyn/library.py:283:    def supersede(self, old_id: str, new_rule: Rule) -> Rule:
+src/torsyn/library.py:295:    def revise(self, rule_id: str, **changes: Any) -> Rule:
+src/torsyn/library.py:305:    def set_status(self, rule_id: str, status: str) -> Rule:
+src/torsyn/library.py:308:    def extend(self, rules: Iterable[Rule]) -> None:
+src/torsyn/llm.py:26:    def __call__(self, system: str, messages: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]: ...
+src/torsyn/llm.py:35:def has_api_key() -> bool:
+src/torsyn/llm.py:39:def anthropic_llm(model: str | None = None) -> LLM:
+src/torsyn/llm.py:49:    def call(system: str, messages: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]:
+src/torsyn/llm.py:67:def find_claude() -> str | None:
+src/torsyn/llm.py:71:def flatten(messages: list[dict[str, Any]]) -> str:
+src/torsyn/llm.py:79:def _parse_json_text(text: str) -> dict[str, Any]:
+src/torsyn/llm.py:86:def parse_cli_output(stdout: str) -> dict[str, Any]:
+src/torsyn/llm.py:112:def claude_cli_llm(model: str | None = None, exe: str | None = None, timeout: int = CLI_TIMEOUT_S) -> LLM:
+src/torsyn/llm.py:118:    def call(system: str, messages: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]:
+src/torsyn/llm.py:150:def _fallback(primary: LLM, secondary: LLM) -> LLM:
+src/torsyn/llm.py:153:    def call(system: str, messages: list[dict[str, Any]], schema: dict[str, Any]) -> dict[str, Any]:
+src/torsyn/llm.py:164:def backend_available() -> bool:
+src/torsyn/llm.py:173:def select_llm() -> LLM:
+src/torsyn/mcp_server.py:196:    def __init__(self, root: Path | None = None):
+src/torsyn/mcp_server.py:200:    def start(self, args: dict[str, Any] | None = None) -> Path:
+src/torsyn/mcp_server.py:211:    def project(self, args: dict[str, Any] | None = None) -> Path | None:
+src/torsyn/mcp_server.py:214:    def _log(self, where: str) -> None:
+src/torsyn/mcp_server.py:224:    def tool_record(self, args: dict[str, Any]) -> tuple[str, bool]:
+src/torsyn/mcp_server.py:228:    def tool_search(self, args: dict[str, Any]) -> tuple[str, bool]:
+src/torsyn/mcp_server.py:250:    def tool_list(self, args: dict[str, Any]) -> tuple[str, bool]:
+src/torsyn/mcp_server.py:268:    def tool_show(self, args: dict[str, Any]) -> tuple[str, bool]:
+src/torsyn/mcp_server.py:281:    def tool_retire(self, args: dict[str, Any]) -> tuple[str, bool]:
+src/torsyn/mcp_server.py:295:    def handle(self, msg: Any) -> dict[str, Any] | None:
+src/torsyn/mcp_server.py:314:    def dispatch(self, method: str, params: dict[str, Any]) -> Any:
+src/torsyn/mcp_server.py:351:    def __init__(self, code: int, message: str):
+src/torsyn/mcp_server.py:356:def _error(mid: Any, code: int, message: str) -> dict[str, Any]:
+src/torsyn/mcp_server.py:360:def _text(text: str, is_error: bool = False) -> dict[str, Any]:
+src/torsyn/mcp_server.py:364:def serve(root: Path | None = None, stdin: Any = None, stdout: Any = None) -> int:
+src/torsyn/memory.py:75:def stem(word: str) -> str:
+src/torsyn/memory.py:93:def tokenize(text: str) -> list[str]:
+src/torsyn/memory.py:103:def background_factor(term: str) -> float:
+src/torsyn/memory.py:113:def _parse_ts(ts: str | None) -> datetime | None:
+src/torsyn/memory.py:136:    def __init__(self, rules: list[Rule]):
+src/torsyn/memory.py:171:    def matched(self, i: int, q: set[str]) -> dict[str, tuple[float, float]]:
+src/torsyn/memory.py:185:    def search(self, query_tokens: list[str]) -> list[tuple[int, float, float, int]]:
+src/torsyn/memory.py:208:def _specificity(glob: str) -> float:
+src/torsyn/memory.py:214:def _command_triggered(command: str, trigger: str) -> bool:
+src/torsyn/memory.py:234:    def __init__(self, root: Path | str | None):
+src/torsyn/memory.py:245:    def close(self) -> None:
+src/torsyn/memory.py:249:    def _get_index(self, lib: Library) -> Index:
+src/torsyn/memory.py:257:    def sync(self, lib: Library) -> None:  # kept for API compatibility; the index is built on demand
+src/torsyn/memory.py:261:    def _usage(self) -> dict[str, tuple[str, int]]:
+src/torsyn/memory.py:264:    def _rank(self, idx: Index, cands: list[tuple[int, float, float, str]], k: int) -> list[Hit]:
+src/torsyn/memory.py:286:    def _lexical(self, idx: Index, tokens: list[str], min_mass: float) -> list[tuple[int, float, float, str]]:
+src/torsyn/memory.py:308:    def recall(
+src/torsyn/memory.py:320:    def search(self, lib: Library, query: str, k: int = 8) -> list[Hit]:
+src/torsyn/memory.py:331:    def recall_for_tool(
+src/torsyn/memory.py:357:    def _filter(self, idx: Index, cands: list, session_id: str | None, exclude: set[str] | None) -> list:
+src/torsyn/memory.py:364:    def mark_seen(self, session_id: str | None, rule_ids: list[str]) -> None:
+src/torsyn/memory.py:374:    def reset_session(self, session_id: str | None) -> None:
+src/torsyn/memory.py:382:    def mark_used(self, rule_ids: list[str]) -> None:
+src/torsyn/memory.py:393:    def log(self, rule_id: str, tool: str, decision: str, detail: str = "") -> None:
+src/torsyn/memory.py:400:    def events(self, limit: int = 20) -> list[tuple]:
+src/torsyn/memory.py:406:    def last_touched(self, rule: Rule, usage: dict[str, tuple[str, int]] | None = None) -> datetime:
+src/torsyn/memory.py:411:    def stale(self, lib: Library, stale_days: float = STALE_DAYS) -> list[tuple[Rule, int]]:
+src/torsyn/memory.py:425:    def recent_blocks(self, days: int = RECENT_DAYS) -> dict[str, int]:
+src/torsyn/memory.py:432:    def profile(self, lib: Library, max_chars: int = 4000, stale_days: float = STALE_DAYS) -> tuple[list[str], int]:
+src/torsyn/memory.py:484:    def index_lines(self, lib: Library, max_chars: int = 4000) -> tuple[list[str], int]:
+src/torsyn/memory.py:500:def rule_tag(rule: Rule) -> str:
+src/torsyn/memory.py:512:def rule_line(rule: Rule, width: int = 240) -> str:
+src/torsyn/record.py:25:def parse_until(value: Any) -> tuple[str | None, str]:
+src/torsyn/record.py:52:    def text(self) -> str:
+src/torsyn/record.py:56:def _fail(*lines: str) -> Outcome:
+src/torsyn/record.py:60:def normalize(proposal: Any) -> tuple[dict[str, Any] | None, str]:
+src/torsyn/record.py:117:def _target(start: Path | None, scope: str) -> tuple[Library | None, str]:
+src/torsyn/record.py:131:def record(start: Path | None, proposal: Any, dry_run: bool = False) -> Outcome:
+src/torsyn/record.py:170:    def summary(i: int, r: dict[str, Any]) -> str:
+src/torsyn/record.py:209:def related_note(start: Path | None, view: Library, added: list) -> list[str]:
+src/torsyn/record.py:236:def retire(start: Path | None, rule_id: str, reason: str = "", replaced_by: str = "") -> Outcome:
+src/torsyn/setup.py:63:def _read_json(path: Path) -> dict[str, Any] | None:
+src/torsyn/setup.py:77:def _write_json(path: Path, data: dict[str, Any]) -> None:
+src/torsyn/setup.py:84:def upsert_block(path: Path, block: str) -> bool:
+src/torsyn/setup.py:96:def remove_block_text(text: str, start: str = MD_START, end: str = MD_END) -> str:
+src/torsyn/setup.py:108:def remove_block(path: Path, start: str = MD_START, end: str = MD_END) -> bool:
+src/torsyn/setup.py:122:def _toml_str(s: str) -> str:
+src/torsyn/setup.py:129:    def __init__(self, home: Path | None = None, python: str | None = None,
+src/torsyn/setup.py:137:    def server_argv(self) -> list[str]:
+src/torsyn/setup.py:140:    def hook_command(self, event_arg: str) -> str:
+src/torsyn/setup.py:143:    def _hooks_into(self, data: dict[str, Any], codex: bool) -> None:
+src/torsyn/setup.py:155:    def _hooks_out(data: dict[str, Any]) -> None:
+src/torsyn/setup.py:167:    def claude(self, remove: bool = False) -> Report:
+src/torsyn/setup.py:222:    def _quiet(self, argv: list[str]) -> int:
+src/torsyn/setup.py:230:    def codex(self, remove: bool = False) -> Report:
+src/torsyn/setup.py:275:    def _mcp_json_tool(self, name: str, cdir: Path, config: Path, entry: dict[str, Any], key: str,
+src/torsyn/setup.py:306:    def opencode(self, remove: bool = False) -> Report:
+src/torsyn/setup.py:322:    def cursor(self, remove: bool = False) -> Report:
+src/torsyn/setup.py:332:    def gemini(self, remove: bool = False) -> Report:
+src/torsyn/setup.py:341:    def all(self, remove: bool = False, only: list[str] | None = None) -> list[Report]:
+src/torsyn/setup.py:352:    def manual(self) -> str:
+src/torsyn/setup.py:374:def doctor(start: Path | None = None, home: Path | None = None) -> tuple[bool, list[str]]:
+src/torsyn/setup.py:383:    def check(good: bool, text: str) -> None:
+tests/conftest.py:26:def project(tmp_path: Path) -> Path:
+tests/conftest.py:32:def rule_file(tmp_path: Path) -> Path:
+tests/conftest.py:39:def isolated_home(tmp_path_factory, monkeypatch) -> Path:
+tests/conftest.py:54:def user_home() -> Path:
+tests/test_compiler.py:10:def _case(tool, expect, command="", file_path="", content=""):
+tests/test_compiler.py:23:def _proposal(regex=r"git\s+push\b.*(\s--force\b|\s-f\b)", decision="add", target="", cases=None, enforceable=True, kind="rule"):
+tests/test_compiler.py:49:def _agreeing_review(n=5):
+tests/test_compiler.py:55:    def __init__(self, compile_outputs, review_outputs=None):
+tests/test_compiler.py:60:    def __call__(self, system, messages, schema):
+tests/test_compiler.py:67:def test_valid_proposal_becomes_active(project):
+tests/test_compiler.py:77:def test_bad_regex_retried_with_feedback(project):
+tests/test_compiler.py:87:def test_reviewer_disagreement_falls_back_to_guidance(project):
+tests/test_compiler.py:99:def test_too_few_cases_rejected(project):
+tests/test_compiler.py:106:def test_fact_is_stored_as_memory(project):
+tests/test_compiler.py:114:def test_temporary_and_reject_change_nothing(project):
+tests/test_compiler.py:123:def test_supersede_existing_rule(project):
+tests/test_core.py:13:def test_force_push_cases_pass():
+tests/test_core.py:17:def test_path_glob_scopes_check():
+tests/test_core.py:29:def test_invalid_spec_rejected():
+tests/test_core.py:38:def test_supersede_keeps_history(project):
+tests/test_core.py:51:def test_enforced_requires_active_and_check(project):
+tests/test_core.py:61:def test_recall_ranks_relevant_and_skips_superseded(project):
+tests/test_core.py:78:def test_importance_breaks_ties(project):
+tests/test_core.py:91:def test_usage_breaks_near_ties(project):
+tests/test_core.py:108:def test_index_rebuilds_on_library_change(project):
+tests/test_core.py:122:def test_tokenize_is_code_aware():
+tests/test_core.py:130:def _rules(project, *rules):
+tests/test_core.py:138:def test_tool_recall_by_path_trigger(project):
+tests/test_core.py:155:def test_tool_recall_by_command_trigger(project):
+tests/test_core.py:166:def test_session_dedup(project):
+tests/test_core.py:180:def test_lone_word_of_a_keyword_phrase_is_weak_evidence(project):
+tests/test_core.py:192:def test_tool_recall_uses_only_the_agents_triggers(project):
+tests/test_core.py:211:def test_search_has_no_gate_and_ranks_by_match(project):
+tests/test_core.py:226:def test_index_lines_fit_the_budget_most_important_first(project):
+tests/test_core.py:238:def test_everyday_word_alone_is_not_evidence(project):
+tests/test_core.py:251:def test_unrelated_prompt_injects_nothing(project):
+tests/test_core.py:265:def test_examples_pass_their_own_cases():
+tests/test_core.py:277:def test_repair_json_escapes():
+tests/test_core.py:291:def test_polarity_words_are_not_topic_evidence(project):
+tests/test_core.py:300:def test_absent_field_is_not_matched_as_empty():
+tests/test_core.py:302:    spec = {"tools": ["Bash", "Write"], "match": [{"field": "any", "regex": r"def \w+\(\)"}],
+tests/test_core.py:304:    assert checks.evaluate(spec, "Bash", {"command": "cat > a.py <<'EOF'\ndef f():\nEOF"}) == checks.VIOLATE
+tests/test_core.py:305:    assert checks.evaluate(spec, "Write", {"file_path": "notes.md", "content": "def f():"}) == checks.COMPLY
+tests/test_core.py:308:def test_anchor_lint_has_no_false_positives():
+tests/test_core.py:310:    def warns(rx):
+tests/test_hooks.py:16:def run_hook(event, payload, root, **extra_env):
+tests/test_hooks.py:31:def test_init_add_check_and_block(project, rule_file):
+tests/test_hooks.py:52:def test_warn_mode_does_not_block(project, rule_file):
+tests/test_hooks.py:62:def test_fail_open_on_corrupt_library(project):
+tests/test_hooks.py:69:def test_fail_open_on_garbage_stdin(project):
+tests/test_hooks.py:76:def test_works_in_any_folder_with_personal_lessons(tmp_path, isolated_home):
+tests/test_hooks.py:93:def test_prompt_hook_reminds_and_never_guesses(project):
+tests/test_hooks.py:106:def test_session_start_shows_every_lesson_with_ids(project):
+tests/test_hooks.py:116:def test_session_start_on_empty_library_still_teaches_recording(project):
+tests/test_hooks.py:121:def test_session_start_points_to_search_when_index_is_full(project):
+tests/test_hooks.py:131:def test_disable_env_prevents_recursion(project, rule_file):
+tests/test_hooks.py:139:def test_just_in_time_lesson_once_per_session(project):
+tests/test_install.py:6:def test_init_is_idempotent_and_preserves_user_hooks(tmp_path):
+tests/test_install.py:27:def test_shared_uses_portable_command(tmp_path):
+tests/test_install.py:34:def test_init_registers_mcp_server_and_uninstall_removes_only_ours(tmp_path):
+tests/test_install.py:50:def test_shared_mcp_uses_portable_python(tmp_path):
+tests/test_llm.py:13:def test_cli_command_env_and_cwd(monkeypatch):
+tests/test_llm.py:16:    def fake_run(cmd, **kw):
+tests/test_llm.py:38:def test_cli_failure_without_output(monkeypatch):
+tests/test_llm.py:44:def test_parse_auth_error_is_explained():
+tests/test_llm.py:50:def test_parse_falls_back_to_result_text():
+tests/test_llm.py:57:def test_flatten_multiturn():
+tests/test_llm.py:63:def test_select_prefers_cli_and_falls_back_to_api(monkeypatch):
+tests/test_llm.py:69:    def broken_cli(**_):
+tests/test_llm.py:70:        def call(*a):
+tests/test_llm.py:75:    def api(**_):
+tests/test_llm.py:76:        def call(*a):
+tests/test_llm.py:88:def test_select_with_nothing_available(monkeypatch):
+tests/test_mcp.py:14:def call(server, name, args, mid=1):
+tests/test_mcp.py:21:def test_handshake_and_tool_list(project):
+tests/test_mcp.py:38:def test_every_tool_schema_is_valid_json_schema_shape():
+tests/test_mcp.py:44:def test_record_saves_and_enforces(project):
+tests/test_mcp.py:55:def test_record_failure_explains_and_saves_nothing(project):
+tests/test_mcp.py:64:def test_record_forgives_shapes_and_rejects_nonsense(project):
+tests/test_mcp.py:85:def test_record_memory_only_with_triggers_then_supersede_and_retire(project):
+tests/test_mcp.py:105:def test_dry_run_and_duplicates(project):
+tests/test_mcp.py:114:def test_search_list_show(project):
+tests/test_mcp.py:133:def test_outside_any_project_lessons_are_personal(tmp_path, monkeypatch, isolated_home):
+tests/test_mcp.py:146:def test_project_lessons_go_to_the_repo_and_personal_ones_follow_you(tmp_path, isolated_home):
+tests/test_mcp.py:167:def test_stdio_round_trip(project):
+tests/test_memory_time.py:17:def days(n: int) -> str:
+tests/test_memory_time.py:26:def test_until_accepts_dates_and_spans_and_rejects_the_past():
+tests/test_memory_time.py:35:def test_lesson_with_until_ends_by_itself(project):
+tests/test_memory_time.py:55:def test_past_until_is_refused(project):
+tests/test_memory_time.py:62:def test_decisions_are_memory_only(project):
+tests/test_memory_time.py:72:def test_new_lesson_points_at_the_one_it_may_replace_and_history_is_kept(project):
+tests/test_memory_time.py:94:def test_replaced_by_must_be_a_live_lesson(project):
+tests/test_memory_time.py:103:def test_history_follows_a_chain(tmp_path):
+tests/test_memory_time.py:112:def test_profile_groups_lessons_and_flags_old_facts(project, isolated_home):
+tests/test_memory_time.py:136:def test_review_lists_and_prunes(project, capsys, monkeypatch):
+tests/test_memory_time.py:153:def test_graph_page_has_every_lesson_and_is_safe(project):
+tests/test_memory_time.py:168:def test_cli_graph_writes_without_opening(project, monkeypatch, capsys):
+tests/test_memory_time.py:173:def test_existing_projects_get_new_gitignore_lines(tmp_path):
+tests/test_propose.py:35:def propose(project, payload, *extra):
+tests/test_propose.py:43:def test_valid_proposal_is_saved_and_enforced(project):
+tests/test_propose.py:52:def test_failing_check_is_refused_with_reasons(project):
+tests/test_propose.py:60:def test_fact_without_check_becomes_memory(project):
+tests/test_propose.py:67:def test_supersede_via_propose(project):
+tests/test_propose.py:77:def test_single_escaped_regex_is_repaired(project):
+tests/test_propose.py:88:def test_multiedit_cases_and_relaxed_coverage(project):
+tests/test_propose.py:105:def test_trailing_comma_repair_keeps_regex_quantifiers():
+tests/test_propose.py:111:def test_duplicate_requirement_is_refused(project):
+tests/test_propose.py:118:def test_dry_run_saves_nothing_and_shows_the_check(project):
+tests/test_propose.py:124:def test_success_output_shows_cases_and_stored_regex(project):
+tests/test_propose.py:129:def test_anchor_without_multiline_warns(project):
+tests/test_propose.py:144:def test_when_path_glob_form_is_kept(project):
+tests/test_setup.py:15:    def __init__(self, code=0):
+tests/test_setup.py:18:    def __call__(self, argv, **kw):
+tests/test_setup.py:23:def make(home: Path, have=(), run=None) -> Setup:
+tests/test_setup.py:27:def hooks_of(path: Path) -> dict:
+tests/test_setup.py:31:def test_nothing_installed_touches_nothing(tmp_path):
+tests/test_setup.py:37:def test_claude_code_gets_hooks_permission_and_user_mcp(tmp_path):
+tests/test_setup.py:56:def test_setup_twice_changes_nothing_and_remove_restores(tmp_path):
+tests/test_setup.py:77:def test_claude_without_cli_writes_user_mcp_config(tmp_path):
+tests/test_setup.py:85:def test_codex_gets_hooks_mcp_and_instructions(tmp_path):
+tests/test_setup.py:96:def test_codex_leaves_a_hand_written_server_alone(tmp_path):
+tests/test_setup.py:104:def test_unparseable_config_is_never_rewritten(tmp_path):
+tests/test_setup.py:113:def test_opencode_and_jsonc(tmp_path):
+tests/test_setup.py:126:def test_instruction_block_is_replaced_not_duplicated(tmp_path):
+tests/test_setup.py:136:def test_project_init_does_not_double_the_user_hooks(tmp_path):
+tests/test_setup.py:159:def test_apply_patch_becomes_writes_and_edits():
+tests/test_setup.py:166:def test_codex_patch_that_breaks_a_rule_is_blocked(tmp_path):
+tests/test_setup.py:177:def test_home_folder_is_never_a_project_even_with_git(user_home):
+tools/build_background.py:29:def documents(path: Path):
+tools/build_background.py:57:def main() -> None:
+tools/make_art.py:40:def defs(t: dict, w: int, h: int) -> str:
+tools/make_art.py:64:def svg(w: int, h: int, label: str, t: dict, lines: list[str], words: list[str]) -> str:
+tools/make_art.py:73:def esc(s: str) -> str:
+tools/make_art.py:77:def text(x: float, y: float, s: str, color: str, size: float = 13, anchor: str = "middle", bold: bool = False,
+tools/make_art.py:84:def label_width(s: str, size: float = 13) -> float:
+tools/make_art.py:88:def label(x: float, y: float, s: str, color: str, size: float = 13, anchor: str = "start") -> str:
+tools/make_art.py:98:def frame(x: float, y: float, w: float, h: float, color: str, title: str = "", r: float = 14,
+tools/make_art.py:112:def arrow(x1: float, y1: float, x2: float, y2: float, color: str, width: float = 2.5) -> str:
+tools/make_art.py:126:def hero(theme: str) -> str:
+tools/make_art.py:146:def compare(theme: str) -> str:
+tools/make_art.py:183:def architecture(theme: str) -> str:
+tools/make_art.py:188:    def add(f: tuple[str, str | None]) -> None:
+tools/make_art.py:240:def install(theme: str) -> str:
+tools/make_art.py:281:def tags(theme: str) -> str:
+tools/make_art.py:297:def example(theme: str) -> str:
+tools/make_art.py:302:    def add(f: tuple[str, str | None]) -> None:
+tools/make_art.py:350:def lesson(theme: str) -> str:
+tools/make_art.py:355:    def add(f: tuple[str, str | None]) -> None:
+tools/make_art.py:397:def person(cx: float, cy: float, color: str) -> str:
+tools/make_art.py:403:def where(theme: str) -> str:
+tools/make_art.py:408:    def add(f: tuple[str, str | None]) -> None:
+tools/make_art.py:453:def results(theme: str) -> str:
+tools/make_art.py:479:def keeps_up(theme: str) -> str:
+tools/make_art.py:484:    def add(f: tuple[str, str | None]) -> None:
+tools/make_art.py:533:def mark() -> str:
+tools/make_art.py:540:def social() -> str:
+tools/mcp_call.py:19:def main() -> int:

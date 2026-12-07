@@ -1,0 +1,1718 @@
+2026-12-07T10:00:00.000Z INFO  server: starting orders-api v2.14.1 (pid 4242)
+2026-12-07T10:00:00.000Z INFO  db: connected to postgres://db.internal:5432/orders pool=16
+2026-12-07T10:00:01.037Z INFO  server: listening on 0.0.0.0:8080
+2026-12-07T10:00:02.074Z INFO  http: GET /api/orders/1007 status=200 ms=15 req=000001
+2026-12-07T10:00:02.074Z INFO  http: GET /api/customers/1014 status=200 ms=28 req=000002
+2026-12-07T10:00:03.111Z INFO  http: GET /healthz status=200 ms=41 req=000003
+2026-12-07T10:00:03.111Z INFO  http: GET /api/orders status=200 ms=54 req=000004
+2026-12-07T10:00:03.111Z INFO  http: GET /api/orders/1035 status=200 ms=67 req=000005
+2026-12-07T10:00:03.111Z DEBUG cache: hit key=order:1005 ttl=295
+2026-12-07T10:00:04.148Z INFO  http: GET /api/customers/1042 status=200 ms=80 req=000006
+2026-12-07T10:00:04.148Z INFO  http: GET /healthz status=200 ms=3 req=000007
+2026-12-07T10:00:04.148Z INFO  http: GET /api/orders status=200 ms=16 req=000008
+2026-12-07T10:00:05.185Z INFO  http: GET /api/orders/1063 status=200 ms=29 req=000009
+2026-12-07T10:00:05.185Z INFO  http: GET /api/customers/1070 status=200 ms=42 req=00000a
+2026-12-07T10:00:05.185Z DEBUG cache: hit key=order:1010 ttl=290
+2026-12-07T10:00:05.185Z INFO  http: GET /healthz status=200 ms=55 req=00000b
+2026-12-07T10:00:06.222Z INFO  http: GET /api/orders status=200 ms=68 req=00000c
+2026-12-07T10:00:06.222Z INFO  http: GET /api/orders/1091 status=200 ms=81 req=00000d
+2026-12-07T10:00:06.222Z INFO  http: GET /api/customers/1098 status=200 ms=4 req=00000e
+2026-12-07T10:00:07.259Z INFO  http: GET /healthz status=200 ms=17 req=00000f
+2026-12-07T10:00:07.259Z DEBUG cache: hit key=order:1015 ttl=285
+2026-12-07T10:00:07.259Z INFO  http: GET /api/orders status=200 ms=30 req=000010
+2026-12-07T10:00:07.259Z INFO  http: GET /api/orders/1119 status=200 ms=43 req=000011
+2026-12-07T10:00:08.296Z INFO  http: GET /api/customers/1126 status=200 ms=56 req=000012
+2026-12-07T10:00:08.296Z INFO  http: GET /healthz status=200 ms=69 req=000013
+2026-12-07T10:00:08.296Z INFO  http: GET /api/orders status=200 ms=82 req=000014
+2026-12-07T10:00:08.296Z DEBUG cache: hit key=order:1020 ttl=280
+2026-12-07T10:00:09.333Z INFO  http: GET /api/orders/1147 status=200 ms=5 req=000015
+2026-12-07T10:00:09.333Z INFO  http: GET /api/customers/1154 status=200 ms=18 req=000016
+2026-12-07T10:00:09.333Z INFO  http: GET /healthz status=200 ms=31 req=000017
+2026-12-07T10:00:10.370Z INFO  http: GET /api/orders status=200 ms=44 req=000018
+2026-12-07T10:00:10.370Z INFO  http: GET /api/orders/1175 status=200 ms=57 req=000019
+2026-12-07T10:00:10.370Z DEBUG cache: hit key=order:1025 ttl=275
+2026-12-07T10:00:10.370Z INFO  http: GET /api/customers/1182 status=200 ms=70 req=00001a
+2026-12-07T10:00:11.407Z INFO  http: GET /healthz status=200 ms=83 req=00001b
+2026-12-07T10:00:11.407Z INFO  http: GET /api/orders status=200 ms=6 req=00001c
+2026-12-07T10:00:11.407Z INFO  http: GET /api/orders/1203 status=200 ms=19 req=00001d
+2026-12-07T10:00:12.444Z INFO  http: GET /api/customers/1210 status=200 ms=32 req=00001e
+2026-12-07T10:00:12.444Z DEBUG cache: hit key=order:1030 ttl=270
+2026-12-07T10:00:12.444Z INFO  http: GET /healthz status=200 ms=45 req=00001f
+2026-12-07T10:00:12.444Z INFO  http: GET /api/orders status=200 ms=58 req=000020
+2026-12-07T10:00:13.481Z INFO  http: GET /api/orders/1231 status=200 ms=71 req=000021
+2026-12-07T10:00:13.481Z INFO  http: GET /api/customers/1238 status=200 ms=84 req=000022
+2026-12-07T10:00:13.481Z INFO  http: GET /healthz status=200 ms=7 req=000023
+2026-12-07T10:00:13.481Z DEBUG cache: hit key=order:1035 ttl=265
+2026-12-07T10:00:14.518Z INFO  http: GET /api/orders status=200 ms=20 req=000024
+2026-12-07T10:00:14.518Z INFO  http: GET /api/orders/1259 status=200 ms=33 req=000025
+2026-12-07T10:00:14.518Z INFO  http: GET /api/customers/1266 status=200 ms=46 req=000026
+2026-12-07T10:00:15.555Z INFO  http: GET /healthz status=200 ms=59 req=000027
+2026-12-07T10:00:15.555Z INFO  http: GET /api/orders status=200 ms=72 req=000028
+2026-12-07T10:00:15.555Z DEBUG cache: hit key=order:1040 ttl=260
+2026-12-07T10:00:15.555Z INFO  http: GET /api/orders/1287 status=200 ms=85 req=000029
+2026-12-07T10:00:16.592Z INFO  http: GET /api/customers/1294 status=200 ms=8 req=00002a
+2026-12-07T10:00:16.592Z INFO  http: GET /healthz status=200 ms=21 req=00002b
+2026-12-07T10:00:16.592Z INFO  http: GET /api/orders status=200 ms=34 req=00002c
+2026-12-07T10:00:17.629Z INFO  http: GET /api/orders/1015 status=200 ms=47 req=00002d
+2026-12-07T10:00:17.629Z DEBUG cache: hit key=order:1045 ttl=255
+2026-12-07T10:00:17.629Z INFO  http: GET /api/customers/1022 status=200 ms=60 req=00002e
+2026-12-07T10:00:17.629Z INFO  http: GET /healthz status=200 ms=73 req=00002f
+2026-12-07T10:00:18.666Z INFO  http: GET /api/orders status=200 ms=86 req=000030
+2026-12-07T10:00:18.666Z INFO  http: GET /api/orders/1043 status=200 ms=9 req=000031
+2026-12-07T10:00:18.666Z INFO  http: GET /api/customers/1050 status=200 ms=22 req=000032
+2026-12-07T10:00:18.666Z DEBUG cache: hit key=order:1050 ttl=250
+2026-12-07T10:00:18.666Z DEBUG pool: in_use=2 idle=14 waiting=0
+2026-12-07T10:00:19.703Z INFO  http: GET /healthz status=200 ms=35 req=000033
+2026-12-07T10:00:19.703Z INFO  http: GET /api/orders status=200 ms=48 req=000034
+2026-12-07T10:00:19.703Z INFO  http: GET /api/orders/1071 status=200 ms=61 req=000035
+2026-12-07T10:00:20.740Z INFO  http: GET /api/customers/1078 status=200 ms=74 req=000036
+2026-12-07T10:00:20.740Z INFO  http: GET /healthz status=200 ms=87 req=000037
+2026-12-07T10:00:20.740Z DEBUG cache: hit key=order:1055 ttl=245
+2026-12-07T10:00:20.740Z INFO  http: GET /api/orders status=200 ms=10 req=000038
+2026-12-07T10:00:21.777Z INFO  http: GET /api/orders/1099 status=200 ms=23 req=000039
+2026-12-07T10:00:21.777Z INFO  http: GET /api/customers/1106 status=200 ms=36 req=00003a
+2026-12-07T10:00:21.777Z INFO  http: GET /healthz status=200 ms=49 req=00003b
+2026-12-07T10:00:22.814Z INFO  http: GET /api/orders status=200 ms=62 req=00003c
+2026-12-07T10:00:22.814Z DEBUG cache: hit key=order:1060 ttl=240
+2026-12-07T10:00:22.814Z INFO  http: GET /api/orders/1127 status=200 ms=75 req=00003d
+2026-12-07T10:00:22.814Z INFO  http: GET /api/customers/1134 status=200 ms=88 req=00003e
+2026-12-07T10:00:23.851Z INFO  http: GET /healthz status=200 ms=11 req=00003f
+2026-12-07T10:00:23.851Z INFO  http: GET /api/orders status=200 ms=24 req=000040
+2026-12-07T10:00:23.851Z INFO  http: GET /api/orders/1155 status=200 ms=37 req=000041
+2026-12-07T10:00:23.851Z DEBUG cache: hit key=order:1065 ttl=235
+2026-12-07T10:00:24.888Z INFO  http: GET /api/customers/1162 status=200 ms=50 req=000042
+2026-12-07T10:00:24.888Z INFO  http: GET /healthz status=200 ms=63 req=000043
+2026-12-07T10:00:24.888Z INFO  http: GET /api/orders status=200 ms=76 req=000044
+2026-12-07T10:00:25.925Z INFO  http: GET /api/orders/1183 status=200 ms=89 req=000045
+2026-12-07T10:00:25.925Z INFO  http: GET /api/customers/1190 status=200 ms=12 req=000046
+2026-12-07T10:00:25.925Z DEBUG cache: hit key=order:1070 ttl=230
+2026-12-07T10:00:25.925Z INFO  http: GET /healthz status=200 ms=25 req=000047
+2026-12-07T10:00:26.962Z INFO  http: GET /api/orders status=200 ms=38 req=000048
+2026-12-07T10:00:26.962Z INFO  http: GET /api/orders/1211 status=200 ms=51 req=000049
+2026-12-07T10:00:26.962Z INFO  http: GET /api/customers/1218 status=200 ms=64 req=00004a
+2026-12-07T10:00:27.999Z INFO  http: GET /healthz status=200 ms=77 req=00004b
+2026-12-07T10:00:27.999Z DEBUG cache: hit key=order:1075 ttl=225
+2026-12-07T10:00:27.999Z INFO  http: GET /api/orders status=200 ms=90 req=00004c
+2026-12-07T10:00:27.999Z INFO  http: GET /api/orders/1239 status=200 ms=13 req=00004d
+2026-12-07T10:00:28.036Z INFO  http: GET /api/customers/1246 status=200 ms=26 req=00004e
+2026-12-07T10:00:28.036Z INFO  http: GET /healthz status=200 ms=39 req=00004f
+2026-12-07T10:00:28.036Z INFO  http: GET /api/orders status=200 ms=52 req=000050
+2026-12-07T10:00:28.036Z DEBUG cache: hit key=order:1080 ttl=220
+2026-12-07T10:00:29.073Z INFO  http: GET /api/orders/1267 status=200 ms=65 req=000051
+2026-12-07T10:00:29.073Z INFO  http: GET /api/customers/1274 status=200 ms=78 req=000052
+2026-12-07T10:00:29.073Z INFO  http: GET /healthz status=200 ms=91 req=000053
+2026-12-07T10:00:30.110Z INFO  http: GET /api/orders status=200 ms=14 req=000054
+2026-12-07T10:00:30.110Z INFO  http: GET /api/orders/1295 status=200 ms=27 req=000055
+2026-12-07T10:00:30.110Z DEBUG cache: hit key=order:1085 ttl=215
+2026-12-07T10:00:30.110Z INFO  http: GET /api/customers/1002 status=200 ms=40 req=000056
+2026-12-07T10:00:31.147Z INFO  http: GET /healthz status=200 ms=53 req=000057
+2026-12-07T10:00:31.147Z INFO  http: GET /api/orders status=200 ms=66 req=000058
+2026-12-07T10:00:31.147Z INFO  http: GET /api/orders/1023 status=200 ms=79 req=000059
+2026-12-07T10:00:32.184Z INFO  http: GET /api/customers/1030 status=200 ms=2 req=00005a
+2026-12-07T10:00:32.184Z DEBUG cache: hit key=order:1090 ttl=210
+2026-12-07T10:00:32.184Z INFO  http: GET /healthz status=200 ms=15 req=00005b
+2026-12-07T10:00:32.184Z INFO  http: GET /api/orders status=200 ms=28 req=00005c
+2026-12-07T10:00:33.221Z INFO  http: GET /api/orders/1051 status=200 ms=41 req=00005d
+2026-12-07T10:00:33.221Z INFO  http: GET /api/customers/1058 status=200 ms=54 req=00005e
+2026-12-07T10:00:33.221Z INFO  http: GET /healthz status=200 ms=67 req=00005f
+2026-12-07T10:00:33.221Z DEBUG cache: hit key=order:1095 ttl=205
+2026-12-07T10:00:34.258Z INFO  http: GET /api/orders status=200 ms=80 req=000060
+2026-12-07T10:00:34.258Z INFO  http: GET /api/orders/1079 status=200 ms=3 req=000061
+2026-12-07T10:00:34.258Z INFO  http: GET /api/customers/1086 status=200 ms=16 req=000062
+2026-12-07T10:00:35.295Z INFO  http: GET /healthz status=200 ms=29 req=000063
+2026-12-07T10:00:35.295Z INFO  http: GET /api/orders status=200 ms=42 req=000064
+2026-12-07T10:00:35.295Z DEBUG cache: hit key=order:1100 ttl=200
+2026-12-07T10:00:35.295Z DEBUG pool: in_use=4 idle=12 waiting=0
+2026-12-07T10:00:35.295Z INFO  http: GET /api/orders/1107 status=200 ms=55 req=000065
+2026-12-07T10:00:36.332Z INFO  http: GET /api/customers/1114 status=200 ms=68 req=000066
+2026-12-07T10:00:36.332Z INFO  http: GET /healthz status=200 ms=81 req=000067
+2026-12-07T10:00:36.332Z INFO  http: GET /api/orders status=200 ms=4 req=000068
+2026-12-07T10:00:37.369Z INFO  http: GET /api/orders/1135 status=200 ms=17 req=000069
+2026-12-07T10:00:37.369Z DEBUG cache: hit key=order:1105 ttl=195
+2026-12-07T10:00:37.369Z INFO  http: GET /api/customers/1142 status=200 ms=30 req=00006a
+2026-12-07T10:00:37.369Z INFO  http: GET /healthz status=200 ms=43 req=00006b
+2026-12-07T10:00:38.406Z INFO  http: GET /api/orders status=200 ms=56 req=00006c
+2026-12-07T10:00:38.406Z INFO  http: GET /api/orders/1163 status=200 ms=69 req=00006d
+2026-12-07T10:00:38.406Z INFO  http: GET /api/customers/1170 status=200 ms=82 req=00006e
+2026-12-07T10:00:38.406Z DEBUG cache: hit key=order:1110 ttl=190
+2026-12-07T10:00:39.443Z INFO  http: GET /healthz status=200 ms=5 req=00006f
+2026-12-07T10:00:39.443Z INFO  http: GET /api/orders status=200 ms=18 req=000070
+2026-12-07T10:00:39.443Z INFO  http: GET /api/orders/1191 status=200 ms=31 req=000071
+2026-12-07T10:00:40.480Z INFO  http: GET /api/customers/1198 status=200 ms=44 req=000072
+2026-12-07T10:00:40.480Z INFO  http: GET /healthz status=200 ms=57 req=000073
+2026-12-07T10:00:40.480Z DEBUG cache: hit key=order:1115 ttl=185
+2026-12-07T10:00:40.480Z INFO  http: GET /api/orders status=200 ms=70 req=000074
+2026-12-07T10:00:41.517Z INFO  http: GET /api/orders/1219 status=200 ms=83 req=000075
+2026-12-07T10:00:41.517Z INFO  http: GET /api/customers/1226 status=200 ms=6 req=000076
+2026-12-07T10:00:41.517Z INFO  http: GET /healthz status=200 ms=19 req=000077
+2026-12-07T10:00:42.554Z INFO  http: GET /api/orders status=200 ms=32 req=000078
+2026-12-07T10:00:42.554Z DEBUG cache: hit key=order:1120 ttl=180
+2026-12-07T10:00:42.554Z INFO  http: GET /api/orders/1247 status=200 ms=45 req=000079
+2026-12-07T10:00:42.554Z INFO  http: GET /api/customers/1254 status=200 ms=58 req=00007a
+2026-12-07T10:00:43.591Z INFO  http: GET /healthz status=200 ms=71 req=00007b
+2026-12-07T10:00:43.591Z INFO  http: GET /api/orders status=200 ms=84 req=00007c
+2026-12-07T10:00:43.591Z INFO  http: GET /api/orders/1275 status=200 ms=7 req=00007d
+2026-12-07T10:00:43.591Z DEBUG cache: hit key=order:1125 ttl=175
+2026-12-07T10:00:44.628Z INFO  http: GET /api/customers/1282 status=200 ms=20 req=00007e
+2026-12-07T10:00:44.628Z INFO  http: GET /healthz status=200 ms=33 req=00007f
+2026-12-07T10:00:44.628Z INFO  http: GET /api/orders status=200 ms=46 req=000080
+2026-12-07T10:00:45.665Z INFO  http: GET /api/orders/1003 status=200 ms=59 req=000081
+2026-12-07T10:00:45.665Z INFO  http: GET /api/customers/1010 status=200 ms=72 req=000082
+2026-12-07T10:00:45.665Z DEBUG cache: hit key=order:1130 ttl=170
+2026-12-07T10:00:45.665Z INFO  http: GET /healthz status=200 ms=85 req=000083
+2026-12-07T10:00:46.702Z INFO  http: GET /api/orders status=200 ms=8 req=000084
+2026-12-07T10:00:46.702Z INFO  http: GET /api/orders/1031 status=200 ms=21 req=000085
+2026-12-07T10:00:46.702Z INFO  http: GET /api/customers/1038 status=200 ms=34 req=000086
+2026-12-07T10:00:47.739Z INFO  http: GET /healthz status=200 ms=47 req=000087
+2026-12-07T10:00:47.739Z DEBUG cache: hit key=order:1135 ttl=165
+2026-12-07T10:00:47.739Z INFO  http: GET /api/orders status=200 ms=60 req=000088
+2026-12-07T10:00:47.739Z INFO  http: GET /api/orders/1059 status=200 ms=73 req=000089
+2026-12-07T10:00:48.776Z INFO  http: GET /api/customers/1066 status=200 ms=86 req=00008a
+2026-12-07T10:00:48.776Z INFO  http: GET /healthz status=200 ms=9 req=00008b
+2026-12-07T10:00:48.776Z INFO  http: GET /api/orders status=200 ms=22 req=00008c
+2026-12-07T10:00:48.776Z DEBUG cache: hit key=order:1140 ttl=160
+2026-12-07T10:00:49.813Z INFO  http: GET /api/orders/1087 status=200 ms=35 req=00008d
+2026-12-07T10:00:49.813Z INFO  http: GET /api/customers/1094 status=200 ms=48 req=00008e
+2026-12-07T10:00:49.813Z INFO  http: GET /healthz status=200 ms=61 req=00008f
+2026-12-07T10:00:50.850Z INFO  http: GET /api/orders status=200 ms=74 req=000090
+2026-12-07T10:00:50.850Z INFO  http: GET /api/orders/1115 status=200 ms=87 req=000091
+2026-12-07T10:00:50.850Z DEBUG cache: hit key=order:1145 ttl=155
+2026-12-07T10:00:50.850Z INFO  http: GET /api/customers/1122 status=200 ms=10 req=000092
+2026-12-07T10:00:51.887Z INFO  http: GET /healthz status=200 ms=23 req=000093
+2026-12-07T10:00:51.887Z INFO  http: GET /api/orders status=200 ms=36 req=000094
+2026-12-07T10:00:51.887Z INFO  http: GET /api/orders/1143 status=200 ms=49 req=000095
+2026-12-07T10:00:52.924Z INFO  http: GET /api/customers/1150 status=200 ms=62 req=000096
+2026-12-07T10:00:52.924Z DEBUG cache: hit key=order:1150 ttl=150
+2026-12-07T10:00:52.924Z DEBUG pool: in_use=6 idle=10 waiting=0
+2026-12-07T10:00:52.924Z INFO  http: GET /healthz status=200 ms=75 req=000097
+2026-12-07T10:00:52.924Z INFO  http: GET /api/orders status=200 ms=88 req=000098
+2026-12-07T10:00:53.961Z INFO  http: GET /api/orders/1171 status=200 ms=11 req=000099
+2026-12-07T10:00:53.961Z INFO  http: GET /api/customers/1178 status=200 ms=24 req=00009a
+2026-12-07T10:00:53.961Z INFO  http: GET /healthz status=200 ms=37 req=00009b
+2026-12-07T10:00:53.961Z DEBUG cache: hit key=order:1155 ttl=145
+2026-12-07T10:00:54.998Z INFO  http: GET /api/orders status=200 ms=50 req=00009c
+2026-12-07T10:00:54.998Z INFO  http: GET /api/orders/1199 status=200 ms=63 req=00009d
+2026-12-07T10:00:54.998Z INFO  http: GET /api/customers/1206 status=200 ms=76 req=00009e
+2026-12-07T10:00:55.035Z INFO  http: GET /healthz status=200 ms=89 req=00009f
+2026-12-07T10:00:55.035Z INFO  http: GET /api/orders status=200 ms=12 req=0000a0
+2026-12-07T10:00:55.035Z DEBUG cache: hit key=order:1160 ttl=140
+2026-12-07T10:00:55.035Z INFO  http: GET /api/orders/1227 status=200 ms=25 req=0000a1
+2026-12-07T10:00:56.072Z INFO  http: GET /api/customers/1234 status=200 ms=38 req=0000a2
+2026-12-07T10:00:56.072Z INFO  http: GET /healthz status=200 ms=51 req=0000a3
+2026-12-07T10:00:56.072Z INFO  http: GET /api/orders status=200 ms=64 req=0000a4
+2026-12-07T10:00:57.109Z INFO  http: GET /api/orders/1255 status=200 ms=77 req=0000a5
+2026-12-07T10:00:57.109Z DEBUG cache: hit key=order:1165 ttl=135
+2026-12-07T10:00:57.109Z INFO  http: GET /api/customers/1262 status=200 ms=90 req=0000a6
+2026-12-07T10:00:57.109Z INFO  http: GET /healthz status=200 ms=13 req=0000a7
+2026-12-07T10:00:58.146Z INFO  http: GET /api/orders status=200 ms=26 req=0000a8
+2026-12-07T10:00:58.146Z INFO  http: GET /api/orders/1283 status=200 ms=39 req=0000a9
+2026-12-07T10:00:58.146Z INFO  http: GET /api/customers/1290 status=200 ms=52 req=0000aa
+2026-12-07T10:00:58.146Z DEBUG cache: hit key=order:1170 ttl=130
+2026-12-07T10:00:59.183Z INFO  http: GET /healthz status=200 ms=65 req=0000ab
+2026-12-07T10:00:59.183Z INFO  http: GET /api/orders status=200 ms=78 req=0000ac
+2026-12-07T10:00:59.183Z INFO  http: GET /api/orders/1011 status=200 ms=91 req=0000ad
+2026-12-07T10:01:00.220Z INFO  http: GET /api/customers/1018 status=200 ms=14 req=0000ae
+2026-12-07T10:01:00.220Z INFO  http: GET /healthz status=200 ms=27 req=0000af
+2026-12-07T10:01:00.220Z DEBUG cache: hit key=order:1175 ttl=125
+2026-12-07T10:01:00.220Z INFO  http: GET /api/orders status=200 ms=40 req=0000b0
+2026-12-07T10:01:01.257Z INFO  http: GET /api/orders/1039 status=200 ms=53 req=0000b1
+2026-12-07T10:01:01.257Z INFO  http: GET /api/customers/1046 status=200 ms=66 req=0000b2
+2026-12-07T10:01:01.257Z INFO  http: GET /healthz status=200 ms=79 req=0000b3
+2026-12-07T10:01:02.294Z INFO  http: GET /api/orders status=200 ms=2 req=0000b4
+2026-12-07T10:01:02.294Z DEBUG cache: hit key=order:1180 ttl=120
+2026-12-07T10:01:02.294Z INFO  http: GET /api/orders/1067 status=200 ms=15 req=0000b5
+2026-12-07T10:01:02.294Z INFO  http: GET /api/customers/1074 status=200 ms=28 req=0000b6
+2026-12-07T10:01:03.331Z INFO  http: GET /healthz status=200 ms=41 req=0000b7
+2026-12-07T10:01:03.331Z INFO  http: GET /api/orders status=200 ms=54 req=0000b8
+2026-12-07T10:01:03.331Z INFO  http: GET /api/orders/1095 status=200 ms=67 req=0000b9
+2026-12-07T10:01:03.331Z DEBUG cache: hit key=order:1185 ttl=115
+2026-12-07T10:01:04.368Z INFO  http: GET /api/customers/1102 status=200 ms=80 req=0000ba
+2026-12-07T10:01:04.368Z INFO  http: GET /healthz status=200 ms=3 req=0000bb
+2026-12-07T10:01:04.368Z INFO  http: GET /api/orders status=200 ms=16 req=0000bc
+2026-12-07T10:01:05.405Z INFO  http: GET /api/orders/1123 status=200 ms=29 req=0000bd
+2026-12-07T10:01:05.405Z INFO  http: GET /api/customers/1130 status=200 ms=42 req=0000be
+2026-12-07T10:01:05.405Z DEBUG cache: hit key=order:1190 ttl=110
+2026-12-07T10:01:05.405Z INFO  http: GET /healthz status=200 ms=55 req=0000bf
+2026-12-07T10:01:06.442Z INFO  http: GET /api/orders status=200 ms=68 req=0000c0
+2026-12-07T10:01:06.442Z INFO  http: GET /api/orders/1151 status=200 ms=81 req=0000c1
+2026-12-07T10:01:06.442Z INFO  http: GET /api/customers/1158 status=200 ms=4 req=0000c2
+2026-12-07T10:01:07.479Z INFO  http: GET /healthz status=200 ms=17 req=0000c3
+2026-12-07T10:01:07.479Z DEBUG cache: hit key=order:1195 ttl=105
+2026-12-07T10:01:07.479Z INFO  http: GET /api/orders status=200 ms=30 req=0000c4
+2026-12-07T10:01:07.479Z INFO  http: GET /api/orders/1179 status=200 ms=43 req=0000c5
+2026-12-07T10:01:08.516Z INFO  http: GET /api/customers/1186 status=200 ms=56 req=0000c6
+2026-12-07T10:01:08.516Z INFO  http: GET /healthz status=200 ms=69 req=0000c7
+2026-12-07T10:01:08.516Z INFO  http: GET /api/orders status=200 ms=82 req=0000c8
+2026-12-07T10:01:08.516Z DEBUG cache: hit key=order:1200 ttl=100
+2026-12-07T10:01:08.516Z DEBUG pool: in_use=8 idle=8 waiting=0
+2026-12-07T10:01:09.553Z INFO  http: GET /api/orders/1207 status=200 ms=5 req=0000c9
+2026-12-07T10:01:09.553Z INFO  http: GET /api/customers/1214 status=200 ms=18 req=0000ca
+2026-12-07T10:01:09.553Z INFO  http: GET /healthz status=200 ms=31 req=0000cb
+2026-12-07T10:01:10.590Z INFO  http: GET /api/orders status=200 ms=44 req=0000cc
+2026-12-07T10:01:10.590Z INFO  http: GET /api/orders/1235 status=200 ms=57 req=0000cd
+2026-12-07T10:01:10.590Z DEBUG cache: hit key=order:1205 ttl=95
+2026-12-07T10:01:10.590Z INFO  http: GET /api/customers/1242 status=200 ms=70 req=0000ce
+2026-12-07T10:01:11.627Z INFO  http: GET /healthz status=200 ms=83 req=0000cf
+2026-12-07T10:01:11.627Z INFO  http: GET /api/orders status=200 ms=6 req=0000d0
+2026-12-07T10:01:11.627Z INFO  http: GET /api/orders/1263 status=200 ms=19 req=0000d1
+2026-12-07T10:01:12.664Z INFO  http: GET /api/customers/1270 status=200 ms=32 req=0000d2
+2026-12-07T10:01:12.664Z DEBUG cache: hit key=order:1210 ttl=90
+2026-12-07T10:01:12.664Z INFO  http: GET /healthz status=200 ms=45 req=0000d3
+2026-12-07T10:01:12.664Z INFO  http: GET /api/orders status=200 ms=58 req=0000d4
+2026-12-07T10:01:13.701Z INFO  http: GET /api/orders/1291 status=200 ms=71 req=0000d5
+2026-12-07T10:01:13.701Z INFO  http: GET /api/customers/1298 status=200 ms=84 req=0000d6
+2026-12-07T10:01:13.701Z INFO  http: GET /healthz status=200 ms=7 req=0000d7
+2026-12-07T10:01:13.701Z DEBUG cache: hit key=order:1215 ttl=85
+2026-12-07T10:01:14.738Z INFO  http: GET /api/orders status=200 ms=20 req=0000d8
+2026-12-07T10:01:14.738Z INFO  http: GET /api/orders/1019 status=200 ms=33 req=0000d9
+2026-12-07T10:01:14.738Z INFO  http: GET /api/customers/1026 status=200 ms=46 req=0000da
+2026-12-07T10:01:15.775Z INFO  http: GET /healthz status=200 ms=59 req=0000db
+2026-12-07T10:01:15.775Z INFO  http: GET /api/orders status=200 ms=72 req=0000dc
+2026-12-07T10:01:15.775Z DEBUG cache: hit key=order:1220 ttl=80
+2026-12-07T10:01:15.775Z INFO  http: GET /api/orders/1047 status=200 ms=85 req=0000dd
+2026-12-07T10:01:16.812Z INFO  http: GET /api/customers/1054 status=200 ms=8 req=0000de
+2026-12-07T10:01:16.812Z INFO  http: GET /healthz status=200 ms=21 req=0000df
+2026-12-07T10:01:16.812Z INFO  http: GET /api/orders status=200 ms=34 req=0000e0
+2026-12-07T10:01:17.849Z INFO  http: GET /api/orders/1075 status=200 ms=47 req=0000e1
+2026-12-07T10:01:17.849Z DEBUG cache: hit key=order:1225 ttl=75
+2026-12-07T10:01:17.849Z INFO  http: GET /api/customers/1082 status=200 ms=60 req=0000e2
+2026-12-07T10:01:17.849Z INFO  http: GET /healthz status=200 ms=73 req=0000e3
+2026-12-07T10:01:18.886Z INFO  http: GET /api/orders status=200 ms=86 req=0000e4
+2026-12-07T10:01:18.886Z INFO  http: GET /api/orders/1103 status=200 ms=9 req=0000e5
+2026-12-07T10:01:18.886Z INFO  http: GET /api/customers/1110 status=200 ms=22 req=0000e6
+2026-12-07T10:01:18.886Z DEBUG cache: hit key=order:1230 ttl=70
+2026-12-07T10:01:19.923Z INFO  http: GET /healthz status=200 ms=35 req=0000e7
+2026-12-07T10:01:19.923Z INFO  http: GET /api/orders status=200 ms=48 req=0000e8
+2026-12-07T10:01:19.923Z INFO  http: GET /api/orders/1131 status=200 ms=61 req=0000e9
+2026-12-07T10:01:20.960Z INFO  http: GET /api/customers/1138 status=200 ms=74 req=0000ea
+2026-12-07T10:01:20.960Z INFO  http: GET /healthz status=200 ms=87 req=0000eb
+2026-12-07T10:01:20.960Z DEBUG cache: hit key=order:1235 ttl=65
+2026-12-07T10:01:20.960Z INFO  http: GET /api/orders status=200 ms=10 req=0000ec
+2026-12-07T10:01:21.997Z INFO  http: GET /api/orders/1159 status=200 ms=23 req=0000ed
+2026-12-07T10:01:21.997Z INFO  http: GET /api/customers/1166 status=200 ms=36 req=0000ee
+2026-12-07T10:01:21.997Z INFO  http: GET /healthz status=200 ms=49 req=0000ef
+2026-12-07T10:01:22.034Z INFO  http: GET /api/orders status=200 ms=62 req=0000f0
+2026-12-07T10:01:22.034Z DEBUG cache: hit key=order:1240 ttl=60
+2026-12-07T10:01:22.034Z INFO  http: GET /api/orders/1187 status=200 ms=75 req=0000f1
+2026-12-07T10:01:22.034Z INFO  http: GET /api/customers/1194 status=200 ms=88 req=0000f2
+2026-12-07T10:01:23.071Z INFO  http: GET /healthz status=200 ms=11 req=0000f3
+2026-12-07T10:01:23.071Z INFO  http: GET /api/orders status=200 ms=24 req=0000f4
+2026-12-07T10:01:23.071Z INFO  http: GET /api/orders/1215 status=200 ms=37 req=0000f5
+2026-12-07T10:01:23.071Z DEBUG cache: hit key=order:1245 ttl=55
+2026-12-07T10:01:24.108Z INFO  http: GET /api/customers/1222 status=200 ms=50 req=0000f6
+2026-12-07T10:01:24.108Z INFO  http: GET /healthz status=200 ms=63 req=0000f7
+2026-12-07T10:01:24.108Z INFO  http: GET /api/orders status=200 ms=76 req=0000f8
+2026-12-07T10:01:25.145Z INFO  http: GET /api/orders/1243 status=200 ms=89 req=0000f9
+2026-12-07T10:01:25.145Z INFO  http: GET /api/customers/1250 status=200 ms=12 req=0000fa
+2026-12-07T10:01:25.145Z DEBUG cache: hit key=order:1250 ttl=50
+2026-12-07T10:01:25.145Z DEBUG pool: in_use=10 idle=6 waiting=0
+2026-12-07T10:01:25.145Z INFO  http: GET /healthz status=200 ms=25 req=0000fb
+2026-12-07T10:01:26.182Z INFO  http: GET /api/orders status=200 ms=38 req=0000fc
+2026-12-07T10:01:26.182Z INFO  http: GET /api/orders/1271 status=200 ms=51 req=0000fd
+2026-12-07T10:01:26.182Z INFO  http: GET /api/customers/1278 status=200 ms=64 req=0000fe
+2026-12-07T10:01:27.219Z INFO  http: GET /healthz status=200 ms=77 req=0000ff
+2026-12-07T10:01:27.219Z DEBUG cache: hit key=order:1255 ttl=45
+2026-12-07T10:01:27.219Z INFO  http: GET /api/orders status=200 ms=90 req=000100
+2026-12-07T10:01:27.219Z INFO  http: GET /api/orders/1299 status=200 ms=13 req=000101
+2026-12-07T10:01:28.256Z INFO  http: GET /api/customers/1006 status=200 ms=26 req=000102
+2026-12-07T10:01:28.256Z INFO  http: GET /healthz status=200 ms=39 req=000103
+2026-12-07T10:01:28.256Z INFO  http: GET /api/orders status=200 ms=52 req=000104
+2026-12-07T10:01:28.256Z DEBUG cache: hit key=order:1260 ttl=40
+2026-12-07T10:01:29.293Z INFO  http: GET /api/orders/1027 status=200 ms=65 req=000105
+2026-12-07T10:01:29.293Z INFO  http: GET /api/customers/1034 status=200 ms=78 req=000106
+2026-12-07T10:01:29.293Z INFO  http: GET /healthz status=200 ms=91 req=000107
+2026-12-07T10:01:30.330Z INFO  http: GET /api/orders status=200 ms=14 req=000108
+2026-12-07T10:01:30.330Z INFO  http: GET /api/orders/1055 status=200 ms=27 req=000109
+2026-12-07T10:01:30.330Z DEBUG cache: hit key=order:1265 ttl=35
+2026-12-07T10:01:30.330Z INFO  http: GET /api/customers/1062 status=200 ms=40 req=00010a
+2026-12-07T10:01:31.367Z INFO  http: GET /healthz status=200 ms=53 req=00010b
+2026-12-07T10:01:31.367Z INFO  http: GET /api/orders status=200 ms=66 req=00010c
+2026-12-07T10:01:31.367Z INFO  http: GET /api/orders/1083 status=200 ms=79 req=00010d
+2026-12-07T10:01:32.404Z INFO  http: GET /api/customers/1090 status=200 ms=2 req=00010e
+2026-12-07T10:01:32.404Z DEBUG cache: hit key=order:1270 ttl=30
+2026-12-07T10:01:32.404Z INFO  http: GET /healthz status=200 ms=15 req=00010f
+2026-12-07T10:01:32.404Z INFO  http: GET /api/orders status=200 ms=28 req=000110
+2026-12-07T10:01:33.441Z INFO  http: GET /api/orders/1111 status=200 ms=41 req=000111
+2026-12-07T10:01:33.441Z INFO  http: GET /api/customers/1118 status=200 ms=54 req=000112
+2026-12-07T10:01:33.441Z INFO  http: GET /healthz status=200 ms=67 req=000113
+2026-12-07T10:01:33.441Z DEBUG cache: hit key=order:1275 ttl=25
+2026-12-07T10:01:34.478Z INFO  http: GET /api/orders status=200 ms=80 req=000114
+2026-12-07T10:01:34.478Z INFO  http: GET /api/orders/1139 status=200 ms=3 req=000115
+2026-12-07T10:01:34.478Z INFO  http: GET /api/customers/1146 status=200 ms=16 req=000116
+2026-12-07T10:01:35.515Z INFO  http: GET /healthz status=200 ms=29 req=000117
+2026-12-07T10:01:35.515Z INFO  http: GET /api/orders status=200 ms=42 req=000118
+2026-12-07T10:01:35.515Z DEBUG cache: hit key=order:1280 ttl=20
+2026-12-07T10:01:35.515Z INFO  http: GET /api/orders/1167 status=200 ms=55 req=000119
+2026-12-07T10:01:36.552Z INFO  http: GET /api/customers/1174 status=200 ms=68 req=00011a
+2026-12-07T10:01:36.552Z INFO  http: GET /healthz status=200 ms=81 req=00011b
+2026-12-07T10:01:36.552Z INFO  http: GET /api/orders status=200 ms=4 req=00011c
+2026-12-07T10:01:37.589Z INFO  http: GET /api/orders/1195 status=200 ms=17 req=00011d
+2026-12-07T10:01:37.589Z DEBUG cache: hit key=order:1285 ttl=15
+2026-12-07T10:01:37.589Z INFO  http: GET /api/customers/1202 status=200 ms=30 req=00011e
+2026-12-07T10:01:37.589Z INFO  http: GET /healthz status=200 ms=43 req=00011f
+2026-12-07T10:01:38.626Z INFO  http: GET /api/orders status=200 ms=56 req=000120
+2026-12-07T10:01:38.626Z INFO  http: GET /api/orders/1223 status=200 ms=69 req=000121
+2026-12-07T10:01:38.626Z INFO  http: GET /api/customers/1230 status=200 ms=82 req=000122
+2026-12-07T10:01:38.626Z DEBUG cache: hit key=order:1290 ttl=10
+2026-12-07T10:01:39.663Z INFO  http: GET /healthz status=200 ms=5 req=000123
+2026-12-07T10:01:39.663Z INFO  http: GET /api/orders status=200 ms=18 req=000124
+2026-12-07T10:01:39.663Z INFO  http: GET /api/orders/1251 status=200 ms=31 req=000125
+2026-12-07T10:01:40.700Z INFO  http: GET /api/customers/1258 status=200 ms=44 req=000126
+2026-12-07T10:01:40.700Z INFO  http: GET /healthz status=200 ms=57 req=000127
+2026-12-07T10:01:40.700Z DEBUG cache: hit key=order:1295 ttl=5
+2026-12-07T10:01:40.700Z INFO  http: GET /api/orders status=200 ms=70 req=000128
+2026-12-07T10:01:41.737Z INFO  http: GET /api/orders/1279 status=200 ms=83 req=000129
+2026-12-07T10:01:41.737Z INFO  http: GET /api/customers/1286 status=200 ms=6 req=00012a
+2026-12-07T10:01:41.737Z INFO  http: GET /healthz status=200 ms=19 req=00012b
+2026-12-07T10:01:42.774Z INFO  http: GET /api/orders status=200 ms=32 req=00012c
+2026-12-07T10:01:42.774Z DEBUG cache: hit key=order:1000 ttl=300
+2026-12-07T10:01:42.774Z DEBUG pool: in_use=12 idle=4 waiting=0
+2026-12-07T10:01:42.774Z INFO  http: GET /api/orders/1007 status=200 ms=45 req=00012d
+2026-12-07T10:01:42.774Z INFO  http: GET /api/customers/1014 status=200 ms=58 req=00012e
+2026-12-07T10:01:43.811Z INFO  http: GET /healthz status=200 ms=71 req=00012f
+2026-12-07T10:01:43.811Z INFO  http: GET /api/orders status=200 ms=84 req=000130
+2026-12-07T10:01:43.811Z INFO  http: GET /api/orders/1035 status=200 ms=7 req=000131
+2026-12-07T10:01:43.811Z DEBUG cache: hit key=order:1005 ttl=295
+2026-12-07T10:01:44.848Z INFO  http: GET /api/customers/1042 status=200 ms=20 req=000132
+2026-12-07T10:01:44.848Z INFO  http: GET /healthz status=200 ms=33 req=000133
+2026-12-07T10:01:44.848Z INFO  http: GET /api/orders status=200 ms=46 req=000134
+2026-12-07T10:01:45.885Z INFO  http: GET /api/orders/1063 status=200 ms=59 req=000135
+2026-12-07T10:01:45.885Z INFO  http: GET /api/customers/1070 status=200 ms=72 req=000136
+2026-12-07T10:01:45.885Z DEBUG cache: hit key=order:1010 ttl=290
+2026-12-07T10:01:45.885Z INFO  http: GET /healthz status=200 ms=85 req=000137
+2026-12-07T10:01:46.922Z INFO  http: GET /api/orders status=200 ms=8 req=000138
+2026-12-07T10:01:46.922Z INFO  http: GET /api/orders/1091 status=200 ms=21 req=000139
+2026-12-07T10:01:46.922Z INFO  http: GET /api/customers/1098 status=200 ms=34 req=00013a
+2026-12-07T10:01:47.959Z INFO  http: GET /healthz status=200 ms=47 req=00013b
+2026-12-07T10:01:47.959Z DEBUG cache: hit key=order:1015 ttl=285
+2026-12-07T10:01:47.959Z INFO  http: GET /api/orders status=200 ms=60 req=00013c
+2026-12-07T10:01:47.959Z INFO  http: GET /api/orders/1119 status=200 ms=73 req=00013d
+2026-12-07T10:01:48.996Z INFO  http: GET /api/customers/1126 status=200 ms=86 req=00013e
+2026-12-07T10:01:48.996Z INFO  http: GET /healthz status=200 ms=9 req=00013f
+2026-12-07T10:01:48.996Z INFO  http: GET /api/orders status=200 ms=22 req=000140
+2026-12-07T10:01:48.996Z DEBUG cache: hit key=order:1020 ttl=280
+2026-12-07T10:01:49.033Z INFO  http: GET /api/orders/1147 status=200 ms=35 req=000141
+2026-12-07T10:01:49.033Z INFO  http: GET /api/customers/1154 status=200 ms=48 req=000142
+2026-12-07T10:01:49.033Z INFO  http: GET /healthz status=200 ms=61 req=000143
+2026-12-07T10:01:50.070Z INFO  http: GET /api/orders status=200 ms=74 req=000144
+2026-12-07T10:01:50.070Z INFO  http: GET /api/orders/1175 status=200 ms=87 req=000145
+2026-12-07T10:01:50.070Z DEBUG cache: hit key=order:1025 ttl=275
+2026-12-07T10:01:50.070Z INFO  http: GET /api/customers/1182 status=200 ms=10 req=000146
+2026-12-07T10:01:51.107Z INFO  http: GET /healthz status=200 ms=23 req=000147
+2026-12-07T10:01:51.107Z INFO  http: GET /api/orders status=200 ms=36 req=000148
+2026-12-07T10:01:51.107Z INFO  http: GET /api/orders/1203 status=200 ms=49 req=000149
+2026-12-07T10:01:52.144Z INFO  http: GET /api/customers/1210 status=200 ms=62 req=00014a
+2026-12-07T10:01:52.144Z DEBUG cache: hit key=order:1030 ttl=270
+2026-12-07T10:01:52.144Z INFO  http: GET /healthz status=200 ms=75 req=00014b
+2026-12-07T10:01:52.144Z INFO  http: GET /api/orders status=200 ms=88 req=00014c
+2026-12-07T10:01:53.181Z INFO  http: GET /api/orders/1231 status=200 ms=11 req=00014d
+2026-12-07T10:01:53.181Z INFO  http: GET /api/customers/1238 status=200 ms=24 req=00014e
+2026-12-07T10:01:53.181Z INFO  http: GET /healthz status=200 ms=37 req=00014f
+2026-12-07T10:01:53.181Z DEBUG cache: hit key=order:1035 ttl=265
+2026-12-07T10:01:54.218Z INFO  http: GET /api/orders status=200 ms=50 req=000150
+2026-12-07T10:01:54.218Z INFO  http: GET /api/orders/1259 status=200 ms=63 req=000151
+2026-12-07T10:01:54.218Z INFO  http: GET /api/customers/1266 status=200 ms=76 req=000152
+2026-12-07T10:01:55.255Z INFO  http: GET /healthz status=200 ms=89 req=000153
+2026-12-07T10:01:55.255Z INFO  http: GET /api/orders status=200 ms=12 req=000154
+2026-12-07T10:01:55.255Z DEBUG cache: hit key=order:1040 ttl=260
+2026-12-07T10:01:55.255Z INFO  http: GET /api/orders/1287 status=200 ms=25 req=000155
+2026-12-07T10:01:56.292Z INFO  http: GET /api/customers/1294 status=200 ms=38 req=000156
+2026-12-07T10:01:56.292Z INFO  http: GET /healthz status=200 ms=51 req=000157
+2026-12-07T10:01:56.292Z INFO  http: GET /api/orders status=200 ms=64 req=000158
+2026-12-07T10:01:57.329Z INFO  http: GET /api/orders/1015 status=200 ms=77 req=000159
+2026-12-07T10:01:57.329Z DEBUG cache: hit key=order:1045 ttl=255
+2026-12-07T10:01:57.329Z INFO  http: GET /api/customers/1022 status=200 ms=90 req=00015a
+2026-12-07T10:01:57.329Z INFO  http: GET /healthz status=200 ms=13 req=00015b
+2026-12-07T10:01:58.366Z INFO  http: GET /api/orders status=200 ms=26 req=00015c
+2026-12-07T10:01:58.366Z INFO  http: GET /api/orders/1043 status=200 ms=39 req=00015d
+2026-12-07T10:01:58.366Z INFO  http: GET /api/customers/1050 status=200 ms=52 req=00015e
+2026-12-07T10:01:58.366Z DEBUG cache: hit key=order:1050 ttl=250
+2026-12-07T10:01:58.366Z DEBUG pool: in_use=14 idle=2 waiting=0
+2026-12-07T10:01:59.403Z INFO  http: GET /healthz status=200 ms=65 req=00015f
+2026-12-07T10:01:59.403Z INFO  http: GET /api/orders status=200 ms=78 req=000160
+2026-12-07T10:01:59.403Z INFO  http: GET /api/orders/1071 status=200 ms=91 req=000161
+2026-12-07T10:02:00.440Z INFO  http: GET /api/customers/1078 status=200 ms=14 req=000162
+2026-12-07T10:02:00.440Z INFO  http: GET /healthz status=200 ms=27 req=000163
+2026-12-07T10:02:00.440Z DEBUG cache: hit key=order:1055 ttl=245
+2026-12-07T10:02:00.440Z INFO  http: GET /api/orders status=200 ms=40 req=000164
+2026-12-07T10:02:01.477Z INFO  http: GET /api/orders/1099 status=200 ms=53 req=000165
+2026-12-07T10:02:01.477Z INFO  http: GET /api/customers/1106 status=200 ms=66 req=000166
+2026-12-07T10:02:01.477Z INFO  http: GET /healthz status=200 ms=79 req=000167
+2026-12-07T10:02:02.514Z INFO  http: GET /api/orders status=200 ms=2 req=000168
+2026-12-07T10:02:02.514Z DEBUG cache: hit key=order:1060 ttl=240
+2026-12-07T10:02:02.514Z INFO  http: GET /api/orders/1127 status=200 ms=15 req=000169
+2026-12-07T10:02:02.514Z INFO  http: GET /api/customers/1134 status=200 ms=28 req=00016a
+2026-12-07T10:02:03.551Z INFO  http: GET /healthz status=200 ms=41 req=00016b
+2026-12-07T10:02:03.551Z INFO  http: GET /api/orders status=200 ms=54 req=00016c
+2026-12-07T10:02:03.551Z INFO  http: GET /api/orders/1155 status=200 ms=67 req=00016d
+2026-12-07T10:02:03.551Z DEBUG cache: hit key=order:1065 ttl=235
+2026-12-07T10:02:04.588Z INFO  http: GET /api/customers/1162 status=200 ms=80 req=00016e
+2026-12-07T10:02:04.588Z INFO  http: GET /healthz status=200 ms=3 req=00016f
+2026-12-07T10:02:04.588Z INFO  http: GET /api/orders status=200 ms=16 req=000170
+2026-12-07T10:02:05.625Z INFO  http: GET /api/orders/1183 status=200 ms=29 req=000171
+2026-12-07T10:02:05.625Z INFO  http: GET /api/customers/1190 status=200 ms=42 req=000172
+2026-12-07T10:02:05.625Z DEBUG cache: hit key=order:1070 ttl=230
+2026-12-07T10:02:05.625Z INFO  http: GET /healthz status=200 ms=55 req=000173
+2026-12-07T10:02:06.662Z INFO  http: GET /api/orders status=200 ms=68 req=000174
+2026-12-07T10:02:06.662Z INFO  http: GET /api/orders/1211 status=200 ms=81 req=000175
+2026-12-07T10:02:06.662Z INFO  http: GET /api/customers/1218 status=200 ms=4 req=000176
+2026-12-07T10:02:07.699Z INFO  http: GET /healthz status=200 ms=17 req=000177
+2026-12-07T10:02:07.699Z DEBUG cache: hit key=order:1075 ttl=225
+2026-12-07T10:02:07.699Z INFO  http: GET /api/orders status=200 ms=30 req=000178
+2026-12-07T10:02:07.699Z INFO  http: GET /api/orders/1239 status=200 ms=43 req=000179
+2026-12-07T10:02:08.736Z INFO  http: GET /api/customers/1246 status=200 ms=56 req=00017a
+2026-12-07T10:02:08.736Z INFO  http: GET /healthz status=200 ms=69 req=00017b
+2026-12-07T10:02:08.736Z INFO  http: GET /api/orders status=200 ms=82 req=00017c
+2026-12-07T10:02:08.736Z DEBUG cache: hit key=order:1080 ttl=220
+2026-12-07T10:02:09.773Z INFO  http: GET /api/orders/1267 status=200 ms=5 req=00017d
+2026-12-07T10:02:09.773Z INFO  http: GET /api/customers/1274 status=200 ms=18 req=00017e
+2026-12-07T10:02:09.773Z INFO  http: GET /healthz status=200 ms=31 req=00017f
+2026-12-07T10:02:10.810Z INFO  http: GET /api/orders status=200 ms=44 req=000180
+2026-12-07T10:02:10.810Z INFO  http: GET /api/orders/1295 status=200 ms=57 req=000181
+2026-12-07T10:02:10.810Z DEBUG cache: hit key=order:1085 ttl=215
+2026-12-07T10:02:10.810Z INFO  http: GET /api/customers/1002 status=200 ms=70 req=000182
+2026-12-07T10:02:11.847Z INFO  http: GET /healthz status=200 ms=83 req=000183
+2026-12-07T10:02:11.847Z INFO  http: GET /api/orders status=200 ms=6 req=000184
+2026-12-07T10:02:11.847Z INFO  http: GET /api/orders/1023 status=200 ms=19 req=000185
+2026-12-07T10:02:12.884Z INFO  http: GET /api/customers/1030 status=200 ms=32 req=000186
+2026-12-07T10:02:12.884Z DEBUG cache: hit key=order:1090 ttl=210
+2026-12-07T10:02:12.884Z INFO  http: GET /healthz status=200 ms=45 req=000187
+2026-12-07T10:02:12.884Z INFO  http: GET /api/orders status=200 ms=58 req=000188
+2026-12-07T10:02:13.921Z INFO  http: GET /api/orders/1051 status=200 ms=71 req=000189
+2026-12-07T10:02:13.921Z INFO  http: GET /api/customers/1058 status=200 ms=84 req=00018a
+2026-12-07T10:02:13.921Z INFO  http: GET /healthz status=200 ms=7 req=00018b
+2026-12-07T10:02:13.921Z DEBUG cache: hit key=order:1095 ttl=205
+2026-12-07T10:02:14.958Z INFO  http: GET /api/orders status=200 ms=20 req=00018c
+2026-12-07T10:02:14.958Z INFO  http: GET /api/orders/1079 status=200 ms=33 req=00018d
+2026-12-07T10:02:14.958Z INFO  http: GET /api/customers/1086 status=200 ms=46 req=00018e
+2026-12-07T10:02:15.995Z INFO  http: GET /healthz status=200 ms=59 req=00018f
+2026-12-07T10:02:15.995Z INFO  http: GET /api/orders status=200 ms=72 req=000190
+2026-12-07T10:02:15.995Z DEBUG cache: hit key=order:1100 ttl=200
+2026-12-07T10:02:15.995Z DEBUG pool: in_use=0 idle=16 waiting=0
+2026-12-07T10:02:15.995Z WARN  http: slow request GET /api/orders took 2412ms (threshold 1000ms)
+2026-12-07T10:02:15.995Z INFO  http: GET /api/orders/1107 status=200 ms=85 req=000191
+2026-12-07T10:02:16.032Z INFO  http: GET /api/customers/1114 status=200 ms=8 req=000192
+2026-12-07T10:02:16.032Z INFO  http: GET /healthz status=200 ms=21 req=000193
+2026-12-07T10:02:16.032Z INFO  http: GET /api/orders status=200 ms=34 req=000194
+2026-12-07T10:02:17.069Z INFO  http: GET /api/orders/1135 status=200 ms=47 req=000195
+2026-12-07T10:02:17.069Z DEBUG cache: hit key=order:1105 ttl=195
+2026-12-07T10:02:17.069Z INFO  http: GET /api/customers/1142 status=200 ms=60 req=000196
+2026-12-07T10:02:17.069Z INFO  http: GET /healthz status=200 ms=73 req=000197
+2026-12-07T10:02:18.106Z INFO  http: GET /api/orders status=200 ms=86 req=000198
+2026-12-07T10:02:18.106Z INFO  http: GET /api/orders/1163 status=200 ms=9 req=000199
+2026-12-07T10:02:18.106Z INFO  http: GET /api/customers/1170 status=200 ms=22 req=00019a
+2026-12-07T10:02:18.106Z DEBUG cache: hit key=order:1110 ttl=190
+2026-12-07T10:02:19.143Z INFO  http: GET /healthz status=200 ms=35 req=00019b
+2026-12-07T10:02:19.143Z INFO  http: GET /api/orders status=200 ms=48 req=00019c
+2026-12-07T10:02:19.143Z INFO  http: GET /api/orders/1191 status=200 ms=61 req=00019d
+2026-12-07T10:02:20.180Z INFO  http: GET /api/customers/1198 status=200 ms=74 req=00019e
+2026-12-07T10:02:20.180Z INFO  http: GET /healthz status=200 ms=87 req=00019f
+2026-12-07T10:02:20.180Z DEBUG cache: hit key=order:1115 ttl=185
+2026-12-07T10:02:20.180Z INFO  http: GET /api/orders status=200 ms=10 req=0001a0
+2026-12-07T10:02:21.217Z INFO  http: GET /api/orders/1219 status=200 ms=23 req=0001a1
+2026-12-07T10:02:21.217Z INFO  http: GET /api/customers/1226 status=200 ms=36 req=0001a2
+2026-12-07T10:02:21.217Z INFO  http: GET /healthz status=200 ms=49 req=0001a3
+2026-12-07T10:02:22.254Z INFO  http: GET /api/orders status=200 ms=62 req=0001a4
+2026-12-07T10:02:22.254Z DEBUG cache: hit key=order:1120 ttl=180
+2026-12-07T10:02:22.254Z INFO  http: GET /api/orders/1247 status=200 ms=75 req=0001a5
+2026-12-07T10:02:22.254Z INFO  http: GET /api/customers/1254 status=200 ms=88 req=0001a6
+2026-12-07T10:02:23.291Z INFO  http: GET /healthz status=200 ms=11 req=0001a7
+2026-12-07T10:02:23.291Z INFO  http: GET /api/orders status=200 ms=24 req=0001a8
+2026-12-07T10:02:23.291Z INFO  http: GET /api/orders/1275 status=200 ms=37 req=0001a9
+2026-12-07T10:02:23.291Z DEBUG cache: hit key=order:1125 ttl=175
+2026-12-07T10:02:24.328Z INFO  http: GET /api/customers/1282 status=200 ms=50 req=0001aa
+2026-12-07T10:02:24.328Z INFO  http: GET /healthz status=200 ms=63 req=0001ab
+2026-12-07T10:02:24.328Z INFO  http: GET /api/orders status=200 ms=76 req=0001ac
+2026-12-07T10:02:25.365Z INFO  http: GET /api/orders/1003 status=200 ms=89 req=0001ad
+2026-12-07T10:02:25.365Z INFO  http: GET /api/customers/1010 status=200 ms=12 req=0001ae
+2026-12-07T10:02:25.365Z DEBUG cache: hit key=order:1130 ttl=170
+2026-12-07T10:02:25.365Z INFO  http: GET /healthz status=200 ms=25 req=0001af
+2026-12-07T10:02:26.402Z INFO  http: GET /api/orders status=200 ms=38 req=0001b0
+2026-12-07T10:02:26.402Z INFO  http: GET /api/orders/1031 status=200 ms=51 req=0001b1
+2026-12-07T10:02:26.402Z INFO  http: GET /api/customers/1038 status=200 ms=64 req=0001b2
+2026-12-07T10:02:27.439Z INFO  http: GET /healthz status=200 ms=77 req=0001b3
+2026-12-07T10:02:27.439Z DEBUG cache: hit key=order:1135 ttl=165
+2026-12-07T10:02:27.439Z INFO  http: GET /api/orders status=200 ms=90 req=0001b4
+2026-12-07T10:02:27.439Z INFO  http: GET /api/orders/1059 status=200 ms=13 req=0001b5
+2026-12-07T10:02:28.476Z INFO  http: GET /api/customers/1066 status=200 ms=26 req=0001b6
+2026-12-07T10:02:28.476Z INFO  http: GET /healthz status=200 ms=39 req=0001b7
+2026-12-07T10:02:28.476Z INFO  http: GET /api/orders status=200 ms=52 req=0001b8
+2026-12-07T10:02:28.476Z DEBUG cache: hit key=order:1140 ttl=160
+2026-12-07T10:02:29.513Z INFO  http: GET /api/orders/1087 status=200 ms=65 req=0001b9
+2026-12-07T10:02:29.513Z INFO  http: GET /api/customers/1094 status=200 ms=78 req=0001ba
+2026-12-07T10:02:29.513Z INFO  http: GET /healthz status=200 ms=91 req=0001bb
+2026-12-07T10:02:30.550Z INFO  http: GET /api/orders status=200 ms=14 req=0001bc
+2026-12-07T10:02:30.550Z INFO  http: GET /api/orders/1115 status=200 ms=27 req=0001bd
+2026-12-07T10:02:30.550Z DEBUG cache: hit key=order:1145 ttl=155
+2026-12-07T10:02:30.550Z INFO  http: GET /api/customers/1122 status=200 ms=40 req=0001be
+2026-12-07T10:02:31.587Z INFO  http: GET /healthz status=200 ms=53 req=0001bf
+2026-12-07T10:02:31.587Z INFO  http: GET /api/orders status=200 ms=66 req=0001c0
+2026-12-07T10:02:31.587Z INFO  http: GET /api/orders/1143 status=200 ms=79 req=0001c1
+2026-12-07T10:02:32.624Z INFO  http: GET /api/customers/1150 status=200 ms=2 req=0001c2
+2026-12-07T10:02:32.624Z DEBUG cache: hit key=order:1150 ttl=150
+2026-12-07T10:02:32.624Z DEBUG pool: in_use=2 idle=14 waiting=0
+2026-12-07T10:02:32.624Z INFO  http: GET /healthz status=200 ms=15 req=0001c3
+2026-12-07T10:02:32.624Z INFO  http: GET /api/orders status=200 ms=28 req=0001c4
+2026-12-07T10:02:33.661Z INFO  http: GET /api/orders/1171 status=200 ms=41 req=0001c5
+2026-12-07T10:02:33.661Z INFO  http: GET /api/customers/1178 status=200 ms=54 req=0001c6
+2026-12-07T10:02:33.661Z INFO  http: GET /healthz status=200 ms=67 req=0001c7
+2026-12-07T10:02:33.661Z DEBUG cache: hit key=order:1155 ttl=145
+2026-12-07T10:02:34.698Z INFO  http: GET /api/orders status=200 ms=80 req=0001c8
+2026-12-07T10:02:34.698Z INFO  http: GET /api/orders/1199 status=200 ms=3 req=0001c9
+2026-12-07T10:02:34.698Z INFO  http: GET /api/customers/1206 status=200 ms=16 req=0001ca
+2026-12-07T10:02:35.735Z INFO  http: GET /healthz status=200 ms=29 req=0001cb
+2026-12-07T10:02:35.735Z INFO  http: GET /api/orders status=200 ms=42 req=0001cc
+2026-12-07T10:02:35.735Z DEBUG cache: hit key=order:1160 ttl=140
+2026-12-07T10:02:35.735Z INFO  http: GET /api/orders/1227 status=200 ms=55 req=0001cd
+2026-12-07T10:02:36.772Z INFO  http: GET /api/customers/1234 status=200 ms=68 req=0001ce
+2026-12-07T10:02:36.772Z INFO  http: GET /healthz status=200 ms=81 req=0001cf
+2026-12-07T10:02:36.772Z INFO  http: GET /api/orders status=200 ms=4 req=0001d0
+2026-12-07T10:02:37.809Z INFO  http: GET /api/orders/1255 status=200 ms=17 req=0001d1
+2026-12-07T10:02:37.809Z DEBUG cache: hit key=order:1165 ttl=135
+2026-12-07T10:02:37.809Z INFO  http: GET /api/customers/1262 status=200 ms=30 req=0001d2
+2026-12-07T10:02:37.809Z INFO  http: GET /healthz status=200 ms=43 req=0001d3
+2026-12-07T10:02:38.846Z INFO  http: GET /api/orders status=200 ms=56 req=0001d4
+2026-12-07T10:02:38.846Z INFO  http: GET /api/orders/1283 status=200 ms=69 req=0001d5
+2026-12-07T10:02:38.846Z INFO  http: GET /api/customers/1290 status=200 ms=82 req=0001d6
+2026-12-07T10:02:38.846Z DEBUG cache: hit key=order:1170 ttl=130
+2026-12-07T10:02:39.883Z INFO  http: GET /healthz status=200 ms=5 req=0001d7
+2026-12-07T10:02:39.883Z INFO  http: GET /api/orders status=200 ms=18 req=0001d8
+2026-12-07T10:02:39.883Z INFO  http: GET /api/orders/1011 status=200 ms=31 req=0001d9
+2026-12-07T10:02:40.920Z INFO  http: GET /api/customers/1018 status=200 ms=44 req=0001da
+2026-12-07T10:02:40.920Z INFO  http: GET /healthz status=200 ms=57 req=0001db
+2026-12-07T10:02:40.920Z DEBUG cache: hit key=order:1175 ttl=125
+2026-12-07T10:02:40.920Z INFO  http: GET /api/orders status=200 ms=70 req=0001dc
+2026-12-07T10:02:41.957Z INFO  http: GET /api/orders/1039 status=200 ms=83 req=0001dd
+2026-12-07T10:02:41.957Z INFO  http: GET /api/customers/1046 status=200 ms=6 req=0001de
+2026-12-07T10:02:41.957Z INFO  http: GET /healthz status=200 ms=19 req=0001df
+2026-12-07T10:02:42.994Z INFO  http: GET /api/orders status=200 ms=32 req=0001e0
+2026-12-07T10:02:42.994Z DEBUG cache: hit key=order:1180 ttl=120
+2026-12-07T10:02:42.994Z INFO  http: GET /api/orders/1067 status=200 ms=45 req=0001e1
+2026-12-07T10:02:42.994Z INFO  http: GET /api/customers/1074 status=200 ms=58 req=0001e2
+2026-12-07T10:02:43.031Z INFO  http: GET /healthz status=200 ms=71 req=0001e3
+2026-12-07T10:02:43.031Z INFO  http: GET /api/orders status=200 ms=84 req=0001e4
+2026-12-07T10:02:43.031Z INFO  http: GET /api/orders/1095 status=200 ms=7 req=0001e5
+2026-12-07T10:02:43.031Z DEBUG cache: hit key=order:1185 ttl=115
+2026-12-07T10:02:44.068Z INFO  http: GET /api/customers/1102 status=200 ms=20 req=0001e6
+2026-12-07T10:02:44.068Z INFO  http: GET /healthz status=200 ms=33 req=0001e7
+2026-12-07T10:02:44.068Z INFO  http: GET /api/orders status=200 ms=46 req=0001e8
+2026-12-07T10:02:45.105Z INFO  http: GET /api/orders/1123 status=200 ms=59 req=0001e9
+2026-12-07T10:02:45.105Z INFO  http: GET /api/customers/1130 status=200 ms=72 req=0001ea
+2026-12-07T10:02:45.105Z DEBUG cache: hit key=order:1190 ttl=110
+2026-12-07T10:02:45.105Z INFO  http: GET /healthz status=200 ms=85 req=0001eb
+2026-12-07T10:02:46.142Z INFO  http: GET /api/orders status=200 ms=8 req=0001ec
+2026-12-07T10:02:46.142Z INFO  http: GET /api/orders/1151 status=200 ms=21 req=0001ed
+2026-12-07T10:02:46.142Z INFO  http: GET /api/customers/1158 status=200 ms=34 req=0001ee
+2026-12-07T10:02:47.179Z INFO  http: GET /healthz status=200 ms=47 req=0001ef
+2026-12-07T10:02:47.179Z DEBUG cache: hit key=order:1195 ttl=105
+2026-12-07T10:02:47.179Z INFO  http: GET /api/orders status=200 ms=60 req=0001f0
+2026-12-07T10:02:47.179Z INFO  http: GET /api/orders/1179 status=200 ms=73 req=0001f1
+2026-12-07T10:02:48.216Z INFO  http: GET /api/customers/1186 status=200 ms=86 req=0001f2
+2026-12-07T10:02:48.216Z INFO  http: GET /healthz status=200 ms=9 req=0001f3
+2026-12-07T10:02:48.216Z INFO  http: GET /api/orders status=200 ms=22 req=0001f4
+2026-12-07T10:02:48.216Z DEBUG cache: hit key=order:1200 ttl=100
+2026-12-07T10:02:48.216Z DEBUG pool: in_use=4 idle=12 waiting=0
+2026-12-07T10:02:49.253Z INFO  http: GET /api/orders/1207 status=200 ms=35 req=0001f5
+2026-12-07T10:02:49.253Z INFO  http: GET /api/customers/1214 status=200 ms=48 req=0001f6
+2026-12-07T10:02:49.253Z INFO  http: GET /healthz status=200 ms=61 req=0001f7
+2026-12-07T10:02:50.290Z INFO  http: GET /api/orders status=200 ms=74 req=0001f8
+2026-12-07T10:02:50.290Z INFO  http: GET /api/orders/1235 status=200 ms=87 req=0001f9
+2026-12-07T10:02:50.290Z DEBUG cache: hit key=order:1205 ttl=95
+2026-12-07T10:02:50.290Z INFO  http: GET /api/customers/1242 status=200 ms=10 req=0001fa
+2026-12-07T10:02:51.327Z INFO  http: GET /healthz status=200 ms=23 req=0001fb
+2026-12-07T10:02:51.327Z INFO  http: GET /api/orders status=200 ms=36 req=0001fc
+2026-12-07T10:02:51.327Z INFO  http: GET /api/orders/1263 status=200 ms=49 req=0001fd
+2026-12-07T10:02:52.364Z INFO  http: GET /api/customers/1270 status=200 ms=62 req=0001fe
+2026-12-07T10:02:52.364Z DEBUG cache: hit key=order:1210 ttl=90
+2026-12-07T10:02:52.364Z INFO  http: GET /healthz status=200 ms=75 req=0001ff
+2026-12-07T10:02:52.364Z INFO  http: GET /api/orders status=200 ms=88 req=000200
+2026-12-07T10:02:53.401Z INFO  http: GET /api/orders/1291 status=200 ms=11 req=000201
+2026-12-07T10:02:53.401Z INFO  http: GET /api/customers/1298 status=200 ms=24 req=000202
+2026-12-07T10:02:53.401Z INFO  http: GET /healthz status=200 ms=37 req=000203
+2026-12-07T10:02:53.401Z DEBUG cache: hit key=order:1215 ttl=85
+2026-12-07T10:02:54.438Z INFO  http: GET /api/orders status=200 ms=50 req=000204
+2026-12-07T10:02:54.438Z INFO  http: GET /api/orders/1019 status=200 ms=63 req=000205
+2026-12-07T10:02:54.438Z INFO  http: GET /api/customers/1026 status=200 ms=76 req=000206
+2026-12-07T10:02:55.475Z INFO  http: GET /healthz status=200 ms=89 req=000207
+2026-12-07T10:02:55.475Z INFO  http: GET /api/orders status=200 ms=12 req=000208
+2026-12-07T10:02:55.475Z DEBUG cache: hit key=order:1220 ttl=80
+2026-12-07T10:02:55.475Z INFO  http: GET /api/orders/1047 status=200 ms=25 req=000209
+2026-12-07T10:02:56.512Z INFO  http: GET /api/customers/1054 status=200 ms=38 req=00020a
+2026-12-07T10:02:56.512Z INFO  http: GET /healthz status=200 ms=51 req=00020b
+2026-12-07T10:02:56.512Z INFO  http: GET /api/orders status=200 ms=64 req=00020c
+2026-12-07T10:02:57.549Z INFO  http: GET /api/orders/1075 status=200 ms=77 req=00020d
+2026-12-07T10:02:57.549Z DEBUG cache: hit key=order:1225 ttl=75
+2026-12-07T10:02:57.549Z INFO  http: GET /api/customers/1082 status=200 ms=90 req=00020e
+2026-12-07T10:02:57.549Z INFO  http: GET /healthz status=200 ms=13 req=00020f
+2026-12-07T10:02:58.586Z INFO  http: GET /api/orders status=200 ms=26 req=000210
+2026-12-07T10:02:58.586Z INFO  http: GET /api/orders/1103 status=200 ms=39 req=000211
+2026-12-07T10:02:58.586Z INFO  http: GET /api/customers/1110 status=200 ms=52 req=000212
+2026-12-07T10:02:58.586Z DEBUG cache: hit key=order:1230 ttl=70
+2026-12-07T10:02:59.623Z INFO  http: GET /healthz status=200 ms=65 req=000213
+2026-12-07T10:02:59.623Z INFO  http: GET /api/orders status=200 ms=78 req=000214
+2026-12-07T10:02:59.623Z INFO  http: GET /api/orders/1131 status=200 ms=91 req=000215
+2026-12-07T10:03:00.660Z INFO  http: GET /api/customers/1138 status=200 ms=14 req=000216
+2026-12-07T10:03:00.660Z INFO  http: GET /healthz status=200 ms=27 req=000217
+2026-12-07T10:03:00.660Z DEBUG cache: hit key=order:1235 ttl=65
+2026-12-07T10:03:00.660Z INFO  http: GET /api/orders status=200 ms=40 req=000218
+2026-12-07T10:03:01.697Z INFO  http: GET /api/orders/1159 status=200 ms=53 req=000219
+2026-12-07T10:03:01.697Z INFO  http: GET /api/customers/1166 status=200 ms=66 req=00021a
+2026-12-07T10:03:01.697Z INFO  http: GET /healthz status=200 ms=79 req=00021b
+2026-12-07T10:03:02.734Z INFO  http: GET /api/orders status=200 ms=2 req=00021c
+2026-12-07T10:03:02.734Z DEBUG cache: hit key=order:1240 ttl=60
+2026-12-07T10:03:02.734Z INFO  http: GET /api/orders/1187 status=200 ms=15 req=00021d
+2026-12-07T10:03:02.734Z INFO  http: GET /api/customers/1194 status=200 ms=28 req=00021e
+2026-12-07T10:03:03.771Z INFO  http: GET /healthz status=200 ms=41 req=00021f
+2026-12-07T10:03:03.771Z INFO  http: GET /api/orders status=200 ms=54 req=000220
+2026-12-07T10:03:03.771Z INFO  http: GET /api/orders/1215 status=200 ms=67 req=000221
+2026-12-07T10:03:03.771Z DEBUG cache: hit key=order:1245 ttl=55
+2026-12-07T10:03:04.808Z INFO  http: GET /api/customers/1222 status=200 ms=80 req=000222
+2026-12-07T10:03:04.808Z INFO  http: GET /healthz status=200 ms=3 req=000223
+2026-12-07T10:03:04.808Z INFO  http: GET /api/orders status=200 ms=16 req=000224
+2026-12-07T10:03:05.845Z INFO  http: GET /api/orders/1243 status=200 ms=29 req=000225
+2026-12-07T10:03:05.845Z INFO  http: GET /api/customers/1250 status=200 ms=42 req=000226
+2026-12-07T10:03:05.845Z DEBUG cache: hit key=order:1250 ttl=50
+2026-12-07T10:03:05.845Z DEBUG pool: in_use=6 idle=10 waiting=0
+2026-12-07T10:03:05.845Z INFO  http: GET /healthz status=200 ms=55 req=000227
+2026-12-07T10:03:06.882Z INFO  http: GET /api/orders status=200 ms=68 req=000228
+2026-12-07T10:03:06.882Z INFO  http: GET /api/orders/1271 status=200 ms=81 req=000229
+2026-12-07T10:03:06.882Z INFO  http: GET /api/customers/1278 status=200 ms=4 req=00022a
+2026-12-07T10:03:07.919Z INFO  http: GET /healthz status=200 ms=17 req=00022b
+2026-12-07T10:03:07.919Z DEBUG cache: hit key=order:1255 ttl=45
+2026-12-07T10:03:07.919Z INFO  http: GET /api/orders status=200 ms=30 req=00022c
+2026-12-07T10:03:07.919Z INFO  http: GET /api/orders/1299 status=200 ms=43 req=00022d
+2026-12-07T10:03:08.956Z INFO  http: GET /api/customers/1006 status=200 ms=56 req=00022e
+2026-12-07T10:03:08.956Z INFO  http: GET /healthz status=200 ms=69 req=00022f
+2026-12-07T10:03:08.956Z INFO  http: GET /api/orders status=200 ms=82 req=000230
+2026-12-07T10:03:08.956Z DEBUG cache: hit key=order:1260 ttl=40
+2026-12-07T10:03:09.993Z INFO  http: GET /api/orders/1027 status=200 ms=5 req=000231
+2026-12-07T10:03:09.993Z INFO  http: GET /api/customers/1034 status=200 ms=18 req=000232
+2026-12-07T10:03:09.993Z INFO  http: GET /healthz status=200 ms=31 req=000233
+2026-12-07T10:03:10.030Z INFO  http: GET /api/orders status=200 ms=44 req=000234
+2026-12-07T10:03:10.030Z INFO  http: GET /api/orders/1055 status=200 ms=57 req=000235
+2026-12-07T10:03:10.030Z DEBUG cache: hit key=order:1265 ttl=35
+2026-12-07T10:03:10.030Z INFO  http: GET /api/customers/1062 status=200 ms=70 req=000236
+2026-12-07T10:03:11.067Z INFO  http: GET /healthz status=200 ms=83 req=000237
+2026-12-07T10:03:11.067Z INFO  http: GET /api/orders status=200 ms=6 req=000238
+2026-12-07T10:03:11.067Z INFO  http: GET /api/orders/1083 status=200 ms=19 req=000239
+2026-12-07T10:03:12.104Z INFO  http: GET /api/customers/1090 status=200 ms=32 req=00023a
+2026-12-07T10:03:12.104Z DEBUG cache: hit key=order:1270 ttl=30
+2026-12-07T10:03:12.104Z INFO  http: GET /healthz status=200 ms=45 req=00023b
+2026-12-07T10:03:12.104Z INFO  http: GET /api/orders status=200 ms=58 req=00023c
+2026-12-07T10:03:13.141Z INFO  http: GET /api/orders/1111 status=200 ms=71 req=00023d
+2026-12-07T10:03:13.141Z INFO  http: GET /api/customers/1118 status=200 ms=84 req=00023e
+2026-12-07T10:03:13.141Z INFO  http: GET /healthz status=200 ms=7 req=00023f
+2026-12-07T10:03:13.141Z DEBUG cache: hit key=order:1275 ttl=25
+2026-12-07T10:03:14.178Z INFO  http: GET /api/orders status=200 ms=20 req=000240
+2026-12-07T10:03:14.178Z INFO  http: GET /api/orders/1139 status=200 ms=33 req=000241
+2026-12-07T10:03:14.178Z INFO  http: GET /api/customers/1146 status=200 ms=46 req=000242
+2026-12-07T10:03:15.215Z INFO  http: GET /healthz status=200 ms=59 req=000243
+2026-12-07T10:03:15.215Z INFO  http: GET /api/orders status=200 ms=72 req=000244
+2026-12-07T10:03:15.215Z DEBUG cache: hit key=order:1280 ttl=20
+2026-12-07T10:03:15.215Z INFO  http: GET /api/orders/1167 status=200 ms=85 req=000245
+2026-12-07T10:03:16.252Z INFO  http: GET /api/customers/1174 status=200 ms=8 req=000246
+2026-12-07T10:03:16.252Z INFO  http: GET /healthz status=200 ms=21 req=000247
+2026-12-07T10:03:16.252Z INFO  http: GET /api/orders status=200 ms=34 req=000248
+2026-12-07T10:03:17.289Z INFO  http: GET /api/orders/1195 status=200 ms=47 req=000249
+2026-12-07T10:03:17.289Z DEBUG cache: hit key=order:1285 ttl=15
+2026-12-07T10:03:17.289Z INFO  http: GET /api/customers/1202 status=200 ms=60 req=00024a
+2026-12-07T10:03:17.289Z INFO  http: GET /healthz status=200 ms=73 req=00024b
+2026-12-07T10:03:18.326Z INFO  http: GET /api/orders status=200 ms=86 req=00024c
+2026-12-07T10:03:18.326Z INFO  http: GET /api/orders/1223 status=200 ms=9 req=00024d
+2026-12-07T10:03:18.326Z INFO  http: GET /api/customers/1230 status=200 ms=22 req=00024e
+2026-12-07T10:03:18.326Z DEBUG cache: hit key=order:1290 ttl=10
+2026-12-07T10:03:19.363Z INFO  http: GET /healthz status=200 ms=35 req=00024f
+2026-12-07T10:03:19.363Z INFO  http: GET /api/orders status=200 ms=48 req=000250
+2026-12-07T10:03:19.363Z INFO  http: GET /api/orders/1251 status=200 ms=61 req=000251
+2026-12-07T10:03:20.400Z INFO  http: GET /api/customers/1258 status=200 ms=74 req=000252
+2026-12-07T10:03:20.400Z INFO  http: GET /healthz status=200 ms=87 req=000253
+2026-12-07T10:03:20.400Z DEBUG cache: hit key=order:1295 ttl=5
+2026-12-07T10:03:20.400Z INFO  http: GET /api/orders status=200 ms=10 req=000254
+2026-12-07T10:03:21.437Z INFO  http: GET /api/orders/1279 status=200 ms=23 req=000255
+2026-12-07T10:03:21.437Z INFO  http: GET /api/customers/1286 status=200 ms=36 req=000256
+2026-12-07T10:03:21.437Z INFO  http: GET /healthz status=200 ms=49 req=000257
+2026-12-07T10:03:22.474Z INFO  http: GET /api/orders status=200 ms=62 req=000258
+2026-12-07T10:03:22.474Z DEBUG cache: hit key=order:1000 ttl=300
+2026-12-07T10:03:22.474Z DEBUG pool: in_use=8 idle=8 waiting=0
+2026-12-07T10:03:22.474Z INFO  http: GET /api/orders/1007 status=200 ms=75 req=000259
+2026-12-07T10:03:22.474Z INFO  http: GET /api/customers/1014 status=200 ms=88 req=00025a
+2026-12-07T10:03:23.511Z INFO  http: GET /healthz status=200 ms=11 req=00025b
+2026-12-07T10:03:23.511Z INFO  http: GET /api/orders status=200 ms=24 req=00025c
+2026-12-07T10:03:23.511Z INFO  http: GET /api/orders/1035 status=200 ms=37 req=00025d
+2026-12-07T10:03:23.511Z DEBUG cache: hit key=order:1005 ttl=295
+2026-12-07T10:03:24.548Z INFO  http: GET /api/customers/1042 status=200 ms=50 req=00025e
+2026-12-07T10:03:24.548Z INFO  http: GET /healthz status=200 ms=63 req=00025f
+2026-12-07T10:03:24.548Z INFO  http: GET /api/orders status=200 ms=76 req=000260
+2026-12-07T10:03:25.585Z INFO  http: GET /api/orders/1063 status=200 ms=89 req=000261
+2026-12-07T10:03:25.585Z INFO  http: GET /api/customers/1070 status=200 ms=12 req=000262
+2026-12-07T10:03:25.585Z DEBUG cache: hit key=order:1010 ttl=290
+2026-12-07T10:03:25.585Z INFO  http: GET /healthz status=200 ms=25 req=000263
+2026-12-07T10:03:26.622Z INFO  http: GET /api/orders status=200 ms=38 req=000264
+2026-12-07T10:03:26.622Z INFO  http: GET /api/orders/1091 status=200 ms=51 req=000265
+2026-12-07T10:03:26.622Z INFO  http: GET /api/customers/1098 status=200 ms=64 req=000266
+2026-12-07T10:03:27.659Z INFO  http: GET /healthz status=200 ms=77 req=000267
+2026-12-07T10:03:27.659Z DEBUG cache: hit key=order:1015 ttl=285
+2026-12-07T10:03:27.659Z INFO  http: GET /api/orders status=200 ms=90 req=000268
+2026-12-07T10:03:27.659Z INFO  http: GET /api/orders/1119 status=200 ms=13 req=000269
+2026-12-07T10:03:28.696Z INFO  http: GET /api/customers/1126 status=200 ms=26 req=00026a
+2026-12-07T10:03:28.696Z INFO  http: GET /healthz status=200 ms=39 req=00026b
+2026-12-07T10:03:28.696Z INFO  http: GET /api/orders status=200 ms=52 req=00026c
+2026-12-07T10:03:28.696Z DEBUG cache: hit key=order:1020 ttl=280
+2026-12-07T10:03:29.733Z INFO  http: GET /api/orders/1147 status=200 ms=65 req=00026d
+2026-12-07T10:03:29.733Z INFO  http: GET /api/customers/1154 status=200 ms=78 req=00026e
+2026-12-07T10:03:29.733Z INFO  http: GET /healthz status=200 ms=91 req=00026f
+2026-12-07T10:03:30.770Z INFO  http: GET /api/orders status=200 ms=14 req=000270
+2026-12-07T10:03:30.770Z INFO  http: GET /api/orders/1175 status=200 ms=27 req=000271
+2026-12-07T10:03:30.770Z DEBUG cache: hit key=order:1025 ttl=275
+2026-12-07T10:03:30.770Z INFO  http: GET /api/customers/1182 status=200 ms=40 req=000272
+2026-12-07T10:03:31.807Z INFO  http: GET /healthz status=200 ms=53 req=000273
+2026-12-07T10:03:31.807Z INFO  http: GET /api/orders status=200 ms=66 req=000274
+2026-12-07T10:03:31.807Z INFO  http: GET /api/orders/1203 status=200 ms=79 req=000275
+2026-12-07T10:03:32.844Z INFO  http: GET /api/customers/1210 status=200 ms=2 req=000276
+2026-12-07T10:03:32.844Z DEBUG cache: hit key=order:1030 ttl=270
+2026-12-07T10:03:32.844Z INFO  http: GET /healthz status=200 ms=15 req=000277
+2026-12-07T10:03:32.844Z INFO  http: GET /api/orders status=200 ms=28 req=000278
+2026-12-07T10:03:33.881Z INFO  http: GET /api/orders/1231 status=200 ms=41 req=000279
+2026-12-07T10:03:33.881Z INFO  http: GET /api/customers/1238 status=200 ms=54 req=00027a
+2026-12-07T10:03:33.881Z INFO  http: GET /healthz status=200 ms=67 req=00027b
+2026-12-07T10:03:33.881Z DEBUG cache: hit key=order:1035 ttl=265
+2026-12-07T10:03:34.918Z INFO  http: GET /api/orders status=200 ms=80 req=00027c
+2026-12-07T10:03:34.918Z INFO  http: GET /api/orders/1259 status=200 ms=3 req=00027d
+2026-12-07T10:03:34.918Z INFO  http: GET /api/customers/1266 status=200 ms=16 req=00027e
+2026-12-07T10:03:35.955Z INFO  http: GET /healthz status=200 ms=29 req=00027f
+2026-12-07T10:03:35.955Z INFO  http: GET /api/orders status=200 ms=42 req=000280
+2026-12-07T10:03:35.955Z DEBUG cache: hit key=order:1040 ttl=260
+2026-12-07T10:03:35.955Z INFO  http: GET /api/orders/1287 status=200 ms=55 req=000281
+2026-12-07T10:03:36.992Z INFO  http: GET /api/customers/1294 status=200 ms=68 req=000282
+2026-12-07T10:03:36.992Z INFO  http: GET /healthz status=200 ms=81 req=000283
+2026-12-07T10:03:36.992Z INFO  http: GET /api/orders status=200 ms=4 req=000284
+2026-12-07T10:03:37.029Z INFO  http: GET /api/orders/1015 status=200 ms=17 req=000285
+2026-12-07T10:03:37.029Z DEBUG cache: hit key=order:1045 ttl=255
+2026-12-07T10:03:37.029Z INFO  http: GET /api/customers/1022 status=200 ms=30 req=000286
+2026-12-07T10:03:37.029Z INFO  http: GET /healthz status=200 ms=43 req=000287
+2026-12-07T10:03:38.066Z INFO  http: GET /api/orders status=200 ms=56 req=000288
+2026-12-07T10:03:38.066Z INFO  http: GET /api/orders/1043 status=200 ms=69 req=000289
+2026-12-07T10:03:38.066Z INFO  http: GET /api/customers/1050 status=200 ms=82 req=00028a
+2026-12-07T10:03:38.066Z DEBUG cache: hit key=order:1050 ttl=250
+2026-12-07T10:03:38.066Z DEBUG pool: in_use=10 idle=6 waiting=0
+2026-12-07T10:03:39.103Z INFO  http: GET /healthz status=200 ms=5 req=00028b
+2026-12-07T10:03:39.103Z INFO  http: GET /api/orders status=200 ms=18 req=00028c
+2026-12-07T10:03:39.103Z INFO  http: GET /api/orders/1071 status=200 ms=31 req=00028d
+2026-12-07T10:03:40.140Z INFO  http: GET /api/customers/1078 status=200 ms=44 req=00028e
+2026-12-07T10:03:40.140Z INFO  http: GET /healthz status=200 ms=57 req=00028f
+2026-12-07T10:03:40.140Z DEBUG cache: hit key=order:1055 ttl=245
+2026-12-07T10:03:40.140Z INFO  http: GET /api/orders status=200 ms=70 req=000290
+2026-12-07T10:03:41.177Z INFO  http: GET /api/orders/1099 status=200 ms=83 req=000291
+2026-12-07T10:03:41.177Z INFO  http: GET /api/customers/1106 status=200 ms=6 req=000292
+2026-12-07T10:03:41.177Z INFO  http: GET /healthz status=200 ms=19 req=000293
+2026-12-07T10:03:42.214Z INFO  http: GET /api/orders status=200 ms=32 req=000294
+2026-12-07T10:03:42.214Z DEBUG cache: hit key=order:1060 ttl=240
+2026-12-07T10:03:42.214Z INFO  http: GET /api/orders/1127 status=200 ms=45 req=000295
+2026-12-07T10:03:42.214Z INFO  http: GET /api/customers/1134 status=200 ms=58 req=000296
+2026-12-07T10:03:43.251Z INFO  http: GET /healthz status=200 ms=71 req=000297
+2026-12-07T10:03:43.251Z INFO  http: GET /api/orders status=200 ms=84 req=000298
+2026-12-07T10:03:43.251Z INFO  http: GET /api/orders/1155 status=200 ms=7 req=000299
+2026-12-07T10:03:43.251Z DEBUG cache: hit key=order:1065 ttl=235
+2026-12-07T10:03:44.288Z INFO  http: GET /api/customers/1162 status=200 ms=20 req=00029a
+2026-12-07T10:03:44.288Z INFO  http: GET /healthz status=200 ms=33 req=00029b
+2026-12-07T10:03:44.288Z INFO  http: GET /api/orders status=200 ms=46 req=00029c
+2026-12-07T10:03:45.325Z INFO  http: GET /api/orders/1183 status=200 ms=59 req=00029d
+2026-12-07T10:03:45.325Z INFO  http: GET /api/customers/1190 status=200 ms=72 req=00029e
+2026-12-07T10:03:45.325Z DEBUG cache: hit key=order:1070 ttl=230
+2026-12-07T10:03:45.325Z INFO  http: GET /healthz status=200 ms=85 req=00029f
+2026-12-07T10:03:46.362Z INFO  http: GET /api/orders status=200 ms=8 req=0002a0
+2026-12-07T10:03:46.362Z INFO  http: GET /api/orders/1211 status=200 ms=21 req=0002a1
+2026-12-07T10:03:46.362Z INFO  http: GET /api/customers/1218 status=200 ms=34 req=0002a2
+2026-12-07T10:03:47.399Z INFO  http: GET /healthz status=200 ms=47 req=0002a3
+2026-12-07T10:03:47.399Z DEBUG cache: hit key=order:1075 ttl=225
+2026-12-07T10:03:47.399Z INFO  http: GET /api/orders status=200 ms=60 req=0002a4
+2026-12-07T10:03:47.399Z INFO  http: GET /api/orders/1239 status=200 ms=73 req=0002a5
+2026-12-07T10:03:48.436Z INFO  http: GET /api/customers/1246 status=200 ms=86 req=0002a6
+2026-12-07T10:03:48.436Z INFO  http: GET /healthz status=200 ms=9 req=0002a7
+2026-12-07T10:03:48.436Z INFO  http: GET /api/orders status=200 ms=22 req=0002a8
+2026-12-07T10:03:48.436Z DEBUG cache: hit key=order:1080 ttl=220
+2026-12-07T10:03:49.473Z INFO  http: GET /api/orders/1267 status=200 ms=35 req=0002a9
+2026-12-07T10:03:49.473Z INFO  http: GET /api/customers/1274 status=200 ms=48 req=0002aa
+2026-12-07T10:03:49.473Z INFO  http: GET /healthz status=200 ms=61 req=0002ab
+2026-12-07T10:03:50.510Z INFO  http: GET /api/orders status=200 ms=74 req=0002ac
+2026-12-07T10:03:50.510Z INFO  http: GET /api/orders/1295 status=200 ms=87 req=0002ad
+2026-12-07T10:03:50.510Z DEBUG cache: hit key=order:1085 ttl=215
+2026-12-07T10:03:50.510Z INFO  http: GET /api/customers/1002 status=200 ms=10 req=0002ae
+2026-12-07T10:03:51.547Z INFO  http: GET /healthz status=200 ms=23 req=0002af
+2026-12-07T10:03:51.547Z INFO  http: GET /api/orders status=200 ms=36 req=0002b0
+2026-12-07T10:03:51.547Z INFO  http: GET /api/orders/1023 status=200 ms=49 req=0002b1
+2026-12-07T10:03:52.584Z INFO  http: GET /api/customers/1030 status=200 ms=62 req=0002b2
+2026-12-07T10:03:52.584Z DEBUG cache: hit key=order:1090 ttl=210
+2026-12-07T10:03:52.584Z INFO  http: GET /healthz status=200 ms=75 req=0002b3
+2026-12-07T10:03:52.584Z INFO  http: GET /api/orders status=200 ms=88 req=0002b4
+2026-12-07T10:03:53.621Z INFO  http: GET /api/orders/1051 status=200 ms=11 req=0002b5
+2026-12-07T10:03:53.621Z INFO  http: GET /api/customers/1058 status=200 ms=24 req=0002b6
+2026-12-07T10:03:53.621Z INFO  http: GET /healthz status=200 ms=37 req=0002b7
+2026-12-07T10:03:53.621Z DEBUG cache: hit key=order:1095 ttl=205
+2026-12-07T10:03:54.658Z INFO  http: GET /api/orders status=200 ms=50 req=0002b8
+2026-12-07T10:03:54.658Z INFO  http: GET /api/orders/1079 status=200 ms=63 req=0002b9
+2026-12-07T10:03:54.658Z INFO  http: GET /api/customers/1086 status=200 ms=76 req=0002ba
+2026-12-07T10:03:55.695Z INFO  http: GET /healthz status=200 ms=89 req=0002bb
+2026-12-07T10:03:55.695Z INFO  http: GET /api/orders status=200 ms=12 req=0002bc
+2026-12-07T10:03:55.695Z DEBUG cache: hit key=order:1100 ttl=200
+2026-12-07T10:03:55.695Z DEBUG pool: in_use=12 idle=4 waiting=0
+2026-12-07T10:03:55.695Z INFO  http: GET /api/orders/1107 status=200 ms=25 req=0002bd
+2026-12-07T10:03:56.732Z INFO  http: GET /api/customers/1114 status=200 ms=38 req=0002be
+2026-12-07T10:03:56.732Z INFO  http: GET /healthz status=200 ms=51 req=0002bf
+2026-12-07T10:03:56.732Z INFO  http: GET /api/orders status=200 ms=64 req=0002c0
+2026-12-07T10:03:57.769Z INFO  http: GET /api/orders/1135 status=200 ms=77 req=0002c1
+2026-12-07T10:03:57.769Z DEBUG cache: hit key=order:1105 ttl=195
+2026-12-07T10:03:57.769Z INFO  http: GET /api/customers/1142 status=200 ms=90 req=0002c2
+2026-12-07T10:03:57.769Z INFO  http: GET /healthz status=200 ms=13 req=0002c3
+2026-12-07T10:03:58.806Z INFO  http: GET /api/orders status=200 ms=26 req=0002c4
+2026-12-07T10:03:58.806Z INFO  http: GET /api/orders/1163 status=200 ms=39 req=0002c5
+2026-12-07T10:03:58.806Z INFO  http: GET /api/customers/1170 status=200 ms=52 req=0002c6
+2026-12-07T10:03:58.806Z DEBUG cache: hit key=order:1110 ttl=190
+2026-12-07T10:03:59.843Z INFO  http: GET /healthz status=200 ms=65 req=0002c7
+2026-12-07T10:03:59.843Z INFO  http: GET /api/orders status=200 ms=78 req=0002c8
+2026-12-07T10:03:59.843Z INFO  http: GET /api/orders/1191 status=200 ms=91 req=0002c9
+2026-12-07T10:04:00.880Z INFO  http: GET /api/customers/1198 status=200 ms=14 req=0002ca
+2026-12-07T10:04:00.880Z INFO  http: GET /healthz status=200 ms=27 req=0002cb
+2026-12-07T10:04:00.880Z DEBUG cache: hit key=order:1115 ttl=185
+2026-12-07T10:04:00.880Z INFO  http: GET /api/orders status=200 ms=40 req=0002cc
+2026-12-07T10:04:01.917Z INFO  http: GET /api/orders/1219 status=200 ms=53 req=0002cd
+2026-12-07T10:04:01.917Z INFO  http: GET /api/customers/1226 status=200 ms=66 req=0002ce
+2026-12-07T10:04:01.917Z INFO  http: GET /healthz status=200 ms=79 req=0002cf
+2026-12-07T10:04:02.954Z INFO  http: GET /api/orders status=200 ms=2 req=0002d0
+2026-12-07T10:04:02.954Z DEBUG cache: hit key=order:1120 ttl=180
+2026-12-07T10:04:02.954Z INFO  http: GET /api/orders/1247 status=200 ms=15 req=0002d1
+2026-12-07T10:04:02.954Z INFO  http: GET /api/customers/1254 status=200 ms=28 req=0002d2
+2026-12-07T10:04:03.991Z INFO  http: GET /healthz status=200 ms=41 req=0002d3
+2026-12-07T10:04:03.991Z INFO  http: GET /api/orders status=200 ms=54 req=0002d4
+2026-12-07T10:04:03.991Z INFO  http: GET /api/orders/1275 status=200 ms=67 req=0002d5
+2026-12-07T10:04:03.991Z DEBUG cache: hit key=order:1125 ttl=175
+2026-12-07T10:04:04.028Z INFO  http: GET /api/customers/1282 status=200 ms=80 req=0002d6
+2026-12-07T10:04:04.028Z INFO  http: GET /healthz status=200 ms=3 req=0002d7
+2026-12-07T10:04:04.028Z INFO  http: GET /api/orders status=200 ms=16 req=0002d8
+2026-12-07T10:04:05.065Z INFO  http: GET /api/orders/1003 status=200 ms=29 req=0002d9
+2026-12-07T10:04:05.065Z INFO  http: GET /api/customers/1010 status=200 ms=42 req=0002da
+2026-12-07T10:04:05.065Z DEBUG cache: hit key=order:1130 ttl=170
+2026-12-07T10:04:05.065Z INFO  http: GET /healthz status=200 ms=55 req=0002db
+2026-12-07T10:04:06.102Z INFO  http: GET /api/orders status=200 ms=68 req=0002dc
+2026-12-07T10:04:06.102Z INFO  http: GET /api/orders/1031 status=200 ms=81 req=0002dd
+2026-12-07T10:04:06.102Z INFO  http: GET /api/customers/1038 status=200 ms=4 req=0002de
+2026-12-07T10:04:07.139Z INFO  http: GET /healthz status=200 ms=17 req=0002df
+2026-12-07T10:04:07.139Z DEBUG cache: hit key=order:1135 ttl=165
+2026-12-07T10:04:07.139Z INFO  http: GET /api/orders status=200 ms=30 req=0002e0
+2026-12-07T10:04:07.139Z INFO  http: GET /api/orders/1059 status=200 ms=43 req=0002e1
+2026-12-07T10:04:08.176Z INFO  http: GET /api/customers/1066 status=200 ms=56 req=0002e2
+2026-12-07T10:04:08.176Z INFO  http: GET /healthz status=200 ms=69 req=0002e3
+2026-12-07T10:04:08.176Z INFO  http: GET /api/orders status=200 ms=82 req=0002e4
+2026-12-07T10:04:08.176Z DEBUG cache: hit key=order:1140 ttl=160
+2026-12-07T10:04:09.213Z INFO  http: GET /api/orders/1087 status=200 ms=5 req=0002e5
+2026-12-07T10:04:09.213Z INFO  http: GET /api/customers/1094 status=200 ms=18 req=0002e6
+2026-12-07T10:04:09.213Z INFO  http: GET /healthz status=200 ms=31 req=0002e7
+2026-12-07T10:04:10.250Z INFO  http: GET /api/orders status=200 ms=44 req=0002e8
+2026-12-07T10:04:10.250Z INFO  http: GET /api/orders/1115 status=200 ms=57 req=0002e9
+2026-12-07T10:04:10.250Z DEBUG cache: hit key=order:1145 ttl=155
+2026-12-07T10:04:10.250Z INFO  http: GET /api/customers/1122 status=200 ms=70 req=0002ea
+2026-12-07T10:04:11.287Z INFO  http: GET /healthz status=200 ms=83 req=0002eb
+2026-12-07T10:04:11.287Z INFO  http: GET /api/orders status=200 ms=6 req=0002ec
+2026-12-07T10:04:11.287Z INFO  http: GET /api/orders/1143 status=200 ms=19 req=0002ed
+2026-12-07T10:04:12.324Z INFO  http: GET /api/customers/1150 status=200 ms=32 req=0002ee
+2026-12-07T10:04:12.324Z DEBUG cache: hit key=order:1150 ttl=150
+2026-12-07T10:04:12.324Z DEBUG pool: in_use=14 idle=2 waiting=0
+2026-12-07T10:04:12.324Z INFO  http: GET /healthz status=200 ms=45 req=0002ef
+2026-12-07T10:04:12.324Z INFO  http: GET /api/orders status=200 ms=58 req=0002f0
+2026-12-07T10:04:13.361Z INFO  http: GET /api/orders/1171 status=200 ms=71 req=0002f1
+2026-12-07T10:04:13.361Z INFO  http: GET /api/customers/1178 status=200 ms=84 req=0002f2
+2026-12-07T10:04:13.361Z INFO  http: GET /healthz status=200 ms=7 req=0002f3
+2026-12-07T10:04:13.361Z DEBUG cache: hit key=order:1155 ttl=145
+2026-12-07T10:04:14.398Z INFO  http: GET /api/orders status=200 ms=20 req=0002f4
+2026-12-07T10:04:14.398Z INFO  http: GET /api/orders/1199 status=200 ms=33 req=0002f5
+2026-12-07T10:04:14.398Z INFO  http: GET /api/customers/1206 status=200 ms=46 req=0002f6
+2026-12-07T10:04:15.435Z INFO  http: GET /healthz status=200 ms=59 req=0002f7
+2026-12-07T10:04:15.435Z INFO  http: GET /api/orders status=200 ms=72 req=0002f8
+2026-12-07T10:04:15.435Z DEBUG cache: hit key=order:1160 ttl=140
+2026-12-07T10:04:15.435Z INFO  http: GET /api/orders/1227 status=200 ms=85 req=0002f9
+2026-12-07T10:04:16.472Z INFO  http: GET /api/customers/1234 status=200 ms=8 req=0002fa
+2026-12-07T10:04:16.472Z INFO  http: GET /healthz status=200 ms=21 req=0002fb
+2026-12-07T10:04:16.472Z INFO  http: GET /api/orders status=200 ms=34 req=0002fc
+2026-12-07T10:04:17.509Z INFO  http: GET /api/orders/1255 status=200 ms=47 req=0002fd
+2026-12-07T10:04:17.509Z DEBUG cache: hit key=order:1165 ttl=135
+2026-12-07T10:04:17.509Z INFO  http: GET /api/customers/1262 status=200 ms=60 req=0002fe
+2026-12-07T10:04:17.509Z INFO  http: GET /healthz status=200 ms=73 req=0002ff
+2026-12-07T10:04:18.546Z INFO  http: GET /api/orders status=200 ms=86 req=000300
+2026-12-07T10:04:18.546Z INFO  http: GET /api/orders/1283 status=200 ms=9 req=000301
+2026-12-07T10:04:18.546Z INFO  http: GET /api/customers/1290 status=200 ms=22 req=000302
+2026-12-07T10:04:18.546Z DEBUG cache: hit key=order:1170 ttl=130
+2026-12-07T10:04:19.583Z INFO  http: GET /healthz status=200 ms=35 req=000303
+2026-12-07T10:04:19.583Z INFO  http: GET /api/orders status=200 ms=48 req=000304
+2026-12-07T10:04:19.583Z INFO  http: GET /api/orders/1011 status=200 ms=61 req=000305
+2026-12-07T10:04:20.620Z INFO  http: GET /api/customers/1018 status=200 ms=74 req=000306
+2026-12-07T10:04:20.620Z INFO  http: GET /healthz status=200 ms=87 req=000307
+2026-12-07T10:04:20.620Z DEBUG cache: hit key=order:1175 ttl=125
+2026-12-07T10:04:20.620Z INFO  http: GET /api/orders status=200 ms=10 req=000308
+2026-12-07T10:04:21.657Z INFO  http: GET /api/orders/1039 status=200 ms=23 req=000309
+2026-12-07T10:04:21.657Z ERROR worker: payment capture failed for order 1777: upstream returned 502
+Traceback (most recent call last):
+  File "/srv/app/payments.py", line 88, in capture
+    resp = client.post(url, json=body, timeout=5)
+  File "/srv/app/http.py", line 41, in post
+    raise UpstreamError(resp.status_code)
+payments.UpstreamError: 502 Bad Gateway
+2026-12-07T10:04:21.657Z INFO  http: GET /api/customers/1046 status=200 ms=36 req=00030a
+2026-12-07T10:04:21.657Z INFO  http: GET /healthz status=200 ms=49 req=00030b
+2026-12-07T10:04:22.694Z INFO  http: GET /api/orders status=200 ms=62 req=00030c
+2026-12-07T10:04:22.694Z DEBUG cache: hit key=order:1180 ttl=120
+2026-12-07T10:04:22.694Z INFO  http: GET /api/orders/1067 status=200 ms=75 req=00030d
+2026-12-07T10:04:22.694Z INFO  http: GET /api/customers/1074 status=200 ms=88 req=00030e
+2026-12-07T10:04:23.731Z INFO  http: GET /healthz status=200 ms=11 req=00030f
+2026-12-07T10:04:23.731Z INFO  http: GET /api/orders status=200 ms=24 req=000310
+2026-12-07T10:04:23.731Z INFO  http: GET /api/orders/1095 status=200 ms=37 req=000311
+2026-12-07T10:04:23.731Z DEBUG cache: hit key=order:1185 ttl=115
+2026-12-07T10:04:24.768Z INFO  http: GET /api/customers/1102 status=200 ms=50 req=000312
+2026-12-07T10:04:24.768Z INFO  http: GET /healthz status=200 ms=63 req=000313
+2026-12-07T10:04:24.768Z INFO  http: GET /api/orders status=200 ms=76 req=000314
+2026-12-07T10:04:25.805Z INFO  http: GET /api/orders/1123 status=200 ms=89 req=000315
+2026-12-07T10:04:25.805Z INFO  http: GET /api/customers/1130 status=200 ms=12 req=000316
+2026-12-07T10:04:25.805Z DEBUG cache: hit key=order:1190 ttl=110
+2026-12-07T10:04:25.805Z INFO  http: GET /healthz status=200 ms=25 req=000317
+2026-12-07T10:04:26.842Z INFO  http: GET /api/orders status=200 ms=38 req=000318
+2026-12-07T10:04:26.842Z INFO  http: GET /api/orders/1151 status=200 ms=51 req=000319
+2026-12-07T10:04:26.842Z INFO  http: GET /api/customers/1158 status=200 ms=64 req=00031a
+2026-12-07T10:04:27.879Z INFO  http: GET /healthz status=200 ms=77 req=00031b
+2026-12-07T10:04:27.879Z DEBUG cache: hit key=order:1195 ttl=105
+2026-12-07T10:04:27.879Z INFO  http: GET /api/orders status=200 ms=90 req=00031c
+2026-12-07T10:04:27.879Z INFO  http: GET /api/orders/1179 status=200 ms=13 req=00031d
+2026-12-07T10:04:28.916Z INFO  http: GET /api/customers/1186 status=200 ms=26 req=00031e
+2026-12-07T10:04:28.916Z INFO  http: GET /healthz status=200 ms=39 req=00031f
+2026-12-07T10:04:28.916Z INFO  http: GET /api/orders status=200 ms=52 req=000320
+2026-12-07T10:04:28.916Z DEBUG cache: hit key=order:1200 ttl=100
+2026-12-07T10:04:28.916Z DEBUG pool: in_use=0 idle=16 waiting=0
+2026-12-07T10:04:29.953Z INFO  http: GET /api/orders/1207 status=200 ms=65 req=000321
+2026-12-07T10:04:29.953Z INFO  http: GET /api/customers/1214 status=200 ms=78 req=000322
+2026-12-07T10:04:29.953Z INFO  http: GET /healthz status=200 ms=91 req=000323
+2026-12-07T10:04:30.990Z INFO  http: GET /api/orders status=200 ms=14 req=000324
+2026-12-07T10:04:30.990Z INFO  http: GET /api/orders/1235 status=200 ms=27 req=000325
+2026-12-07T10:04:30.990Z DEBUG cache: hit key=order:1205 ttl=95
+2026-12-07T10:04:30.990Z INFO  http: GET /api/customers/1242 status=200 ms=40 req=000326
+2026-12-07T10:04:31.027Z INFO  http: GET /healthz status=200 ms=53 req=000327
+2026-12-07T10:04:31.027Z INFO  http: GET /api/orders status=200 ms=66 req=000328
+2026-12-07T10:04:31.027Z INFO  http: GET /api/orders/1263 status=200 ms=79 req=000329
+2026-12-07T10:04:32.064Z INFO  http: GET /api/customers/1270 status=200 ms=2 req=00032a
+2026-12-07T10:04:32.064Z DEBUG cache: hit key=order:1210 ttl=90
+2026-12-07T10:04:32.064Z INFO  http: GET /healthz status=200 ms=15 req=00032b
+2026-12-07T10:04:32.064Z INFO  http: GET /api/orders status=200 ms=28 req=00032c
+2026-12-07T10:04:33.101Z INFO  http: GET /api/orders/1291 status=200 ms=41 req=00032d
+2026-12-07T10:04:33.101Z INFO  http: GET /api/customers/1298 status=200 ms=54 req=00032e
+2026-12-07T10:04:33.101Z INFO  http: GET /healthz status=200 ms=67 req=00032f
+2026-12-07T10:04:33.101Z DEBUG cache: hit key=order:1215 ttl=85
+2026-12-07T10:04:34.138Z INFO  http: GET /api/orders status=200 ms=80 req=000330
+2026-12-07T10:04:34.138Z INFO  http: GET /api/orders/1019 status=200 ms=3 req=000331
+2026-12-07T10:04:34.138Z INFO  http: GET /api/customers/1026 status=200 ms=16 req=000332
+2026-12-07T10:04:35.175Z INFO  http: GET /healthz status=200 ms=29 req=000333
+2026-12-07T10:04:35.175Z INFO  http: GET /api/orders status=200 ms=42 req=000334
+2026-12-07T10:04:35.175Z DEBUG cache: hit key=order:1220 ttl=80
+2026-12-07T10:04:35.175Z INFO  http: GET /api/orders/1047 status=200 ms=55 req=000335
+2026-12-07T10:04:36.212Z INFO  http: GET /api/customers/1054 status=200 ms=68 req=000336
+2026-12-07T10:04:36.212Z INFO  http: GET /healthz status=200 ms=81 req=000337
+2026-12-07T10:04:36.212Z INFO  http: GET /api/orders status=200 ms=4 req=000338
+2026-12-07T10:04:37.249Z INFO  http: GET /api/orders/1075 status=200 ms=17 req=000339
+2026-12-07T10:04:37.249Z DEBUG cache: hit key=order:1225 ttl=75
+2026-12-07T10:04:37.249Z INFO  http: GET /api/customers/1082 status=200 ms=30 req=00033a
+2026-12-07T10:04:37.249Z INFO  http: GET /healthz status=200 ms=43 req=00033b
+2026-12-07T10:04:38.286Z INFO  http: GET /api/orders status=200 ms=56 req=00033c
+2026-12-07T10:04:38.286Z INFO  http: GET /api/orders/1103 status=200 ms=69 req=00033d
+2026-12-07T10:04:38.286Z INFO  http: GET /api/customers/1110 status=200 ms=82 req=00033e
+2026-12-07T10:04:38.286Z DEBUG cache: hit key=order:1230 ttl=70
+2026-12-07T10:04:39.323Z INFO  http: GET /healthz status=200 ms=5 req=00033f
+2026-12-07T10:04:39.323Z INFO  http: GET /api/orders status=200 ms=18 req=000340
+2026-12-07T10:04:39.323Z INFO  http: GET /api/orders/1131 status=200 ms=31 req=000341
+2026-12-07T10:04:40.360Z INFO  http: GET /api/customers/1138 status=200 ms=44 req=000342
+2026-12-07T10:04:40.360Z INFO  http: GET /healthz status=200 ms=57 req=000343
+2026-12-07T10:04:40.360Z DEBUG cache: hit key=order:1235 ttl=65
+2026-12-07T10:04:40.360Z INFO  http: GET /api/orders status=200 ms=70 req=000344
+2026-12-07T10:04:41.397Z INFO  http: GET /api/orders/1159 status=200 ms=83 req=000345
+2026-12-07T10:04:41.397Z INFO  http: GET /api/customers/1166 status=200 ms=6 req=000346
+2026-12-07T10:04:41.397Z INFO  http: GET /healthz status=200 ms=19 req=000347
+2026-12-07T10:04:42.434Z INFO  http: GET /api/orders status=200 ms=32 req=000348
+2026-12-07T10:04:42.434Z DEBUG cache: hit key=order:1240 ttl=60
+2026-12-07T10:04:42.434Z INFO  http: GET /api/orders/1187 status=200 ms=45 req=000349
+2026-12-07T10:04:42.434Z INFO  http: GET /api/customers/1194 status=200 ms=58 req=00034a
+2026-12-07T10:04:43.471Z INFO  http: GET /healthz status=200 ms=71 req=00034b
+2026-12-07T10:04:43.471Z INFO  http: GET /api/orders status=200 ms=84 req=00034c
+2026-12-07T10:04:43.471Z INFO  http: GET /api/orders/1215 status=200 ms=7 req=00034d
+2026-12-07T10:04:43.471Z DEBUG cache: hit key=order:1245 ttl=55
+2026-12-07T10:04:44.508Z INFO  http: GET /api/customers/1222 status=200 ms=20 req=00034e
+2026-12-07T10:04:44.508Z INFO  http: GET /healthz status=200 ms=33 req=00034f
+2026-12-07T10:04:44.508Z INFO  http: GET /api/orders status=200 ms=46 req=000350
+2026-12-07T10:04:45.545Z INFO  http: GET /api/orders/1243 status=200 ms=59 req=000351
+2026-12-07T10:04:45.545Z INFO  http: GET /api/customers/1250 status=200 ms=72 req=000352
+2026-12-07T10:04:45.545Z DEBUG cache: hit key=order:1250 ttl=50
+2026-12-07T10:04:45.545Z DEBUG pool: in_use=2 idle=14 waiting=0
+2026-12-07T10:04:45.545Z INFO  http: GET /healthz status=200 ms=85 req=000353
+2026-12-07T10:04:46.582Z INFO  http: GET /api/orders status=200 ms=8 req=000354
+2026-12-07T10:04:46.582Z INFO  http: GET /api/orders/1271 status=200 ms=21 req=000355
+2026-12-07T10:04:46.582Z INFO  http: GET /api/customers/1278 status=200 ms=34 req=000356
+2026-12-07T10:04:47.619Z INFO  http: GET /healthz status=200 ms=47 req=000357
+2026-12-07T10:04:47.619Z DEBUG cache: hit key=order:1255 ttl=45
+2026-12-07T10:04:47.619Z INFO  http: GET /api/orders status=200 ms=60 req=000358
+2026-12-07T10:04:47.619Z INFO  http: GET /api/orders/1299 status=200 ms=73 req=000359
+2026-12-07T10:04:48.656Z INFO  http: GET /api/customers/1006 status=200 ms=86 req=00035a
+2026-12-07T10:04:48.656Z INFO  http: GET /healthz status=200 ms=9 req=00035b
+2026-12-07T10:04:48.656Z INFO  http: GET /api/orders status=200 ms=22 req=00035c
+2026-12-07T10:04:48.656Z DEBUG cache: hit key=order:1260 ttl=40
+2026-12-07T10:04:49.693Z INFO  http: GET /api/orders/1027 status=200 ms=35 req=00035d
+2026-12-07T10:04:49.693Z INFO  http: GET /api/customers/1034 status=200 ms=48 req=00035e
+2026-12-07T10:04:49.693Z INFO  http: GET /healthz status=200 ms=61 req=00035f
+2026-12-07T10:04:50.730Z INFO  http: GET /api/orders status=200 ms=74 req=000360
+2026-12-07T10:04:50.730Z INFO  http: GET /api/orders/1055 status=200 ms=87 req=000361
+2026-12-07T10:04:50.730Z DEBUG cache: hit key=order:1265 ttl=35
+2026-12-07T10:04:50.730Z INFO  http: GET /api/customers/1062 status=200 ms=10 req=000362
+2026-12-07T10:04:51.767Z INFO  http: GET /healthz status=200 ms=23 req=000363
+2026-12-07T10:04:51.767Z INFO  http: GET /api/orders status=200 ms=36 req=000364
+2026-12-07T10:04:51.767Z INFO  http: GET /api/orders/1083 status=200 ms=49 req=000365
+2026-12-07T10:04:52.804Z INFO  http: GET /api/customers/1090 status=200 ms=62 req=000366
+2026-12-07T10:04:52.804Z DEBUG cache: hit key=order:1270 ttl=30
+2026-12-07T10:04:52.804Z INFO  http: GET /healthz status=200 ms=75 req=000367
+2026-12-07T10:04:52.804Z INFO  http: GET /api/orders status=200 ms=88 req=000368
+2026-12-07T10:04:53.841Z INFO  http: GET /api/orders/1111 status=200 ms=11 req=000369
+2026-12-07T10:04:53.841Z INFO  http: GET /api/customers/1118 status=200 ms=24 req=00036a
+2026-12-07T10:04:53.841Z INFO  http: GET /healthz status=200 ms=37 req=00036b
+2026-12-07T10:04:53.841Z DEBUG cache: hit key=order:1275 ttl=25
+2026-12-07T10:04:54.878Z INFO  http: GET /api/orders status=200 ms=50 req=00036c
+2026-12-07T10:04:54.878Z INFO  http: GET /api/orders/1139 status=200 ms=63 req=00036d
+2026-12-07T10:04:54.878Z INFO  http: GET /api/customers/1146 status=200 ms=76 req=00036e
+2026-12-07T10:04:55.915Z INFO  http: GET /healthz status=200 ms=89 req=00036f
+2026-12-07T10:04:55.915Z INFO  http: GET /api/orders status=200 ms=12 req=000370
+2026-12-07T10:04:55.915Z DEBUG cache: hit key=order:1280 ttl=20
+2026-12-07T10:04:55.915Z INFO  http: GET /api/orders/1167 status=200 ms=25 req=000371
+2026-12-07T10:04:56.952Z INFO  http: GET /api/customers/1174 status=200 ms=38 req=000372
+2026-12-07T10:04:56.952Z INFO  http: GET /healthz status=200 ms=51 req=000373
+2026-12-07T10:04:56.952Z INFO  http: GET /api/orders status=200 ms=64 req=000374
+2026-12-07T10:04:57.989Z INFO  http: GET /api/orders/1195 status=200 ms=77 req=000375
+2026-12-07T10:04:57.989Z DEBUG cache: hit key=order:1285 ttl=15
+2026-12-07T10:04:57.989Z INFO  http: GET /api/customers/1202 status=200 ms=90 req=000376
+2026-12-07T10:04:57.989Z INFO  http: GET /healthz status=200 ms=13 req=000377
+2026-12-07T10:04:58.026Z INFO  http: GET /api/orders status=200 ms=26 req=000378
+2026-12-07T10:04:58.026Z INFO  http: GET /api/orders/1223 status=200 ms=39 req=000379
+2026-12-07T10:04:58.026Z INFO  http: GET /api/customers/1230 status=200 ms=52 req=00037a
+2026-12-07T10:04:58.026Z DEBUG cache: hit key=order:1290 ttl=10
+2026-12-07T10:04:59.063Z INFO  http: GET /healthz status=200 ms=65 req=00037b
+2026-12-07T10:04:59.063Z INFO  http: GET /api/orders status=200 ms=78 req=00037c
+2026-12-07T10:04:59.063Z INFO  http: GET /api/orders/1251 status=200 ms=91 req=00037d
+2026-12-07T10:05:00.100Z INFO  http: GET /api/customers/1258 status=200 ms=14 req=00037e
+2026-12-07T10:05:00.100Z INFO  http: GET /healthz status=200 ms=27 req=00037f
+2026-12-07T10:05:00.100Z DEBUG cache: hit key=order:1295 ttl=5
+2026-12-07T10:05:00.100Z INFO  http: GET /api/orders status=200 ms=40 req=000380
+2026-12-07T10:05:01.137Z INFO  http: GET /api/orders/1279 status=200 ms=53 req=000381
+2026-12-07T10:05:01.137Z INFO  http: GET /api/customers/1286 status=200 ms=66 req=000382
+2026-12-07T10:05:01.137Z INFO  http: GET /healthz status=200 ms=79 req=000383
+2026-12-07T10:05:02.174Z INFO  http: GET /api/orders status=200 ms=2 req=000384
+2026-12-07T10:05:02.174Z DEBUG cache: hit key=order:1000 ttl=300
+2026-12-07T10:05:02.174Z DEBUG pool: in_use=4 idle=12 waiting=0
+2026-12-07T10:05:02.174Z INFO  http: GET /api/orders/1007 status=200 ms=15 req=000385
+2026-12-07T10:05:02.174Z INFO  http: GET /api/customers/1014 status=200 ms=28 req=000386
+2026-12-07T10:05:03.211Z INFO  http: GET /healthz status=200 ms=41 req=000387
+2026-12-07T10:05:03.211Z INFO  http: GET /api/orders status=200 ms=54 req=000388
+2026-12-07T10:05:03.211Z INFO  http: GET /api/orders/1035 status=200 ms=67 req=000389
+2026-12-07T10:05:03.211Z DEBUG cache: hit key=order:1005 ttl=295
+2026-12-07T10:05:04.248Z INFO  http: GET /api/customers/1042 status=200 ms=80 req=00038a
+2026-12-07T10:05:04.248Z INFO  http: GET /healthz status=200 ms=3 req=00038b
+2026-12-07T10:05:04.248Z INFO  http: GET /api/orders status=200 ms=16 req=00038c
+2026-12-07T10:05:05.285Z INFO  http: GET /api/orders/1063 status=200 ms=29 req=00038d
+2026-12-07T10:05:05.285Z INFO  http: GET /api/customers/1070 status=200 ms=42 req=00038e
+2026-12-07T10:05:05.285Z DEBUG cache: hit key=order:1010 ttl=290
+2026-12-07T10:05:05.285Z INFO  http: GET /healthz status=200 ms=55 req=00038f
+2026-12-07T10:05:06.322Z INFO  http: GET /api/orders status=200 ms=68 req=000390
+2026-12-07T10:05:06.322Z INFO  http: GET /api/orders/1091 status=200 ms=81 req=000391
+2026-12-07T10:05:06.322Z INFO  http: GET /api/customers/1098 status=200 ms=4 req=000392
+2026-12-07T10:05:07.359Z INFO  http: GET /healthz status=200 ms=17 req=000393
+2026-12-07T10:05:07.359Z DEBUG cache: hit key=order:1015 ttl=285
+2026-12-07T10:05:07.359Z INFO  http: GET /api/orders status=200 ms=30 req=000394
+2026-12-07T10:05:07.359Z INFO  http: GET /api/orders/1119 status=200 ms=43 req=000395
+2026-12-07T10:05:08.396Z INFO  http: GET /api/customers/1126 status=200 ms=56 req=000396
+2026-12-07T10:05:08.396Z INFO  http: GET /healthz status=200 ms=69 req=000397
+2026-12-07T10:05:08.396Z INFO  http: GET /api/orders status=200 ms=82 req=000398
+2026-12-07T10:05:08.396Z DEBUG cache: hit key=order:1020 ttl=280
+2026-12-07T10:05:09.433Z INFO  http: GET /api/orders/1147 status=200 ms=5 req=000399
+2026-12-07T10:05:09.433Z INFO  http: GET /api/customers/1154 status=200 ms=18 req=00039a
+2026-12-07T10:05:09.433Z INFO  http: GET /healthz status=200 ms=31 req=00039b
+2026-12-07T10:05:10.470Z INFO  http: GET /api/orders status=200 ms=44 req=00039c
+2026-12-07T10:05:10.470Z INFO  http: GET /api/orders/1175 status=200 ms=57 req=00039d
+2026-12-07T10:05:10.470Z DEBUG cache: hit key=order:1025 ttl=275
+2026-12-07T10:05:10.470Z INFO  http: GET /api/customers/1182 status=200 ms=70 req=00039e
+2026-12-07T10:05:11.507Z INFO  http: GET /healthz status=200 ms=83 req=00039f
+2026-12-07T10:05:11.507Z INFO  http: GET /api/orders status=200 ms=6 req=0003a0
+2026-12-07T10:05:11.507Z INFO  http: GET /api/orders/1203 status=200 ms=19 req=0003a1
+2026-12-07T10:05:12.544Z INFO  http: GET /api/customers/1210 status=200 ms=32 req=0003a2
+2026-12-07T10:05:12.544Z DEBUG cache: hit key=order:1030 ttl=270
+2026-12-07T10:05:12.544Z INFO  http: GET /healthz status=200 ms=45 req=0003a3
+2026-12-07T10:05:12.544Z INFO  http: GET /api/orders status=200 ms=58 req=0003a4
+2026-12-07T10:05:13.581Z INFO  http: GET /api/orders/1231 status=200 ms=71 req=0003a5
+2026-12-07T10:05:13.581Z INFO  http: GET /api/customers/1238 status=200 ms=84 req=0003a6
+2026-12-07T10:05:13.581Z INFO  http: GET /healthz status=200 ms=7 req=0003a7
+2026-12-07T10:05:13.581Z DEBUG cache: hit key=order:1035 ttl=265
+2026-12-07T10:05:14.618Z INFO  http: GET /api/orders status=200 ms=20 req=0003a8
+2026-12-07T10:05:14.618Z INFO  http: GET /api/orders/1259 status=200 ms=33 req=0003a9
+2026-12-07T10:05:14.618Z INFO  http: GET /api/customers/1266 status=200 ms=46 req=0003aa
+2026-12-07T10:05:15.655Z INFO  http: GET /healthz status=200 ms=59 req=0003ab
+2026-12-07T10:05:15.655Z INFO  http: GET /api/orders status=200 ms=72 req=0003ac
+2026-12-07T10:05:15.655Z DEBUG cache: hit key=order:1040 ttl=260
+2026-12-07T10:05:15.655Z INFO  http: GET /api/orders/1287 status=200 ms=85 req=0003ad
+2026-12-07T10:05:16.692Z INFO  http: GET /api/customers/1294 status=200 ms=8 req=0003ae
+2026-12-07T10:05:16.692Z INFO  http: GET /healthz status=200 ms=21 req=0003af
+2026-12-07T10:05:16.692Z INFO  http: GET /api/orders status=200 ms=34 req=0003b0
+2026-12-07T10:05:17.729Z INFO  http: GET /api/orders/1015 status=200 ms=47 req=0003b1
+2026-12-07T10:05:17.729Z DEBUG cache: hit key=order:1045 ttl=255
+2026-12-07T10:05:17.729Z INFO  http: GET /api/customers/1022 status=200 ms=60 req=0003b2
+2026-12-07T10:05:17.729Z INFO  http: GET /healthz status=200 ms=73 req=0003b3
+2026-12-07T10:05:18.766Z INFO  http: GET /api/orders status=200 ms=86 req=0003b4
+2026-12-07T10:05:18.766Z INFO  http: GET /api/orders/1043 status=200 ms=9 req=0003b5
+2026-12-07T10:05:18.766Z INFO  http: GET /api/customers/1050 status=200 ms=22 req=0003b6
+2026-12-07T10:05:18.766Z DEBUG cache: hit key=order:1050 ttl=250
+2026-12-07T10:05:18.766Z DEBUG pool: in_use=6 idle=10 waiting=0
+2026-12-07T10:05:19.803Z INFO  http: GET /healthz status=200 ms=35 req=0003b7
+2026-12-07T10:05:19.803Z INFO  http: GET /api/orders status=200 ms=48 req=0003b8
+2026-12-07T10:05:19.803Z INFO  http: GET /api/orders/1071 status=200 ms=61 req=0003b9
+2026-12-07T10:05:20.840Z INFO  http: GET /api/customers/1078 status=200 ms=74 req=0003ba
+2026-12-07T10:05:20.840Z INFO  http: GET /healthz status=200 ms=87 req=0003bb
+2026-12-07T10:05:20.840Z DEBUG cache: hit key=order:1055 ttl=245
+2026-12-07T10:05:20.840Z INFO  http: GET /api/orders status=200 ms=10 req=0003bc
+2026-12-07T10:05:21.877Z INFO  http: GET /api/orders/1099 status=200 ms=23 req=0003bd
+2026-12-07T10:05:21.877Z INFO  http: GET /api/customers/1106 status=200 ms=36 req=0003be
+2026-12-07T10:05:21.877Z INFO  http: GET /healthz status=200 ms=49 req=0003bf
+2026-12-07T10:05:22.914Z INFO  http: GET /api/orders status=200 ms=62 req=0003c0
+2026-12-07T10:05:22.914Z DEBUG cache: hit key=order:1060 ttl=240
+2026-12-07T10:05:22.914Z INFO  http: GET /api/orders/1127 status=200 ms=75 req=0003c1
+2026-12-07T10:05:22.914Z INFO  http: GET /api/customers/1134 status=200 ms=88 req=0003c2
+2026-12-07T10:05:23.951Z INFO  http: GET /healthz status=200 ms=11 req=0003c3
+2026-12-07T10:05:23.951Z INFO  http: GET /api/orders status=200 ms=24 req=0003c4
+2026-12-07T10:05:23.951Z INFO  http: GET /api/orders/1155 status=200 ms=37 req=0003c5
+2026-12-07T10:05:23.951Z DEBUG cache: hit key=order:1065 ttl=235
+2026-12-07T10:05:24.988Z INFO  http: GET /api/customers/1162 status=200 ms=50 req=0003c6
+2026-12-07T10:05:24.988Z INFO  http: GET /healthz status=200 ms=63 req=0003c7
+2026-12-07T10:05:24.988Z INFO  http: GET /api/orders status=200 ms=76 req=0003c8
+2026-12-07T10:05:25.025Z INFO  http: GET /api/orders/1183 status=200 ms=89 req=0003c9
+2026-12-07T10:05:25.025Z INFO  http: GET /api/customers/1190 status=200 ms=12 req=0003ca
+2026-12-07T10:05:25.025Z DEBUG cache: hit key=order:1070 ttl=230
+2026-12-07T10:05:25.025Z INFO  http: GET /healthz status=200 ms=25 req=0003cb
+2026-12-07T10:05:26.062Z INFO  http: GET /api/orders status=200 ms=38 req=0003cc
+2026-12-07T10:05:26.062Z INFO  http: GET /api/orders/1211 status=200 ms=51 req=0003cd
+2026-12-07T10:05:26.062Z INFO  http: GET /api/customers/1218 status=200 ms=64 req=0003ce
+2026-12-07T10:05:27.099Z INFO  http: GET /healthz status=200 ms=77 req=0003cf
+2026-12-07T10:05:27.099Z DEBUG cache: hit key=order:1075 ttl=225
+2026-12-07T10:05:27.099Z INFO  http: GET /api/orders status=200 ms=90 req=0003d0
+2026-12-07T10:05:27.099Z INFO  http: GET /api/orders/1239 status=200 ms=13 req=0003d1
+2026-12-07T10:05:28.136Z INFO  http: GET /api/customers/1246 status=200 ms=26 req=0003d2
+2026-12-07T10:05:28.136Z INFO  http: GET /healthz status=200 ms=39 req=0003d3
+2026-12-07T10:05:28.136Z INFO  http: GET /api/orders status=200 ms=52 req=0003d4
+2026-12-07T10:05:28.136Z DEBUG cache: hit key=order:1080 ttl=220
+2026-12-07T10:05:29.173Z INFO  http: GET /api/orders/1267 status=200 ms=65 req=0003d5
+2026-12-07T10:05:29.173Z INFO  http: GET /api/customers/1274 status=200 ms=78 req=0003d6
+2026-12-07T10:05:29.173Z INFO  http: GET /healthz status=200 ms=91 req=0003d7
+2026-12-07T10:05:30.210Z INFO  http: GET /api/orders status=200 ms=14 req=0003d8
+2026-12-07T10:05:30.210Z INFO  http: GET /api/orders/1295 status=200 ms=27 req=0003d9
+2026-12-07T10:05:30.210Z DEBUG cache: hit key=order:1085 ttl=215
+2026-12-07T10:05:30.210Z INFO  http: GET /api/customers/1002 status=200 ms=40 req=0003da
+2026-12-07T10:05:31.247Z INFO  http: GET /healthz status=200 ms=53 req=0003db
+2026-12-07T10:05:31.247Z INFO  http: GET /api/orders status=200 ms=66 req=0003dc
+2026-12-07T10:05:31.247Z INFO  http: GET /api/orders/1023 status=200 ms=79 req=0003dd
+2026-12-07T10:05:32.284Z INFO  http: GET /api/customers/1030 status=200 ms=2 req=0003de
+2026-12-07T10:05:32.284Z DEBUG cache: hit key=order:1090 ttl=210
+2026-12-07T10:05:32.284Z INFO  http: GET /healthz status=200 ms=15 req=0003df
+2026-12-07T10:05:32.284Z INFO  http: GET /api/orders status=200 ms=28 req=0003e0
+2026-12-07T10:05:33.321Z INFO  http: GET /api/orders/1051 status=200 ms=41 req=0003e1
+2026-12-07T10:05:33.321Z INFO  http: GET /api/customers/1058 status=200 ms=54 req=0003e2
+2026-12-07T10:05:33.321Z INFO  http: GET /healthz status=200 ms=67 req=0003e3
+2026-12-07T10:05:33.321Z DEBUG cache: hit key=order:1095 ttl=205
+2026-12-07T10:05:34.358Z INFO  http: GET /api/orders status=200 ms=80 req=0003e4
+2026-12-07T10:05:34.358Z INFO  http: GET /api/orders/1079 status=200 ms=3 req=0003e5
+2026-12-07T10:05:34.358Z INFO  http: GET /api/customers/1086 status=200 ms=16 req=0003e6
+2026-12-07T10:05:35.395Z INFO  http: GET /healthz status=200 ms=29 req=0003e7
+2026-12-07T10:05:35.395Z INFO  http: GET /api/orders status=200 ms=42 req=0003e8
+2026-12-07T10:05:35.395Z DEBUG cache: hit key=order:1100 ttl=200
+2026-12-07T10:05:35.395Z DEBUG pool: in_use=8 idle=8 waiting=0
+2026-12-07T10:05:35.395Z INFO  http: GET /api/orders/1107 status=200 ms=55 req=0003e9
+2026-12-07T10:05:36.432Z INFO  http: GET /api/customers/1114 status=200 ms=68 req=0003ea
+2026-12-07T10:05:36.432Z INFO  http: GET /healthz status=200 ms=81 req=0003eb
+2026-12-07T10:05:36.432Z INFO  http: GET /api/orders status=200 ms=4 req=0003ec
+2026-12-07T10:05:37.469Z INFO  http: GET /api/orders/1135 status=200 ms=17 req=0003ed
+2026-12-07T10:05:37.469Z DEBUG cache: hit key=order:1105 ttl=195
+2026-12-07T10:05:37.469Z INFO  http: GET /api/customers/1142 status=200 ms=30 req=0003ee
+2026-12-07T10:05:37.469Z INFO  http: GET /healthz status=200 ms=43 req=0003ef
+2026-12-07T10:05:38.506Z INFO  http: GET /api/orders status=200 ms=56 req=0003f0
+2026-12-07T10:05:38.506Z INFO  http: GET /api/orders/1163 status=200 ms=69 req=0003f1
+2026-12-07T10:05:38.506Z INFO  http: GET /api/customers/1170 status=200 ms=82 req=0003f2
+2026-12-07T10:05:38.506Z DEBUG cache: hit key=order:1110 ttl=190
+2026-12-07T10:05:39.543Z INFO  http: GET /healthz status=200 ms=5 req=0003f3
+2026-12-07T10:05:39.543Z INFO  http: GET /api/orders status=200 ms=18 req=0003f4
+2026-12-07T10:05:39.543Z INFO  http: GET /api/orders/1191 status=200 ms=31 req=0003f5
+2026-12-07T10:05:40.580Z INFO  http: GET /api/customers/1198 status=200 ms=44 req=0003f6
+2026-12-07T10:05:40.580Z INFO  http: GET /healthz status=200 ms=57 req=0003f7
+2026-12-07T10:05:40.580Z DEBUG cache: hit key=order:1115 ttl=185
+2026-12-07T10:05:40.580Z INFO  http: GET /api/orders status=200 ms=70 req=0003f8
+2026-12-07T10:05:41.617Z INFO  http: GET /api/orders/1219 status=200 ms=83 req=0003f9
+2026-12-07T10:05:41.617Z INFO  http: GET /api/customers/1226 status=200 ms=6 req=0003fa
+2026-12-07T10:05:41.617Z INFO  http: GET /healthz status=200 ms=19 req=0003fb
+2026-12-07T10:05:42.654Z INFO  http: GET /api/orders status=200 ms=32 req=0003fc
+2026-12-07T10:05:42.654Z DEBUG cache: hit key=order:1120 ttl=180
+2026-12-07T10:05:42.654Z INFO  http: GET /api/orders/1247 status=200 ms=45 req=0003fd
+2026-12-07T10:05:42.654Z INFO  http: GET /api/customers/1254 status=200 ms=58 req=0003fe
+2026-12-07T10:05:43.691Z INFO  http: GET /healthz status=200 ms=71 req=0003ff
+2026-12-07T10:05:43.691Z INFO  http: GET /api/orders status=200 ms=84 req=000400
+2026-12-07T10:05:43.691Z INFO  http: GET /api/orders/1275 status=200 ms=7 req=000401
+2026-12-07T10:05:43.691Z DEBUG cache: hit key=order:1125 ttl=175
+2026-12-07T10:05:44.728Z INFO  http: GET /api/customers/1282 status=200 ms=20 req=000402
+2026-12-07T10:05:44.728Z INFO  http: GET /healthz status=200 ms=33 req=000403
+2026-12-07T10:05:44.728Z INFO  http: GET /api/orders status=200 ms=46 req=000404
+2026-12-07T10:05:45.765Z INFO  http: GET /api/orders/1003 status=200 ms=59 req=000405
+2026-12-07T10:05:45.765Z INFO  http: GET /api/customers/1010 status=200 ms=72 req=000406
+2026-12-07T10:05:45.765Z DEBUG cache: hit key=order:1130 ttl=170
+2026-12-07T10:05:45.765Z INFO  http: GET /healthz status=200 ms=85 req=000407
+2026-12-07T10:05:46.802Z INFO  http: GET /api/orders status=200 ms=8 req=000408
+2026-12-07T10:05:46.802Z INFO  http: GET /api/orders/1031 status=200 ms=21 req=000409
+2026-12-07T10:05:46.802Z INFO  http: GET /api/customers/1038 status=200 ms=34 req=00040a
+2026-12-07T10:05:47.839Z INFO  http: GET /healthz status=200 ms=47 req=00040b
+2026-12-07T10:05:47.839Z DEBUG cache: hit key=order:1135 ttl=165
+2026-12-07T10:05:47.839Z INFO  http: GET /api/orders status=200 ms=60 req=00040c
+2026-12-07T10:05:47.839Z INFO  http: GET /api/orders/1059 status=200 ms=73 req=00040d
+2026-12-07T10:05:48.876Z INFO  http: GET /api/customers/1066 status=200 ms=86 req=00040e
+2026-12-07T10:05:48.876Z INFO  http: GET /healthz status=200 ms=9 req=00040f
+2026-12-07T10:05:48.876Z INFO  http: GET /api/orders status=200 ms=22 req=000410
+2026-12-07T10:05:48.876Z DEBUG cache: hit key=order:1140 ttl=160
+2026-12-07T10:05:49.913Z INFO  http: GET /api/orders/1087 status=200 ms=35 req=000411
+2026-12-07T10:05:49.913Z INFO  http: GET /api/customers/1094 status=200 ms=48 req=000412
+2026-12-07T10:05:49.913Z INFO  http: GET /healthz status=200 ms=61 req=000413
+2026-12-07T10:05:50.950Z INFO  http: GET /api/orders status=200 ms=74 req=000414
+2026-12-07T10:05:50.950Z INFO  http: GET /api/orders/1115 status=200 ms=87 req=000415
+2026-12-07T10:05:50.950Z DEBUG cache: hit key=order:1145 ttl=155
+2026-12-07T10:05:50.950Z INFO  http: GET /api/customers/1122 status=200 ms=10 req=000416
+2026-12-07T10:05:51.987Z INFO  http: GET /healthz status=200 ms=23 req=000417
+2026-12-07T10:05:51.987Z INFO  http: GET /api/orders status=200 ms=36 req=000418
+2026-12-07T10:05:51.987Z INFO  http: GET /api/orders/1143 status=200 ms=49 req=000419
+2026-12-07T10:05:52.024Z INFO  http: GET /api/customers/1150 status=200 ms=62 req=00041a
+2026-12-07T10:05:52.024Z DEBUG cache: hit key=order:1150 ttl=150
+2026-12-07T10:05:52.024Z DEBUG pool: in_use=10 idle=6 waiting=0
+2026-12-07T10:05:52.024Z INFO  http: GET /healthz status=200 ms=75 req=00041b
+2026-12-07T10:05:52.024Z INFO  http: GET /api/orders status=200 ms=88 req=00041c
+2026-12-07T10:05:53.061Z INFO  http: GET /api/orders/1171 status=200 ms=11 req=00041d
+2026-12-07T10:05:53.061Z INFO  http: GET /api/customers/1178 status=200 ms=24 req=00041e
+2026-12-07T10:05:53.061Z INFO  http: GET /healthz status=200 ms=37 req=00041f
+2026-12-07T10:05:53.061Z DEBUG cache: hit key=order:1155 ttl=145
+2026-12-07T10:05:54.098Z INFO  http: GET /api/orders status=200 ms=50 req=000420
+2026-12-07T10:05:54.098Z INFO  http: GET /api/orders/1199 status=200 ms=63 req=000421
+2026-12-07T10:05:54.098Z INFO  http: GET /api/customers/1206 status=200 ms=76 req=000422
+2026-12-07T10:05:55.135Z INFO  http: GET /healthz status=200 ms=89 req=000423
+2026-12-07T10:05:55.135Z INFO  http: GET /api/orders status=200 ms=12 req=000424
+2026-12-07T10:05:55.135Z DEBUG cache: hit key=order:1160 ttl=140
+2026-12-07T10:05:55.135Z INFO  http: GET /api/orders/1227 status=200 ms=25 req=000425
+2026-12-07T10:05:56.172Z INFO  http: GET /api/customers/1234 status=200 ms=38 req=000426
+2026-12-07T10:05:56.172Z INFO  http: GET /healthz status=200 ms=51 req=000427
+2026-12-07T10:05:56.172Z INFO  http: GET /api/orders status=200 ms=64 req=000428
+2026-12-07T10:05:57.209Z INFO  http: GET /api/orders/1255 status=200 ms=77 req=000429
+2026-12-07T10:05:57.209Z DEBUG cache: hit key=order:1165 ttl=135
+2026-12-07T10:05:57.209Z INFO  http: GET /api/customers/1262 status=200 ms=90 req=00042a
+2026-12-07T10:05:57.209Z INFO  http: GET /healthz status=200 ms=13 req=00042b
+2026-12-07T10:05:58.246Z INFO  http: GET /api/orders status=200 ms=26 req=00042c
+2026-12-07T10:05:58.246Z INFO  http: GET /api/orders/1283 status=200 ms=39 req=00042d
+2026-12-07T10:05:58.246Z INFO  http: GET /api/customers/1290 status=200 ms=52 req=00042e
+2026-12-07T10:05:58.246Z DEBUG cache: hit key=order:1170 ttl=130
+2026-12-07T10:05:59.283Z INFO  http: GET /healthz status=200 ms=65 req=00042f
+2026-12-07T10:05:59.283Z INFO  http: GET /api/orders status=200 ms=78 req=000430
+2026-12-07T10:05:59.283Z INFO  http: GET /api/orders/1011 status=200 ms=91 req=000431
+2026-12-07T10:06:00.320Z INFO  http: GET /api/customers/1018 status=200 ms=14 req=000432
+2026-12-07T10:06:00.320Z INFO  http: GET /healthz status=200 ms=27 req=000433
+2026-12-07T10:06:00.320Z DEBUG cache: hit key=order:1175 ttl=125
+2026-12-07T10:06:00.320Z INFO  http: GET /api/orders status=200 ms=40 req=000434
+2026-12-07T10:06:01.357Z INFO  http: GET /api/orders/1039 status=200 ms=53 req=000435
+2026-12-07T10:06:01.357Z INFO  http: GET /api/customers/1046 status=200 ms=66 req=000436
+2026-12-07T10:06:01.357Z INFO  http: GET /healthz status=200 ms=79 req=000437
+2026-12-07T10:06:02.394Z INFO  http: GET /api/orders status=200 ms=2 req=000438
+2026-12-07T10:06:02.394Z DEBUG cache: hit key=order:1180 ttl=120
+2026-12-07T10:06:02.394Z INFO  http: GET /api/orders/1067 status=200 ms=15 req=000439
+2026-12-07T10:06:02.394Z INFO  http: GET /api/customers/1074 status=200 ms=28 req=00043a
+2026-12-07T10:06:03.431Z INFO  http: GET /healthz status=200 ms=41 req=00043b
+2026-12-07T10:06:03.431Z INFO  http: GET /api/orders status=200 ms=54 req=00043c
+2026-12-07T10:06:03.431Z INFO  http: GET /api/orders/1095 status=200 ms=67 req=00043d
+2026-12-07T10:06:03.431Z DEBUG cache: hit key=order:1185 ttl=115
+2026-12-07T10:06:04.468Z INFO  http: GET /api/customers/1102 status=200 ms=80 req=00043e
+2026-12-07T10:06:04.468Z INFO  http: GET /healthz status=200 ms=3 req=00043f
+2026-12-07T10:06:04.468Z INFO  http: GET /api/orders status=200 ms=16 req=000440
+2026-12-07T10:06:05.505Z INFO  http: GET /api/orders/1123 status=200 ms=29 req=000441
+2026-12-07T10:06:05.505Z INFO  http: GET /api/customers/1130 status=200 ms=42 req=000442
+2026-12-07T10:06:05.505Z DEBUG cache: hit key=order:1190 ttl=110
+2026-12-07T10:06:05.505Z INFO  http: GET /healthz status=200 ms=55 req=000443
+2026-12-07T10:06:06.542Z INFO  http: GET /api/orders status=200 ms=68 req=000444
+2026-12-07T10:06:06.542Z INFO  http: GET /api/orders/1151 status=200 ms=81 req=000445
+2026-12-07T10:06:06.542Z INFO  http: GET /api/customers/1158 status=200 ms=4 req=000446
+2026-12-07T10:06:07.579Z INFO  http: GET /healthz status=200 ms=17 req=000447
+2026-12-07T10:06:07.579Z DEBUG cache: hit key=order:1195 ttl=105
+2026-12-07T10:06:07.579Z INFO  http: GET /api/orders status=200 ms=30 req=000448
+2026-12-07T10:06:07.579Z INFO  http: GET /api/orders/1179 status=200 ms=43 req=000449
+2026-12-07T10:06:08.616Z INFO  http: GET /api/customers/1186 status=200 ms=56 req=00044a
+2026-12-07T10:06:08.616Z INFO  http: GET /healthz status=200 ms=69 req=00044b
+2026-12-07T10:06:08.616Z INFO  http: GET /api/orders status=200 ms=82 req=00044c
+2026-12-07T10:06:08.616Z DEBUG cache: hit key=order:1200 ttl=100
+2026-12-07T10:06:08.616Z DEBUG pool: in_use=12 idle=4 waiting=0
+2026-12-07T10:06:09.653Z INFO  http: GET /api/orders/1207 status=200 ms=5 req=00044d
+2026-12-07T10:06:09.653Z INFO  http: GET /api/customers/1214 status=200 ms=18 req=00044e
+2026-12-07T10:06:09.653Z INFO  http: GET /healthz status=200 ms=31 req=00044f
+2026-12-07T10:06:10.690Z INFO  http: GET /api/orders status=200 ms=44 req=000450
+2026-12-07T10:06:10.690Z INFO  http: GET /api/orders/1235 status=200 ms=57 req=000451
+2026-12-07T10:06:10.690Z DEBUG cache: hit key=order:1205 ttl=95
+2026-12-07T10:06:10.690Z INFO  http: GET /api/customers/1242 status=200 ms=70 req=000452
+2026-12-07T10:06:11.727Z INFO  http: GET /healthz status=200 ms=83 req=000453
+2026-12-07T10:06:11.727Z INFO  http: GET /api/orders status=200 ms=6 req=000454
+2026-12-07T10:06:11.727Z INFO  http: GET /api/orders/1263 status=200 ms=19 req=000455
+2026-12-07T10:06:12.764Z INFO  http: GET /api/customers/1270 status=200 ms=32 req=000456
+2026-12-07T10:06:12.764Z DEBUG cache: hit key=order:1210 ttl=90
+2026-12-07T10:06:12.764Z INFO  http: GET /healthz status=200 ms=45 req=000457
+2026-12-07T10:06:12.764Z INFO  http: GET /api/orders status=200 ms=58 req=000458
+2026-12-07T10:06:13.801Z INFO  http: GET /api/orders/1291 status=200 ms=71 req=000459
+2026-12-07T10:06:13.801Z INFO  http: GET /api/customers/1298 status=200 ms=84 req=00045a
+2026-12-07T10:06:13.801Z INFO  http: GET /healthz status=200 ms=7 req=00045b
+2026-12-07T10:06:13.801Z DEBUG cache: hit key=order:1215 ttl=85
+2026-12-07T10:06:14.838Z INFO  http: GET /api/orders status=200 ms=20 req=00045c
+2026-12-07T10:06:14.838Z INFO  http: GET /api/orders/1019 status=200 ms=33 req=00045d
+2026-12-07T10:06:14.838Z INFO  http: GET /api/customers/1026 status=200 ms=46 req=00045e
+2026-12-07T10:06:15.875Z INFO  http: GET /healthz status=200 ms=59 req=00045f
+2026-12-07T10:06:15.875Z INFO  http: GET /api/orders status=200 ms=72 req=000460
+2026-12-07T10:06:15.875Z DEBUG cache: hit key=order:1220 ttl=80
+2026-12-07T10:06:15.875Z INFO  http: GET /api/orders/1047 status=200 ms=85 req=000461
+2026-12-07T10:06:16.912Z INFO  http: GET /api/customers/1054 status=200 ms=8 req=000462
+2026-12-07T10:06:16.912Z INFO  http: GET /healthz status=200 ms=21 req=000463
+2026-12-07T10:06:16.912Z INFO  http: GET /api/orders status=200 ms=34 req=000464
+2026-12-07T10:06:17.949Z INFO  http: GET /api/orders/1075 status=200 ms=47 req=000465
+2026-12-07T10:06:17.949Z DEBUG cache: hit key=order:1225 ttl=75
+2026-12-07T10:06:17.949Z INFO  http: GET /api/customers/1082 status=200 ms=60 req=000466
+2026-12-07T10:06:17.949Z INFO  http: GET /healthz status=200 ms=73 req=000467
+2026-12-07T10:06:18.986Z INFO  http: GET /api/orders status=200 ms=86 req=000468
+2026-12-07T10:06:18.986Z INFO  http: GET /api/orders/1103 status=200 ms=9 req=000469
+2026-12-07T10:06:18.986Z INFO  http: GET /api/customers/1110 status=200 ms=22 req=00046a
+2026-12-07T10:06:18.986Z DEBUG cache: hit key=order:1230 ttl=70
+2026-12-07T10:06:19.023Z INFO  http: GET /healthz status=200 ms=35 req=00046b
+2026-12-07T10:06:19.023Z INFO  http: GET /api/orders status=200 ms=48 req=00046c
+2026-12-07T10:06:19.023Z INFO  http: GET /api/orders/1131 status=200 ms=61 req=00046d
+2026-12-07T10:06:20.060Z INFO  http: GET /api/customers/1138 status=200 ms=74 req=00046e
+2026-12-07T10:06:20.060Z INFO  http: GET /healthz status=200 ms=87 req=00046f
+2026-12-07T10:06:20.060Z DEBUG cache: hit key=order:1235 ttl=65
+2026-12-07T10:06:20.060Z INFO  http: GET /api/orders status=200 ms=10 req=000470
+2026-12-07T10:06:21.097Z INFO  http: GET /api/orders/1159 status=200 ms=23 req=000471
+2026-12-07T10:06:21.097Z INFO  http: GET /api/customers/1166 status=200 ms=36 req=000472
+2026-12-07T10:06:21.097Z INFO  http: GET /healthz status=200 ms=49 req=000473
+2026-12-07T10:06:22.134Z INFO  http: GET /api/orders status=200 ms=62 req=000474
+2026-12-07T10:06:22.134Z DEBUG cache: hit key=order:1240 ttl=60
+2026-12-07T10:06:22.134Z INFO  http: GET /api/orders/1187 status=200 ms=75 req=000475
+2026-12-07T10:06:22.134Z INFO  http: GET /api/customers/1194 status=200 ms=88 req=000476
+2026-12-07T10:06:23.171Z INFO  http: GET /healthz status=200 ms=11 req=000477
+2026-12-07T10:06:23.171Z INFO  http: GET /api/orders status=200 ms=24 req=000478
+2026-12-07T10:06:23.171Z INFO  http: GET /api/orders/1215 status=200 ms=37 req=000479
+2026-12-07T10:06:23.171Z DEBUG cache: hit key=order:1245 ttl=55
+2026-12-07T10:06:24.208Z INFO  http: GET /api/customers/1222 status=200 ms=50 req=00047a
+2026-12-07T10:06:24.208Z INFO  http: GET /healthz status=200 ms=63 req=00047b
+2026-12-07T10:06:24.208Z INFO  http: GET /api/orders status=200 ms=76 req=00047c
+2026-12-07T10:06:25.245Z INFO  http: GET /api/orders/1243 status=200 ms=89 req=00047d
+2026-12-07T10:06:25.245Z INFO  http: GET /api/customers/1250 status=200 ms=12 req=00047e
+2026-12-07T10:06:25.245Z DEBUG cache: hit key=order:1250 ttl=50
+2026-12-07T10:06:25.245Z DEBUG pool: in_use=14 idle=2 waiting=0
+2026-12-07T10:06:25.245Z INFO  http: GET /healthz status=200 ms=25 req=00047f
+2026-12-07T10:06:26.282Z INFO  http: GET /api/orders status=200 ms=38 req=000480
+2026-12-07T10:06:26.282Z INFO  http: GET /api/orders/1271 status=200 ms=51 req=000481
+2026-12-07T10:06:26.282Z INFO  http: GET /api/customers/1278 status=200 ms=64 req=000482
+2026-12-07T10:06:27.319Z INFO  http: GET /healthz status=200 ms=77 req=000483
+2026-12-07T10:06:27.319Z DEBUG cache: hit key=order:1255 ttl=45
+2026-12-07T10:06:27.319Z INFO  http: GET /api/orders status=200 ms=90 req=000484
+2026-12-07T10:06:27.319Z INFO  http: GET /api/orders/1299 status=200 ms=13 req=000485
+2026-12-07T10:06:28.356Z INFO  http: GET /api/customers/1006 status=200 ms=26 req=000486
+2026-12-07T10:06:28.356Z INFO  http: GET /healthz status=200 ms=39 req=000487
+2026-12-07T10:06:28.356Z INFO  http: GET /api/orders status=200 ms=52 req=000488
+2026-12-07T10:06:28.356Z DEBUG cache: hit key=order:1260 ttl=40
+2026-12-07T10:06:29.393Z INFO  http: GET /api/orders/1027 status=200 ms=65 req=000489
+2026-12-07T10:06:29.393Z INFO  http: GET /api/customers/1034 status=200 ms=78 req=00048a
+2026-12-07T10:06:29.393Z INFO  http: GET /healthz status=200 ms=91 req=00048b
+2026-12-07T10:06:30.430Z INFO  http: GET /api/orders status=200 ms=14 req=00048c
+2026-12-07T10:06:30.430Z INFO  http: GET /api/orders/1055 status=200 ms=27 req=00048d
+2026-12-07T10:06:30.430Z DEBUG cache: hit key=order:1265 ttl=35
+2026-12-07T10:06:30.430Z INFO  http: GET /api/customers/1062 status=200 ms=40 req=00048e
+2026-12-07T10:06:31.467Z INFO  http: GET /healthz status=200 ms=53 req=00048f
+2026-12-07T10:06:31.467Z INFO  http: GET /api/orders status=200 ms=66 req=000490
+2026-12-07T10:06:31.467Z INFO  http: GET /api/orders/1083 status=200 ms=79 req=000491
+2026-12-07T10:06:32.504Z INFO  http: GET /api/customers/1090 status=200 ms=2 req=000492
+2026-12-07T10:06:32.504Z DEBUG cache: hit key=order:1270 ttl=30
+2026-12-07T10:06:32.504Z INFO  http: GET /healthz status=200 ms=15 req=000493
+2026-12-07T10:06:32.504Z INFO  http: GET /api/orders status=200 ms=28 req=000494
+2026-12-07T10:06:33.541Z INFO  http: GET /api/orders/1111 status=200 ms=41 req=000495
+2026-12-07T10:06:33.541Z INFO  http: GET /api/customers/1118 status=200 ms=54 req=000496
+2026-12-07T10:06:33.541Z INFO  http: GET /healthz status=200 ms=67 req=000497
+2026-12-07T10:06:33.541Z DEBUG cache: hit key=order:1275 ttl=25
+2026-12-07T10:06:34.578Z INFO  http: GET /api/orders status=200 ms=80 req=000498
+2026-12-07T10:06:34.578Z INFO  http: GET /api/orders/1139 status=200 ms=3 req=000499
+2026-12-07T10:06:34.578Z INFO  http: GET /api/customers/1146 status=200 ms=16 req=00049a
+2026-12-07T10:06:35.615Z INFO  http: GET /healthz status=200 ms=29 req=00049b
+2026-12-07T10:06:35.615Z INFO  http: GET /api/orders status=200 ms=42 req=00049c
+2026-12-07T10:06:35.615Z DEBUG cache: hit key=order:1280 ttl=20
+2026-12-07T10:06:35.615Z INFO  http: GET /api/orders/1167 status=200 ms=55 req=00049d
+2026-12-07T10:06:36.652Z INFO  http: GET /api/customers/1174 status=200 ms=68 req=00049e
+2026-12-07T10:06:36.652Z INFO  http: GET /healthz status=200 ms=81 req=00049f
+2026-12-07T10:06:36.652Z INFO  http: GET /api/orders status=200 ms=4 req=0004a0
+2026-12-07T10:06:37.689Z INFO  http: GET /api/orders/1195 status=200 ms=17 req=0004a1
+2026-12-07T10:06:37.689Z DEBUG cache: hit key=order:1285 ttl=15
+2026-12-07T10:06:37.689Z INFO  http: GET /api/customers/1202 status=200 ms=30 req=0004a2
+2026-12-07T10:06:37.689Z INFO  http: GET /healthz status=200 ms=43 req=0004a3
+2026-12-07T10:06:38.726Z INFO  http: GET /api/orders status=200 ms=56 req=0004a4
+2026-12-07T10:06:38.726Z INFO  http: GET /api/orders/1223 status=200 ms=69 req=0004a5
+2026-12-07T10:06:38.726Z INFO  http: GET /api/customers/1230 status=200 ms=82 req=0004a6
+2026-12-07T10:06:38.726Z DEBUG cache: hit key=order:1290 ttl=10
+2026-12-07T10:06:39.763Z INFO  http: GET /healthz status=200 ms=5 req=0004a7
+2026-12-07T10:06:39.763Z INFO  http: GET /api/orders status=200 ms=18 req=0004a8
+2026-12-07T10:06:39.763Z INFO  http: GET /api/orders/1251 status=200 ms=31 req=0004a9
+2026-12-07T10:06:40.800Z INFO  http: GET /api/customers/1258 status=200 ms=44 req=0004aa
+2026-12-07T10:06:40.800Z INFO  http: GET /healthz status=200 ms=57 req=0004ab
+2026-12-07T10:06:40.800Z DEBUG cache: hit key=order:1295 ttl=5
+2026-12-07T10:06:40.800Z INFO  http: GET /api/orders status=200 ms=70 req=0004ac
+2026-12-07T10:06:41.837Z INFO  http: GET /api/orders/1279 status=200 ms=83 req=0004ad
+2026-12-07T10:06:41.837Z INFO  http: GET /api/customers/1286 status=200 ms=6 req=0004ae
+2026-12-07T10:06:41.837Z INFO  http: GET /healthz status=200 ms=19 req=0004af
+2026-12-07T10:06:42.874Z INFO  http: GET /api/orders status=200 ms=32 req=0004b0
+2026-12-07T10:06:42.874Z DEBUG cache: hit key=order:1000 ttl=300
+2026-12-07T10:06:42.874Z DEBUG pool: in_use=0 idle=16 waiting=0
+2026-12-07T10:06:42.874Z ERROR db: deadlock detected while updating orders(id=1200); retrying (attempt 1/3)
+2026-12-07T10:06:42.874Z INFO  http: GET /api/orders/1007 status=200 ms=45 req=0004b1
+2026-12-07T10:06:42.874Z INFO  http: GET /api/customers/1014 status=200 ms=58 req=0004b2
+2026-12-07T10:06:43.911Z INFO  http: GET /healthz status=200 ms=71 req=0004b3
+2026-12-07T10:06:43.911Z INFO  http: GET /api/orders status=200 ms=84 req=0004b4
+2026-12-07T10:06:43.911Z INFO  http: GET /api/orders/1035 status=200 ms=7 req=0004b5
+2026-12-07T10:06:43.911Z DEBUG cache: hit key=order:1005 ttl=295
+2026-12-07T10:06:44.948Z INFO  http: GET /api/customers/1042 status=200 ms=20 req=0004b6
+2026-12-07T10:06:44.948Z INFO  http: GET /healthz status=200 ms=33 req=0004b7
+2026-12-07T10:06:44.948Z INFO  http: GET /api/orders status=200 ms=46 req=0004b8
+2026-12-07T10:06:45.985Z INFO  http: GET /api/orders/1063 status=200 ms=59 req=0004b9
+2026-12-07T10:06:45.985Z INFO  http: GET /api/customers/1070 status=200 ms=72 req=0004ba
+2026-12-07T10:06:45.985Z DEBUG cache: hit key=order:1010 ttl=290
+2026-12-07T10:06:45.985Z INFO  http: GET /healthz status=200 ms=85 req=0004bb
+2026-12-07T10:06:46.022Z INFO  http: GET /api/orders status=200 ms=8 req=0004bc
+2026-12-07T10:06:46.022Z INFO  http: GET /api/orders/1091 status=200 ms=21 req=0004bd
+2026-12-07T10:06:46.022Z INFO  http: GET /api/customers/1098 status=200 ms=34 req=0004be
+2026-12-07T10:06:47.059Z INFO  http: GET /healthz status=200 ms=47 req=0004bf
+2026-12-07T10:06:47.059Z DEBUG cache: hit key=order:1015 ttl=285
+2026-12-07T10:06:47.059Z INFO  http: GET /api/orders status=200 ms=60 req=0004c0
+2026-12-07T10:06:47.059Z INFO  http: GET /api/orders/1119 status=200 ms=73 req=0004c1
+2026-12-07T10:06:48.096Z INFO  http: GET /api/customers/1126 status=200 ms=86 req=0004c2
+2026-12-07T10:06:48.096Z INFO  http: GET /healthz status=200 ms=9 req=0004c3
+2026-12-07T10:06:48.096Z INFO  http: GET /api/orders status=200 ms=22 req=0004c4
+2026-12-07T10:06:48.096Z DEBUG cache: hit key=order:1020 ttl=280
+2026-12-07T10:06:49.133Z INFO  http: GET /api/orders/1147 status=200 ms=35 req=0004c5
+2026-12-07T10:06:49.133Z INFO  http: GET /api/customers/1154 status=200 ms=48 req=0004c6
+2026-12-07T10:06:49.133Z INFO  http: GET /healthz status=200 ms=61 req=0004c7
+2026-12-07T10:06:50.170Z INFO  http: GET /api/orders status=200 ms=74 req=0004c8
+2026-12-07T10:06:50.170Z INFO  http: GET /api/orders/1175 status=200 ms=87 req=0004c9
+2026-12-07T10:06:50.170Z DEBUG cache: hit key=order:1025 ttl=275
+2026-12-07T10:06:50.170Z INFO  http: GET /api/customers/1182 status=200 ms=10 req=0004ca
+2026-12-07T10:06:51.207Z INFO  http: GET /healthz status=200 ms=23 req=0004cb
+2026-12-07T10:06:51.207Z INFO  http: GET /api/orders status=200 ms=36 req=0004cc
+2026-12-07T10:06:51.207Z INFO  http: GET /api/orders/1203 status=200 ms=49 req=0004cd
+2026-12-07T10:06:52.244Z INFO  http: GET /api/customers/1210 status=200 ms=62 req=0004ce
+2026-12-07T10:06:52.244Z DEBUG cache: hit key=order:1030 ttl=270
+2026-12-07T10:06:52.244Z INFO  http: GET /healthz status=200 ms=75 req=0004cf
+2026-12-07T10:06:52.244Z INFO  http: GET /api/orders status=200 ms=88 req=0004d0
+2026-12-07T10:06:53.281Z INFO  http: GET /api/orders/1231 status=200 ms=11 req=0004d1
+2026-12-07T10:06:53.281Z INFO  http: GET /api/customers/1238 status=200 ms=24 req=0004d2
+2026-12-07T10:06:53.281Z INFO  http: GET /healthz status=200 ms=37 req=0004d3
+2026-12-07T10:06:53.281Z DEBUG cache: hit key=order:1035 ttl=265
+2026-12-07T10:06:54.318Z INFO  http: GET /api/orders status=200 ms=50 req=0004d4
+2026-12-07T10:06:54.318Z INFO  http: GET /api/orders/1259 status=200 ms=63 req=0004d5
+2026-12-07T10:06:54.318Z INFO  http: GET /api/customers/1266 status=200 ms=76 req=0004d6
+2026-12-07T10:06:55.355Z INFO  http: GET /healthz status=200 ms=89 req=0004d7
+2026-12-07T10:06:55.355Z INFO  http: GET /api/orders status=200 ms=12 req=0004d8
+2026-12-07T10:06:55.355Z DEBUG cache: hit key=order:1040 ttl=260
+2026-12-07T10:06:55.355Z INFO  http: GET /api/orders/1287 status=200 ms=25 req=0004d9
+2026-12-07T10:06:56.392Z INFO  http: GET /api/customers/1294 status=200 ms=38 req=0004da
+2026-12-07T10:06:56.392Z INFO  http: GET /healthz status=200 ms=51 req=0004db
+2026-12-07T10:06:56.392Z INFO  http: GET /api/orders status=200 ms=64 req=0004dc
+2026-12-07T10:06:57.429Z INFO  http: GET /api/orders/1015 status=200 ms=77 req=0004dd
+2026-12-07T10:06:57.429Z DEBUG cache: hit key=order:1045 ttl=255
+2026-12-07T10:06:57.429Z INFO  http: GET /api/customers/1022 status=200 ms=90 req=0004de
+2026-12-07T10:06:57.429Z INFO  http: GET /healthz status=200 ms=13 req=0004df
+2026-12-07T10:06:58.466Z INFO  http: GET /api/orders status=200 ms=26 req=0004e0
+2026-12-07T10:06:58.466Z INFO  http: GET /api/orders/1043 status=200 ms=39 req=0004e1
+2026-12-07T10:06:58.466Z INFO  http: GET /api/customers/1050 status=200 ms=52 req=0004e2
+2026-12-07T10:06:58.466Z DEBUG cache: hit key=order:1050 ttl=250
+2026-12-07T10:06:58.466Z DEBUG pool: in_use=2 idle=14 waiting=0
+2026-12-07T10:06:59.503Z INFO  http: GET /healthz status=200 ms=65 req=0004e3
+2026-12-07T10:06:59.503Z INFO  http: GET /api/orders status=200 ms=78 req=0004e4
+2026-12-07T10:06:59.503Z INFO  http: GET /api/orders/1071 status=200 ms=91 req=0004e5
+2026-12-07T10:07:00.540Z INFO  http: GET /api/customers/1078 status=200 ms=14 req=0004e6
+2026-12-07T10:07:00.540Z INFO  http: GET /healthz status=200 ms=27 req=0004e7
+2026-12-07T10:07:00.540Z DEBUG cache: hit key=order:1055 ttl=245
+2026-12-07T10:07:00.540Z INFO  http: GET /api/orders status=200 ms=40 req=0004e8
+2026-12-07T10:07:01.577Z INFO  http: GET /api/orders/1099 status=200 ms=53 req=0004e9
+2026-12-07T10:07:01.577Z INFO  http: GET /api/customers/1106 status=200 ms=66 req=0004ea
+2026-12-07T10:07:01.577Z INFO  http: GET /healthz status=200 ms=79 req=0004eb
+2026-12-07T10:07:02.614Z INFO  http: GET /api/orders status=200 ms=2 req=0004ec
+2026-12-07T10:07:02.614Z DEBUG cache: hit key=order:1060 ttl=240
+2026-12-07T10:07:02.614Z INFO  http: GET /api/orders/1127 status=200 ms=15 req=0004ed
+2026-12-07T10:07:02.614Z INFO  http: GET /api/customers/1134 status=200 ms=28 req=0004ee
+2026-12-07T10:07:03.651Z INFO  http: GET /healthz status=200 ms=41 req=0004ef
+2026-12-07T10:07:03.651Z INFO  http: GET /api/orders status=200 ms=54 req=0004f0
+2026-12-07T10:07:03.651Z INFO  http: GET /api/orders/1155 status=200 ms=67 req=0004f1
+2026-12-07T10:07:03.651Z DEBUG cache: hit key=order:1065 ttl=235
+2026-12-07T10:07:04.688Z INFO  http: GET /api/customers/1162 status=200 ms=80 req=0004f2
+2026-12-07T10:07:04.688Z INFO  http: GET /healthz status=200 ms=3 req=0004f3
+2026-12-07T10:07:04.688Z INFO  http: GET /api/orders status=200 ms=16 req=0004f4
+2026-12-07T10:07:05.725Z INFO  http: GET /api/orders/1183 status=200 ms=29 req=0004f5
+2026-12-07T10:07:05.725Z INFO  http: GET /api/customers/1190 status=200 ms=42 req=0004f6
+2026-12-07T10:07:05.725Z DEBUG cache: hit key=order:1070 ttl=230
+2026-12-07T10:07:05.725Z INFO  http: GET /healthz status=200 ms=55 req=0004f7
+2026-12-07T10:07:06.762Z INFO  http: GET /api/orders status=200 ms=68 req=0004f8
+2026-12-07T10:07:06.762Z INFO  http: GET /api/orders/1211 status=200 ms=81 req=0004f9
+2026-12-07T10:07:06.762Z INFO  http: GET /api/customers/1218 status=200 ms=4 req=0004fa
+2026-12-07T10:07:07.799Z INFO  http: GET /healthz status=200 ms=17 req=0004fb
+2026-12-07T10:07:07.799Z DEBUG cache: hit key=order:1075 ttl=225
+2026-12-07T10:07:07.799Z INFO  http: GET /api/orders status=200 ms=30 req=0004fc
+2026-12-07T10:07:07.799Z INFO  http: GET /api/orders/1239 status=200 ms=43 req=0004fd
+2026-12-07T10:07:08.836Z INFO  http: GET /api/customers/1246 status=200 ms=56 req=0004fe
+2026-12-07T10:07:08.836Z INFO  http: GET /healthz status=200 ms=69 req=0004ff
+2026-12-07T10:07:08.836Z INFO  http: GET /api/orders status=200 ms=82 req=000500
+2026-12-07T10:07:08.836Z DEBUG cache: hit key=order:1080 ttl=220
+2026-12-07T10:07:09.873Z INFO  http: GET /api/orders/1267 status=200 ms=5 req=000501
+2026-12-07T10:07:09.873Z INFO  http: GET /api/customers/1274 status=200 ms=18 req=000502
+2026-12-07T10:07:09.873Z INFO  http: GET /healthz status=200 ms=31 req=000503
+2026-12-07T10:07:10.910Z INFO  http: GET /api/orders status=200 ms=44 req=000504
+2026-12-07T10:07:10.910Z INFO  http: GET /api/orders/1295 status=200 ms=57 req=000505
+2026-12-07T10:07:10.910Z DEBUG cache: hit key=order:1085 ttl=215
+2026-12-07T10:07:10.910Z INFO  http: GET /api/customers/1002 status=200 ms=70 req=000506
+2026-12-07T10:07:11.947Z INFO  http: GET /healthz status=200 ms=83 req=000507
+2026-12-07T10:07:11.947Z INFO  http: GET /api/orders status=200 ms=6 req=000508
+2026-12-07T10:07:11.947Z INFO  http: GET /api/orders/1023 status=200 ms=19 req=000509
+2026-12-07T10:07:12.984Z INFO  http: GET /api/customers/1030 status=200 ms=32 req=00050a
+2026-12-07T10:07:12.984Z DEBUG cache: hit key=order:1090 ttl=210
+2026-12-07T10:07:12.984Z INFO  http: GET /healthz status=200 ms=45 req=00050b
+2026-12-07T10:07:12.984Z INFO  http: GET /api/orders status=200 ms=58 req=00050c
+2026-12-07T10:07:13.021Z INFO  http: GET /api/orders/1051 status=200 ms=71 req=00050d
+2026-12-07T10:07:13.021Z INFO  http: GET /api/customers/1058 status=200 ms=84 req=00050e
+2026-12-07T10:07:13.021Z INFO  http: GET /healthz status=200 ms=7 req=00050f
+2026-12-07T10:07:13.021Z DEBUG cache: hit key=order:1095 ttl=205
+2026-12-07T10:07:14.058Z INFO  http: GET /api/orders status=200 ms=20 req=000510
+2026-12-07T10:07:14.058Z INFO  http: GET /api/orders/1079 status=200 ms=33 req=000511
+2026-12-07T10:07:14.058Z INFO  http: GET /api/customers/1086 status=200 ms=46 req=000512
+2026-12-07T10:07:15.095Z INFO  http: GET /healthz status=200 ms=59 req=000513
+2026-12-07T10:07:15.095Z INFO  http: GET /api/orders status=200 ms=72 req=000514
+2026-12-07T10:07:15.095Z DEBUG cache: hit key=order:1100 ttl=200
+2026-12-07T10:07:15.095Z DEBUG pool: in_use=4 idle=12 waiting=0
+2026-12-07T10:07:15.095Z INFO  http: GET /api/orders/1107 status=200 ms=85 req=000515
+2026-12-07T10:07:16.132Z INFO  http: GET /api/customers/1114 status=200 ms=8 req=000516
+2026-12-07T10:07:16.132Z INFO  http: GET /healthz status=200 ms=21 req=000517
+2026-12-07T10:07:16.132Z INFO  http: GET /api/orders status=200 ms=34 req=000518
+2026-12-07T10:07:17.169Z INFO  http: GET /api/orders/1135 status=200 ms=47 req=000519
+2026-12-07T10:07:17.169Z DEBUG cache: hit key=order:1105 ttl=195
+2026-12-07T10:07:17.169Z INFO  http: GET /api/customers/1142 status=200 ms=60 req=00051a
+2026-12-07T10:07:17.169Z INFO  http: GET /healthz status=200 ms=73 req=00051b
+2026-12-07T10:07:18.206Z INFO  http: GET /api/orders status=200 ms=86 req=00051c
+2026-12-07T10:07:18.206Z INFO  http: GET /api/orders/1163 status=200 ms=9 req=00051d
+2026-12-07T10:07:18.206Z INFO  http: GET /api/customers/1170 status=200 ms=22 req=00051e
+2026-12-07T10:07:18.206Z DEBUG cache: hit key=order:1110 ttl=190
+2026-12-07T10:07:19.243Z INFO  http: GET /healthz status=200 ms=35 req=00051f
+2026-12-07T10:07:19.243Z INFO  http: GET /api/orders status=200 ms=48 req=000520
+2026-12-07T10:07:19.243Z INFO  http: GET /api/orders/1191 status=200 ms=61 req=000521
+2026-12-07T10:07:20.280Z INFO  http: GET /api/customers/1198 status=200 ms=74 req=000522
+2026-12-07T10:07:20.280Z INFO  http: GET /healthz status=200 ms=87 req=000523
+2026-12-07T10:07:20.280Z DEBUG cache: hit key=order:1115 ttl=185
+2026-12-07T10:07:20.280Z INFO  http: GET /api/orders status=200 ms=10 req=000524
+2026-12-07T10:07:21.317Z INFO  http: GET /api/orders/1219 status=200 ms=23 req=000525
+2026-12-07T10:07:21.317Z INFO  http: GET /api/customers/1226 status=200 ms=36 req=000526
+2026-12-07T10:07:21.317Z INFO  http: GET /healthz status=200 ms=49 req=000527
+2026-12-07T10:07:22.354Z INFO  http: GET /api/orders status=200 ms=62 req=000528
+2026-12-07T10:07:22.354Z DEBUG cache: hit key=order:1120 ttl=180
+2026-12-07T10:07:22.354Z INFO  http: GET /api/orders/1247 status=200 ms=75 req=000529
+2026-12-07T10:07:22.354Z INFO  http: GET /api/customers/1254 status=200 ms=88 req=00052a
+2026-12-07T10:07:23.391Z INFO  http: GET /healthz status=200 ms=11 req=00052b
+2026-12-07T10:07:23.391Z INFO  http: GET /api/orders status=200 ms=24 req=00052c
+2026-12-07T10:07:23.391Z INFO  http: GET /api/orders/1275 status=200 ms=37 req=00052d
+2026-12-07T10:07:23.391Z DEBUG cache: hit key=order:1125 ttl=175
+2026-12-07T10:07:24.428Z INFO  http: GET /api/customers/1282 status=200 ms=50 req=00052e
+2026-12-07T10:07:24.428Z INFO  http: GET /healthz status=200 ms=63 req=00052f
+2026-12-07T10:07:24.428Z INFO  http: GET /api/orders status=200 ms=76 req=000530
+2026-12-07T10:07:25.465Z INFO  http: GET /api/orders/1003 status=200 ms=89 req=000531
+2026-12-07T10:07:25.465Z INFO  http: GET /api/customers/1010 status=200 ms=12 req=000532
+2026-12-07T10:07:25.465Z DEBUG cache: hit key=order:1130 ttl=170
+2026-12-07T10:07:25.465Z INFO  http: GET /healthz status=200 ms=25 req=000533
+2026-12-07T10:07:26.502Z INFO  http: GET /api/orders status=200 ms=38 req=000534
+2026-12-07T10:07:26.502Z INFO  http: GET /api/orders/1031 status=200 ms=51 req=000535
+2026-12-07T10:07:26.502Z INFO  http: GET /api/customers/1038 status=200 ms=64 req=000536
+2026-12-07T10:07:27.539Z INFO  http: GET /healthz status=200 ms=77 req=000537
+2026-12-07T10:07:27.539Z DEBUG cache: hit key=order:1135 ttl=165
+2026-12-07T10:07:27.539Z INFO  http: GET /api/orders status=200 ms=90 req=000538
+2026-12-07T10:07:27.539Z INFO  http: GET /api/orders/1059 status=200 ms=13 req=000539
+2026-12-07T10:07:28.576Z INFO  http: GET /api/customers/1066 status=200 ms=26 req=00053a
+2026-12-07T10:07:28.576Z INFO  http: GET /healthz status=200 ms=39 req=00053b
+2026-12-07T10:07:28.576Z INFO  http: GET /api/orders status=200 ms=52 req=00053c
+2026-12-07T10:07:28.576Z DEBUG cache: hit key=order:1140 ttl=160
+2026-12-07T10:07:29.613Z INFO  http: GET /api/orders/1087 status=200 ms=65 req=00053d
+2026-12-07T10:07:29.613Z INFO  http: GET /api/customers/1094 status=200 ms=78 req=00053e
+2026-12-07T10:07:29.613Z INFO  http: GET /healthz status=200 ms=91 req=00053f
+2026-12-07T10:07:30.650Z INFO  http: GET /api/orders status=200 ms=14 req=000540
+2026-12-07T10:07:30.650Z INFO  http: GET /api/orders/1115 status=200 ms=27 req=000541
+2026-12-07T10:07:30.650Z DEBUG cache: hit key=order:1145 ttl=155
+2026-12-07T10:07:30.650Z INFO  http: GET /api/customers/1122 status=200 ms=40 req=000542
+2026-12-07T10:07:31.687Z INFO  http: GET /healthz status=200 ms=53 req=000543
+2026-12-07T10:07:31.687Z INFO  http: GET /api/orders status=200 ms=66 req=000544
+2026-12-07T10:07:31.687Z INFO  http: GET /api/orders/1143 status=200 ms=79 req=000545
+2026-12-07T10:07:32.724Z INFO  http: GET /api/customers/1150 status=200 ms=2 req=000546
+2026-12-07T10:07:32.724Z DEBUG cache: hit key=order:1150 ttl=150
+2026-12-07T10:07:32.724Z DEBUG pool: in_use=6 idle=10 waiting=0
+2026-12-07T10:07:32.724Z INFO  http: GET /healthz status=200 ms=15 req=000547
+2026-12-07T10:07:32.724Z INFO  http: GET /api/orders status=200 ms=28 req=000548
+2026-12-07T10:07:33.761Z INFO  http: GET /api/orders/1171 status=200 ms=41 req=000549
+2026-12-07T10:07:33.761Z INFO  http: GET /api/customers/1178 status=200 ms=54 req=00054a
+2026-12-07T10:07:33.761Z INFO  http: GET /healthz status=200 ms=67 req=00054b
+2026-12-07T10:07:33.761Z DEBUG cache: hit key=order:1155 ttl=145
+2026-12-07T10:07:34.798Z INFO  http: GET /api/orders status=200 ms=80 req=00054c
+2026-12-07T10:07:34.798Z INFO  http: GET /api/orders/1199 status=200 ms=3 req=00054d
+2026-12-07T10:07:34.798Z INFO  http: GET /api/customers/1206 status=200 ms=16 req=00054e
+2026-12-07T10:07:35.835Z INFO  http: GET /healthz status=200 ms=29 req=00054f
+2026-12-07T10:07:35.835Z INFO  http: GET /api/orders status=200 ms=42 req=000550
+2026-12-07T10:07:35.835Z DEBUG cache: hit key=order:1160 ttl=140
+2026-12-07T10:07:35.835Z INFO  http: GET /api/orders/1227 status=200 ms=55 req=000551
+2026-12-07T10:07:36.872Z INFO  http: GET /api/customers/1234 status=200 ms=68 req=000552
+2026-12-07T10:07:36.872Z INFO  http: GET /healthz status=200 ms=81 req=000553
+2026-12-07T10:07:36.872Z INFO  http: GET /api/orders status=200 ms=4 req=000554
+2026-12-07T10:07:37.909Z INFO  http: GET /api/orders/1255 status=200 ms=17 req=000555
+2026-12-07T10:07:37.909Z DEBUG cache: hit key=order:1165 ttl=135
+2026-12-07T10:07:37.909Z INFO  http: GET /api/customers/1262 status=200 ms=30 req=000556
+2026-12-07T10:07:37.909Z INFO  http: GET /healthz status=200 ms=43 req=000557
+2026-12-07T10:07:38.946Z INFO  http: GET /api/orders status=200 ms=56 req=000558
+2026-12-07T10:07:38.946Z INFO  http: GET /api/orders/1283 status=200 ms=69 req=000559
+2026-12-07T10:07:38.946Z INFO  http: GET /api/customers/1290 status=200 ms=82 req=00055a
+2026-12-07T10:07:38.946Z DEBUG cache: hit key=order:1170 ttl=130
+2026-12-07T10:07:39.983Z INFO  http: GET /healthz status=200 ms=5 req=00055b
+2026-12-07T10:07:39.983Z INFO  http: GET /api/orders status=200 ms=18 req=00055c
+2026-12-07T10:07:39.983Z INFO  http: GET /api/orders/1011 status=200 ms=31 req=00055d
+2026-12-07T10:07:40.020Z INFO  http: GET /api/customers/1018 status=200 ms=44 req=00055e
+2026-12-07T10:07:40.020Z INFO  http: GET /healthz status=200 ms=57 req=00055f
+2026-12-07T10:07:40.020Z DEBUG cache: hit key=order:1175 ttl=125
+2026-12-07T10:07:40.020Z INFO  http: GET /api/orders status=200 ms=70 req=000560
+2026-12-07T10:07:41.057Z INFO  http: GET /api/orders/1039 status=200 ms=83 req=000561
+2026-12-07T10:07:41.057Z INFO  http: GET /api/customers/1046 status=200 ms=6 req=000562
+2026-12-07T10:07:41.057Z INFO  http: GET /healthz status=200 ms=19 req=000563
+2026-12-07T10:07:42.094Z INFO  http: GET /api/orders status=200 ms=32 req=000564
+2026-12-07T10:07:42.094Z DEBUG cache: hit key=order:1180 ttl=120
+2026-12-07T10:07:42.094Z INFO  http: GET /api/orders/1067 status=200 ms=45 req=000565
+2026-12-07T10:07:42.094Z INFO  http: GET /api/customers/1074 status=200 ms=58 req=000566
+2026-12-07T10:07:43.131Z INFO  http: GET /healthz status=200 ms=71 req=000567
+2026-12-07T10:07:43.131Z INFO  http: GET /api/orders status=200 ms=84 req=000568
+2026-12-07T10:07:43.131Z INFO  http: GET /api/orders/1095 status=200 ms=7 req=000569
+2026-12-07T10:07:43.131Z DEBUG cache: hit key=order:1185 ttl=115
+2026-12-07T10:07:44.168Z INFO  http: GET /api/customers/1102 status=200 ms=20 req=00056a
+2026-12-07T10:07:44.168Z INFO  http: GET /healthz status=200 ms=33 req=00056b
+2026-12-07T10:07:44.168Z INFO  http: GET /api/orders status=200 ms=46 req=00056c
+2026-12-07T10:07:45.205Z INFO  http: GET /api/orders/1123 status=200 ms=59 req=00056d
+2026-12-07T10:07:45.205Z INFO  http: GET /api/customers/1130 status=200 ms=72 req=00056e
+2026-12-07T10:07:45.205Z DEBUG cache: hit key=order:1190 ttl=110
+2026-12-07T10:07:45.205Z INFO  http: GET /healthz status=200 ms=85 req=00056f
+2026-12-07T10:07:46.242Z INFO  http: GET /api/orders status=200 ms=8 req=000570
+2026-12-07T10:07:46.242Z INFO  http: GET /api/orders/1151 status=200 ms=21 req=000571
+2026-12-07T10:07:46.242Z INFO  http: GET /api/customers/1158 status=200 ms=34 req=000572
+2026-12-07T10:07:47.279Z INFO  http: GET /healthz status=200 ms=47 req=000573
+2026-12-07T10:07:47.279Z DEBUG cache: hit key=order:1195 ttl=105
+2026-12-07T10:07:47.279Z INFO  http: GET /api/orders status=200 ms=60 req=000574
+2026-12-07T10:07:47.279Z INFO  http: GET /api/orders/1179 status=200 ms=73 req=000575
+2026-12-07T10:07:48.316Z INFO  http: GET /api/customers/1186 status=200 ms=86 req=000576
+2026-12-07T10:07:48.316Z INFO  http: GET /healthz status=200 ms=9 req=000577
+2026-12-07T10:07:50.390Z INFO  server: shutting down after SIGTERM; drained 0 in-flight requests

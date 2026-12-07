@@ -1,0 +1,10 @@
+[package]
+name = "torsyn-shrink"
+description = "Torsyn's tool-output shrinking: deterministic, fail-closed, originals recoverable."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+sha2 = "0.10"

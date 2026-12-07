@@ -1,30 +1,27 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
 
 [project]
 name = "torsyn"
-version = "0.5.0"
-description = "Teach your AI coding agent once. It remembers, and it is stopped before repeating the mistake."
+dynamic = ["version"]
+description = "Memory, an immune system and an engineering crew for AI coding agents. One small binary."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.8"
 license = { text = "MIT" }
 keywords = ["ai", "coding-agent", "claude-code", "codex", "opencode", "cursor", "mcp", "memory", "guardrails"]
-dependencies = []
+classifiers = [
+    "Programming Language :: Rust",
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+]
 
 [project.urls]
 Homepage = "https://github.com/arkemislabs/torsyn"
 
-[project.optional-dependencies]
-llm = ["anthropic>=1.0"]
-dev = ["pytest>=8"]
-
-[project.scripts]
-torsyn = "torsyn.cli:main"
-
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+[tool.maturin]
+# The wheel carries the `torsyn` executable only: no Python code runs.
+bindings = "bin"
+manifest-path = "Cargo.toml"
+strip = true
+include = [{ path = "crew/**/*", format = "sdist" }, { path = "src/data/*", format = "sdist" }]

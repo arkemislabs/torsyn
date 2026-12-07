@@ -1,0 +1,159 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0 -- ~\AppData\Local\Programs\Python\Python312\python.exe
+rootdir: ~\Desktop\torsyn
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.3, anyio-4.15.1, cov-7.1.0
+collecting ... collected 101 items
+
+tests/test_compiler.py::test_valid_proposal_becomes_active PASSED        [  0%]
+tests/test_compiler.py::test_bad_regex_retried_with_feedback PASSED      [  1%]
+tests/test_compiler.py::test_reviewer_disagreement_falls_back_to_guidance PASSED [  2%]
+tests/test_compiler.py::test_too_few_cases_rejected PASSED               [  3%]
+tests/test_compiler.py::test_fact_is_stored_as_memory PASSED             [  4%]
+tests/test_compiler.py::test_temporary_and_reject_change_nothing PASSED  [  5%]
+tests/test_compiler.py::test_supersede_existing_rule PASSED              [  6%]
+tests/test_core.py::test_force_push_cases_pass PASSED                    [  7%]
+tests/test_core.py::test_path_glob_scopes_check PASSED                   [  8%]
+tests/test_core.py::test_invalid_spec_rejected PASSED                    [  9%]
+tests/test_core.py::test_supersede_keeps_history PASSED                  [ 10%]
+tests/test_core.py::test_enforced_requires_active_and_check PASSED       [ 11%]
+tests/test_core.py::test_recall_ranks_relevant_and_skips_superseded PASSED [ 12%]
+tests/test_core.py::test_importance_breaks_ties PASSED                   [ 13%]
+tests/test_core.py::test_usage_breaks_near_ties PASSED                   [ 14%]
+tests/test_core.py::test_index_rebuilds_on_library_change PASSED         [ 15%]
+tests/test_core.py::test_tokenize_is_code_aware PASSED                   [ 16%]
+tests/test_core.py::test_tool_recall_by_path_trigger PASSED              [ 17%]
+tests/test_core.py::test_tool_recall_by_command_trigger PASSED           [ 18%]
+tests/test_core.py::test_session_dedup PASSED                            [ 19%]
+tests/test_core.py::test_lone_word_of_a_keyword_phrase_is_weak_evidence PASSED [ 20%]
+tests/test_core.py::test_tool_recall_uses_only_the_agents_triggers PASSED [ 21%]
+tests/test_core.py::test_search_has_no_gate_and_ranks_by_match PASSED    [ 22%]
+tests/test_core.py::test_index_lines_fit_the_budget_most_important_first PASSED [ 23%]
+tests/test_core.py::test_everyday_word_alone_is_not_evidence PASSED      [ 24%]
+tests/test_core.py::test_unrelated_prompt_injects_nothing PASSED         [ 25%]
+tests/test_core.py::test_examples_pass_their_own_cases PASSED            [ 26%]
+tests/test_core.py::test_repair_json_escapes PASSED                      [ 27%]
+tests/test_core.py::test_polarity_words_are_not_topic_evidence PASSED    [ 28%]
+tests/test_core.py::test_absent_field_is_not_matched_as_empty PASSED     [ 29%]
+tests/test_core.py::test_anchor_lint_has_no_false_positives PASSED       [ 30%]
+tests/test_hooks.py::test_init_add_check_and_block PASSED                [ 31%]
+tests/test_hooks.py::test_warn_mode_does_not_block PASSED                [ 32%]
+tests/test_hooks.py::test_fail_open_on_corrupt_library PASSED            [ 33%]
+tests/test_hooks.py::test_fail_open_on_garbage_stdin PASSED              [ 34%]
+tests/test_hooks.py::test_works_in_any_folder_with_personal_lessons PASSED [ 35%]
+tests/test_hooks.py::test_prompt_hook_reminds_and_never_guesses PASSED   [ 36%]
+tests/test_hooks.py::test_session_start_shows_every_lesson_with_ids PASSED [ 37%]
+tests/test_hooks.py::test_session_start_on_empty_library_still_teaches_recording PASSED [ 38%]
+tests/test_hooks.py::test_session_start_points_to_search_when_index_is_full PASSED [ 39%]
+tests/test_hooks.py::test_disable_env_prevents_recursion PASSED          [ 40%]
+tests/test_hooks.py::test_just_in_time_lesson_once_per_session PASSED    [ 41%]
+tests/test_install.py::test_init_is_idempotent_and_preserves_user_hooks PASSED [ 42%]
+tests/test_install.py::test_shared_uses_portable_command PASSED          [ 43%]
+tests/test_install.py::test_init_registers_mcp_server_and_uninstall_removes_only_ours PASSED [ 44%]
+tests/test_install.py::test_shared_mcp_uses_portable_python PASSED       [ 45%]
+tests/test_llm.py::test_cli_command_env_and_cwd PASSED                   [ 46%]
+tests/test_llm.py::test_cli_failure_without_output PASSED                [ 47%]
+tests/test_llm.py::test_parse_auth_error_is_explained PASSED             [ 48%]
+tests/test_llm.py::test_parse_falls_back_to_result_text PASSED           [ 49%]
+tests/test_llm.py::test_flatten_multiturn PASSED                         [ 50%]
+tests/test_llm.py::test_select_prefers_cli_and_falls_back_to_api PASSED  [ 51%]
+tests/test_llm.py::test_select_with_nothing_available PASSED             [ 52%]
+tests/test_mcp.py::test_handshake_and_tool_list PASSED                   [ 53%]
+tests/test_mcp.py::test_every_tool_schema_is_valid_json_schema_shape PASSED [ 54%]
+tests/test_mcp.py::test_record_saves_and_enforces PASSED                 [ 55%]
+tests/test_mcp.py::test_record_failure_explains_and_saves_nothing PASSED [ 56%]
+tests/test_mcp.py::test_record_forgives_shapes_and_rejects_nonsense PASSED [ 57%]
+tests/test_mcp.py::test_record_memory_only_with_triggers_then_supersede_and_retire PASSED [ 58%]
+tests/test_mcp.py::test_dry_run_and_duplicates PASSED                    [ 59%]
+tests/test_mcp.py::test_search_list_show PASSED                          [ 60%]
+tests/test_mcp.py::test_outside_any_project_lessons_are_personal FAILED  [ 61%]
+tests/test_mcp.py::test_project_lessons_go_to_the_repo_and_personal_ones_follow_you FAILED [ 62%]
+tests/test_mcp.py::test_stdio_round_trip PASSED                          [ 63%]
+tests/test_memory_time.py::test_until_accepts_dates_and_spans_and_rejects_the_past PASSED [ 64%]
+tests/test_memory_time.py::test_lesson_with_until_ends_by_itself PASSED  [ 65%]
+tests/test_memory_time.py::test_past_until_is_refused PASSED             [ 66%]
+tests/test_memory_time.py::test_decisions_are_memory_only PASSED         [ 67%]
+tests/test_memory_time.py::test_new_lesson_points_at_the_one_it_may_replace_and_history_is_kept PASSED [ 68%]
+tests/test_memory_time.py::test_replaced_by_must_be_a_live_lesson PASSED [ 69%]
+tests/test_memory_time.py::test_history_follows_a_chain PASSED           [ 70%]
+tests/test_memory_time.py::test_profile_groups_lessons_and_flags_old_facts PASSED [ 71%]
+tests/test_memory_time.py::test_review_lists_and_prunes PASSED           [ 72%]
+tests/test_memory_time.py::test_graph_page_has_every_lesson_and_is_safe PASSED [ 73%]
+tests/test_memory_time.py::test_cli_graph_writes_without_opening PASSED  [ 74%]
+tests/test_memory_time.py::test_existing_projects_get_new_gitignore_lines PASSED [ 75%]
+tests/test_propose.py::test_valid_proposal_is_saved_and_enforced PASSED  [ 76%]
+tests/test_propose.py::test_failing_check_is_refused_with_reasons PASSED [ 77%]
+tests/test_propose.py::test_fact_without_check_becomes_memory PASSED     [ 78%]
+tests/test_propose.py::test_supersede_via_propose PASSED                 [ 79%]
+tests/test_propose.py::test_single_escaped_regex_is_repaired PASSED      [ 80%]
+tests/test_propose.py::test_multiedit_cases_and_relaxed_coverage PASSED  [ 81%]
+tests/test_propose.py::test_trailing_comma_repair_keeps_regex_quantifiers PASSED [ 82%]
+tests/test_propose.py::test_duplicate_requirement_is_refused PASSED      [ 83%]
+tests/test_propose.py::test_dry_run_saves_nothing_and_shows_the_check PASSED [ 84%]
+tests/test_propose.py::test_success_output_shows_cases_and_stored_regex PASSED [ 85%]
+tests/test_propose.py::test_anchor_without_multiline_warns PASSED        [ 86%]
+tests/test_propose.py::test_when_path_glob_form_is_kept PASSED           [ 87%]
+tests/test_setup.py::test_nothing_installed_touches_nothing PASSED       [ 88%]
+tests/test_setup.py::test_claude_code_gets_hooks_permission_and_user_mcp PASSED [ 89%]
+tests/test_setup.py::test_setup_twice_changes_nothing_and_remove_restores PASSED [ 90%]
+tests/test_setup.py::test_claude_without_cli_writes_user_mcp_config PASSED [ 91%]
+tests/test_setup.py::test_codex_gets_hooks_mcp_and_instructions PASSED   [ 92%]
+tests/test_setup.py::test_codex_leaves_a_hand_written_server_alone PASSED [ 93%]
+tests/test_setup.py::test_unparseable_config_is_never_rewritten PASSED   [ 94%]
+tests/test_setup.py::test_opencode_and_jsonc PASSED                      [ 95%]
+tests/test_setup.py::test_instruction_block_is_replaced_not_duplicated PASSED [ 96%]
+tests/test_setup.py::test_project_init_does_not_double_the_user_hooks PASSED [ 97%]
+tests/test_setup.py::test_apply_patch_becomes_writes_and_edits PASSED    [ 98%]
+tests/test_setup.py::test_codex_patch_that_breaks_a_rule_is_blocked PASSED [ 99%]
+tests/test_setup.py::test_home_folder_is_never_a_project_even_with_git FAILED [100%]
+
+================================== FAILURES ===================================
+________________ test_outside_any_project_lessons_are_personal ________________
+
+tmp_path = WindowsPath('~/AppData/Local/Temp/pytest-of-user/pytest-60/test_outside_any_project_lesso0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002031C6279E0>
+isolated_home = WindowsPath('~/AppData/Local/Temp/pytest-of-user/pytest-60/torsyn_home61')
+
+    def test_outside_any_project_lessons_are_personal(tmp_path, monkeypatch, isolated_home):
+        monkeypatch.chdir(tmp_path)  # no git repo, no .torsyn
+        s = Server(None)
+        text, err = call(s, "torsyn_list", {})
+>       assert not err and "No lessons yet" in text
+E       assert (not False and 'No lessons yet' in "Follow these; judge which apply. If the repo's current state clearly contradicts a lesson, trust the repo and tell the user.\nThis project's rules:\n- r_b1f2aa86 (lesson) Answer in short sentences\n- r_a3086d95 (enforced) Use pnpm, never npm install.\nRecently:\n- saved in the last two weeks: r_b1f2aa86, r_a3086d95")
+
+~\Desktop\torsyn\tests\test_mcp.py:137: AssertionError
+______ test_project_lessons_go_to_the_repo_and_personal_ones_follow_you _______
+
+tmp_path = WindowsPath('~/AppData/Local/Temp/pytest-of-user/pytest-60/test_project_lessons_go_to_the0')
+isolated_home = WindowsPath('~/AppData/Local/Temp/pytest-of-user/pytest-60/torsyn_home62')
+
+    def test_project_lessons_go_to_the_repo_and_personal_ones_follow_you(tmp_path, isolated_home):
+        repo = tmp_path / "repo"
+        (repo / ".git").mkdir(parents=True)
+        other = tmp_path / "other"
+        (other / ".git").mkdir(parents=True)
+        s = Server(None)
+        text, err = call(s, "torsyn_record", {**GOOD, "project_dir": str(repo / "src") if (repo / "src").mkdir() is None else ""})
+>       assert not err and "project library" in text
+E       assert (not True)
+
+tests\test_mcp.py:153: AssertionError
+______________ test_home_folder_is_never_a_project_even_with_git ______________
+
+user_home = WindowsPath('~/AppData/Local/Temp/pytest-of-user/pytest-60/user_home100')
+
+    def test_home_folder_is_never_a_project_even_with_git(user_home):
+        (user_home / ".git").mkdir(exist_ok=True)
+        sub = user_home / "notes"
+        sub.mkdir(exist_ok=True)
+>       assert find_project(sub) is None
+E       AssertionError: assert WindowsPath('~') is None
+E        +  where WindowsPath('~') = find_project(WindowsPath('~/AppData/Local/Temp/pytest-of-user/pytest-60/user_home100/notes'))
+
+tests\test_setup.py:181: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_mcp.py::test_outside_any_project_lessons_are_personal - ass...
+FAILED tests/test_mcp.py::test_project_lessons_go_to_the_repo_and_personal_ones_follow_you
+FAILED tests/test_setup.py::test_home_folder_is_never_a_project_even_with_git
+======================== 3 failed, 98 passed in 33.64s ========================

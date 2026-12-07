@@ -135,8 +135,8 @@ def hero(theme: str) -> str:
         parts.append(f'<path transform="translate({x} 0)" d="{d}" stroke="{color}"/>')
         x += adv + gap
     word = (f'<g transform="translate({x0:.1f} 44) scale({k})" stroke-width="15">' + "".join(parts) + "</g>")
-    sub = "IMMUNE SYSTEM + MEMORY FOR AI CODING AGENTS"
-    return svg(w, h, "torsyn: immune system and memory for AI coding agents", t, [word],
+    sub = "IMMUNE SYSTEM, MEMORY + CREW FOR AI CODING AGENTS"
+    return svg(w, h, "torsyn: immune system, memory and an engineering crew for AI coding agents", t, [word],
                [f'<text x="{x0 + 4:.1f}" y="214" font-size="17" font-weight="700" textLength="{total * k - 8:.0f}" '
                 f'lengthAdjust="spacing" fill="{t["fg"]}">{sub}</text>'])
 
@@ -209,7 +209,7 @@ def architecture(theme: str) -> str:
     boxes = [
         (48, 104, "LESSONS", ["project: .torsyn/library.json", "personal: ~/.torsyn", "checks tested before saving"]),
         (174, 96, "MEMORY", ["the lesson list opens every chat;", "the right lesson shows up right", "before the file it is about"]),
-        (292, 98, "GUARD", ["checks each command and edit", "against the lessons; a repeat", "of a corrected mistake is blocked"]),
+        (292, 98, "GUARD", ["blocks a repeat of a corrected", "mistake, and commands that", "would destroy work"]),
     ]
     for y, bh, name, body in boxes:
         add(frame(594, y, 300, bh, t["fg"], name))
@@ -266,8 +266,8 @@ def install(theme: str) -> str:
         col = t["accent"] if guard else t["fg"]
         lines.append(frame(c - cw / 2, 184, cw, 44, col, r=22)[0])
         words.append(text(c, 211, name, col))
-    words.append(text(480, 262, "all five get memory and lesson saving; Claude Code and Codex also block "
-                                "repeat mistakes", t["dim"], size=12.5))
+    words.append(text(480, 262, "all five get memory, lesson saving and the crew; Claude Code and Codex also get "
+                                "the guard", t["dim"], size=12.5))
     return svg(w, h, "Install: paste the prompt into your coding agent, it installs the torsyn command, torsyn setup "
                      "switches it on in every coding tool it finds, and after a restart every chat uses it.",
                t, lines, words)
@@ -275,7 +275,7 @@ def install(theme: str) -> str:
 
 # ---------------------------------------------------------------- tags
 
-TAGS = ["MIT LICENSE", "PYTHON 3.10+", "ZERO DEPENDENCIES", "RUNS LOCALLY", "NO API KEY", "NO EXTRA MODEL"]
+TAGS = ["MIT LICENSE", "ONE RUST BINARY", "RUNS LOCALLY", "NO API KEY", "NO EXTRA MODEL"]
 
 
 def tags(theme: str) -> str:
@@ -288,7 +288,7 @@ def tags(theme: str) -> str:
         lines.append(frame(x, 6, tw, 32, t["accent"], r=16, width=2)[0])
         words.append(label(x + tw / 2, 26, s, t["fg"], size=size, anchor="middle"))
         x += tw + gap
-    return svg(w, h, "MIT license. Python 3.10 or newer. Zero dependencies. Runs locally. No API key. No extra model.",
+    return svg(w, h, "MIT license. One Rust binary. Runs locally. No API key. No extra model.",
                t, lines, words)
 
 
@@ -528,6 +528,87 @@ def keeps_up(theme: str) -> str:
                      "keeps it as history, and facts nobody touched for months are flagged.", t, lines, words)
 
 
+# ---------------------------------------------------------------- the crew: work sized to the request
+
+def crew(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 370
+    lines, words = [], []
+    rows = [
+        ("0 ANSWER", "questions, tiny edits", [("just answer", 130)]),
+        ("1 CHANGE", "one area", [("the matching playbook", 200)]),
+        ("2 FEATURE", "new behaviour that ships", [("plan", 72), ("build", 78), ("review", 86), ("qa", 60)]),
+        ("3 HIGH STAKES", "auth, money, data, deploys", [("think", 78), ("plan", 72), ("build", 78),
+                                                           ("review panel", 132), ("qa", 60), ("ship", 70)]),
+    ]
+    words.append(label(20, 30, "YOUR AGENT SIZES EACH REQUEST", t["cyan"], size=11.5))
+    words.append(label(300, 30, "AND WORKS AT THAT SIZE", t["accent"], size=11.5))
+    for i, (name, sub, steps) in enumerate(rows):
+        y = 52 + i * 62
+        col = t["accent"] if i == 3 else t["fg"]
+        words.append(label(20, y + 15, name, col, size=12.5))
+        words.append(text(20, y + 34, sub, t["dim"], size=12, anchor="start"))
+        x = 300
+        for j, (step, sw) in enumerate(steps):
+            c = t["accent"] if step == "review panel" else t["fg"]
+            lines.append(frame(x, y, sw, 34, c, r=17, width=2)[0])
+            words.append(text(x + sw / 2, y + 22, step, c, size=12.5))
+            if j < len(steps) - 1:
+                lines.append(arrow(x + sw + 3, y + 17, x + sw + 19, y + 17, t["dim"], width=2))
+            x += sw + 22
+    # the panel fans out to the personas
+    px = 300 + 78 + 22 + 72 + 22 + 78 + 22 + 132 / 2
+    lines.append(f'<path d="M{px:g} 272 V292" stroke="{t["accent"]}" stroke-width="2"/>')
+    personas = ["skeptic", "architect", "correctness", "security", "performance", "maintainer", "design", "qa"]
+    pw, gap = 100, 10
+    x0 = (w - (len(personas) * pw + (len(personas) - 1) * gap)) / 2
+    lines.append(f'<path d="M{x0 + pw / 2:g} 292 H{x0 + (len(personas) - 1) * (pw + gap) + pw / 2:g}" '
+                 f'stroke="{t["accent"]}" stroke-width="2"/>')
+    for k, name in enumerate(personas):
+        cx = x0 + k * (pw + gap)
+        lines.append(arrow(cx + pw / 2, 292, cx + pw / 2, 306, t["accent"], width=2))
+        lines.append(frame(cx, 310, pw, 30, t["cyan"], r=15, width=2)[0])
+        words.append(text(cx + pw / 2, 330, name, t["cyan"], size=11.5))
+    words.append(text(480, 362, "personas run as their own subagents, in parallel, where the tool has them; "
+                                "otherwise one pass per role", t["dim"], size=12))
+    return svg(w, h, "The crew. Your agent sizes each request from 0 to 3 and works at that size: 0, just answer; 1, the "
+                     "matching playbook; 2, plan, build, review and qa; 3, think, plan, build, a review panel, qa and "
+                     "ship. The panel is eight personas: skeptic, architect, correctness, security, performance, "
+                     "maintainer, design and qa.", t, lines, words)
+
+
+# ---------------------------------------------------------------- the guard: three answers
+
+def guard(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 262
+    lines, words = [], []
+    cols = [
+        ("BLOCKED", t["red"], "would destroy work", ["rm -rf ~", "git push --force origin main", "dd if=/dev/zero of=/dev/sda",
+                                                    "Remove-Item -Recurse C:\\"]),
+        ("ASKS YOU FIRST", t["accent"], "costly, but recoverable", ["git reset --hard (unsaved work)",
+                                                                   "psql -c \"DROP TABLE users\"", "rm -rf ../data",
+                                                                   "curl … | sh"]),
+        ("RUNS", t["fg"], "everything else", ["rm -rf node_modules target", "npm install && npm test",
+                                              "cargo test", "git commit -m \"rm -rf ~\""]),
+    ]
+    cw = 296
+    for i, (name, col, sub, cmds) in enumerate(cols):
+        x = 20 + i * (cw + 16)
+        f = frame(x, 20, cw, 196, col, name)
+        lines.append(f[0])
+        words.append(f[1])
+        words.append(text(x + 22, 52, sub, t["dim"], size=12, anchor="start"))
+        for j, c in enumerate(cmds):
+            words.append(text(x + 22, 86 + j * 32, c, t["fg"], size=12, anchor="start", mono=True))
+    words.append(text(480, 246, "it reads the command like a shell does: quotes, chains, cd, bash -c, PowerShell; "
+                                "text that is only data never trips it", t["dim"], size=12))
+    return svg(w, h, "The guard. Blocked, because it would destroy work: rm -rf ~, a force push to main, wiping a disk. "
+                     "Asks you first, because it is costly but recoverable: git reset --hard over unsaved work, DROP "
+                     "TABLE, deleting a folder outside the project, piping a download to a shell. Runs: everything "
+                     "else, including deleting build output.", t, lines, words)
+
+
 # ---------------------------------------------------------------- the mark on its own (avatar, favicon)
 
 def mark() -> str:
@@ -549,7 +630,8 @@ def social() -> str:
 
 
 PICTURES = (("hero", hero), ("tags", tags), ("compare", compare), ("install", install), ("how-it-works", architecture),
-            ("lesson", lesson), ("where", where), ("example", example), ("results", results), ("keeps-up", keeps_up))
+            ("lesson", lesson), ("where", where), ("example", example), ("results", results), ("keeps-up", keeps_up),
+            ("crew", crew), ("guard", guard))
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)

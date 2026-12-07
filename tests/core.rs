@@ -1,0 +1,563 @@
+//! Port of tests/test_core.py: checks, library, memory.
+
+#[path = "support/mod.rs"]
+mod support;
+
+use std::collections::HashSet;
+
+use serde_json::{json, Value};
+use support::*;
+use torsyn::checks;
+use torsyn::library::{Library, Rule, ACTIVE, GUIDANCE, SUPERSEDED};
+use torsyn::memory::{tokenize, Hit, Memory, MIN_MATCH};
+use torsyn::pyjson::float_value;
+
+fn recall(mem: &mut Memory, lib: &Library, q: &str) -> Vec<Hit> {
+    mem.recall(lib, q, 5, None, &HashSet::new(), MIN_MATCH)
+}
+
+fn recall_s(mem: &mut Memory, lib: &Library, q: &str, sid: &str) -> Vec<Hit> {
+    mem.recall(lib, q, 5, Some(sid), &HashSet::new(), MIN_MATCH)
+}
+
+fn tool(mem: &mut Memory, lib: &Library, name: &str, input: Value) -> Vec<String> {
+    ids(&mem.recall_for_tool(lib, name, &input, 3, None, &HashSet::new()))
+}
+
+fn rules(project: &std::path::Path, rules: Vec<Rule>) -> Library {
+    let mut lib = Library::load(project).unwrap();
+    for r in rules {
+        lib.add(r);
+    }
+    lib.save().unwrap();
+    lib
+}
+
+fn with_triggers(mut r: Rule, t: Value) -> Rule {
+    r.triggers = t;
+    r
+}
+
+fn with_keywords(mut r: Rule, k: &[&str]) -> Rule {
+    r.keywords = k.iter().map(|s| s.to_string()).collect();
+    r
+}
+
+// ---------------------------------------------------------------- checks
+
+#[test]
+fn force_push_cases_pass() {
+    let r = force_push_rule();
+    let cases = r["cases"].as_array().unwrap().clone();
+    assert!(checks::run_cases(&r["check"], &cases).iter().all(|c| c.ok));
+}
+
+#[test]
+fn path_glob_scopes_check() {
+    let spec = json!({
+        "tools": ["Write", "Edit"],
+        "when": {"path_glob": ["src/**/*.py"]},
+        "match": [{"field": "content", "regex": r"\bprint\("}],
+    });
+    let ev = |t: &str, i: Value| checks::evaluate(&spec, t, &i).unwrap();
+    assert_eq!(
+        ev(
+            "Write",
+            json!({"file_path": "src/app/x.py", "content": "print(1)"})
+        ),
+        checks::VIOLATE
+    );
+    assert_eq!(
+        ev(
+            "Write",
+            json!({"file_path": r"C:\repo\src\app\x.py", "content": "print(1)"})
+        ),
+        checks::VIOLATE
+    );
+    assert_eq!(
+        ev(
+            "Write",
+            json!({"file_path": "tests/x.py", "content": "print(1)"})
+        ),
+        checks::NA
+    );
+    assert_eq!(
+        ev(
+            "Edit",
+            json!({"file_path": "src/x.py", "old_string": "a", "new_string": "log(1)"})
+        ),
+        checks::COMPLY
+    );
+}
+
+#[test]
+fn invalid_spec_rejected() {
+    assert!(checks::validate_spec(&json!({"tools": [], "match": []})).is_err());
+    assert!(checks::validate_spec(
+        &json!({"tools": ["Bash"], "match": [{"field": "nope", "regex": "x"}]})
+    )
+    .is_err());
+}
+
+// ---------------------------------------------------------------- library
+
+#[test]
+fn supersede_keeps_history() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    let old = lib.add(rule("r_old", "Use yarn")).id.clone();
+    let new = lib
+        .supersede("r_old", rule("r_new", "Use pnpm, not yarn"))
+        .unwrap()
+        .id
+        .clone();
+    lib.save().unwrap();
+    let again = Library::load(&project).unwrap();
+    assert_eq!(again.version, 1);
+    let o = again.get("r_old").unwrap();
+    assert!(
+        o.status == SUPERSEDED
+            && o.invalid_at.is_some()
+            && o.superseded_by.as_deref() == Some("r_new")
+    );
+    assert_eq!(
+        again
+            .live()
+            .iter()
+            .map(|r| r.id.as_str())
+            .collect::<Vec<_>>(),
+        ["r_new"]
+    );
+    assert_ne!(old, new);
+}
+
+#[test]
+fn enforced_requires_active_and_check() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    let check = force_push_rule()["check"].clone();
+    let mut a = rule("a", "x");
+    a.status = ACTIVE.into();
+    a.check = Some(check.clone());
+    let mut b = rule("b", "y");
+    b.status = ACTIVE.into();
+    let mut c = rule("c", "z");
+    c.status = GUIDANCE.into();
+    c.check = Some(check);
+    lib.add(a);
+    lib.add(b);
+    lib.add(c);
+    assert_eq!(
+        lib.enforced()
+            .iter()
+            .map(|r| r.id.as_str())
+            .collect::<Vec<_>>(),
+        ["a"]
+    );
+}
+
+// ---------------------------------------------------------------- memory
+
+#[test]
+fn recall_ranks_relevant_and_skips_superseded() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(rule(
+        "r1",
+        "Run database migrations with alembic, never edit schema by hand",
+    ));
+    lib.add(rule("r2", "Frontend components use Tailwind classes"));
+    lib.add(rule("r3", "Use yarn for packages"));
+    lib.supersede("r3", rule("r4", "Use pnpm for packages"))
+        .unwrap();
+    lib.save().unwrap();
+    let mut mem = Memory::new(Some(&project));
+    let hits = recall(&mut mem, &lib, "add a migration to the database schema");
+    assert!(!hits.is_empty() && hits[0].rule.id == "r1");
+    let got = ids(&recall(&mut mem, &lib, "install packages"));
+    assert!(got.contains(&"r4".to_string()) && !got.contains(&"r3".to_string()));
+}
+
+#[test]
+fn importance_breaks_ties() {
+    let e = env();
+    let project = e.project();
+    let mut lo = rule("lo", "deploy scripts live in ops folder");
+    lo.importance = float_value(0.1);
+    let mut hi = rule("hi", "deploy scripts need approval");
+    hi.importance = float_value(1.0);
+    let lib = rules(&project, vec![lo, hi]);
+    let mut mem = Memory::new(Some(&project));
+    assert_eq!(recall(&mut mem, &lib, "deploy scripts")[0].rule.id, "hi");
+}
+
+#[test]
+fn usage_breaks_near_ties() {
+    // rules don't decay with age (ACE-style counters): a rule that keeps being used outranks a twin
+    let e = env();
+    let project = e.project();
+    let old_ts =
+        torsyn::timeutil::isoformat(&(torsyn::timeutil::now() - chrono::Duration::days(365)));
+    let mut a = rule("a", "telemetry goes to honeycomb");
+    a.updated_at = old_ts.clone();
+    let mut b = rule("b", "telemetry goes to datadog agents");
+    b.updated_at = old_ts;
+    let lib = rules(&project, vec![a, b]);
+    let mut mem = Memory::new(Some(&project));
+    for _ in 0..10 {
+        mem.mark_used(&["b".to_string()]).unwrap();
+    }
+    assert_eq!(recall(&mut mem, &lib, "telemetry")[0].rule.id, "b");
+}
+
+#[test]
+fn index_rebuilds_on_library_change() {
+    let e = env();
+    let project = e.project();
+    let mut lib = rules(&project, vec![rule("a", "caching uses redis")]);
+    let mut mem = Memory::new(Some(&project));
+    assert!(!recall(&mut mem, &lib, "redis").is_empty());
+    lib.set_status("a", "inactive").unwrap();
+    lib.save().unwrap();
+    assert!(recall(&mut mem, &lib, "redis").is_empty());
+}
+
+#[test]
+fn tokenize_is_code_aware() {
+    let toks = tokenize("migrations/versions/0042_add_phone.py getUserById");
+    for t in ["0042", "user", "id"] {
+        assert!(toks.contains(&t.to_string()), "{t} in {toks:?}");
+    }
+    assert_eq!(tokenize("migration"), tokenize("migrations")); // light stemming
+    assert!(tokenize("the a an").is_empty());
+}
+
+#[test]
+fn tool_recall_by_path_trigger() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![
+            with_triggers(
+                rule("mig", "Never edit an applied migration; add a new one"),
+                json!({"paths": ["migrations/**"]}),
+            ),
+            with_triggers(
+                rule("ui", "Components use Tailwind classes"),
+                json!({"paths": ["src/components/**"]}),
+            ),
+        ],
+    );
+    let mut mem = Memory::new(Some(&project));
+    let edit = json!({"file_path": "/repo/migrations/versions/0042_x.py", "old_string": "a", "new_string": "b"});
+    assert_eq!(tool(&mut mem, &lib, "Edit", edit), ["mig"]);
+    assert!(tool(
+        &mut mem,
+        &lib,
+        "Read",
+        json!({"file_path": "/repo/migrations/x.py"})
+    )
+    .is_empty());
+    let readme = json!({"file_path": "/repo/README.md", "old_string": "a", "new_string": "b"});
+    assert!(tool(&mut mem, &lib, "Edit", readme).is_empty());
+}
+
+#[test]
+fn tool_recall_by_command_trigger() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![with_triggers(
+            rule("alembic", "Run alembic upgrade head after pulling"),
+            json!({"commands": ["alembic"]}),
+        )],
+    );
+    let mut mem = Memory::new(Some(&project));
+    assert_eq!(
+        tool(
+            &mut mem,
+            &lib,
+            "Bash",
+            json!({"command": "alembic revision -m x"})
+        ),
+        ["alembic"]
+    );
+    assert!(tool(&mut mem, &lib, "Bash", json!({"command": "ls -la"})).is_empty());
+}
+
+#[test]
+fn session_dedup() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![rule("redis", "Caching uses redis with a 5 minute TTL")],
+    );
+    let mut mem = Memory::new(Some(&project));
+    let q = "add caching with redis";
+    assert!(!recall_s(&mut mem, &lib, q, "s1").is_empty());
+    mem.mark_seen(Some("s1"), &["redis".to_string()]).unwrap();
+    assert!(recall_s(&mut mem, &lib, q, "s1").is_empty());
+    assert!(!recall_s(&mut mem, &lib, q, "s2").is_empty()); // other session unaffected
+    mem.reset_session(Some("s1")).unwrap();
+    assert!(!recall_s(&mut mem, &lib, q, "s1").is_empty());
+}
+
+#[test]
+fn lone_word_of_a_keyword_phrase_is_weak_evidence() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![
+            with_keywords(
+                rule("env", "Never commit .env files"),
+                &["environment variables", "dotenv"],
+            ),
+            with_keywords(
+                rule("ci", "CI secrets live in the vault"),
+                &["ci variables", "pipeline"],
+            ),
+        ],
+    );
+    let mut mem = Memory::new(Some(&project));
+    assert!(!recall(&mut mem, &lib, "load the environment variables for staging").is_empty()); // whole phrase
+    assert!(recall(
+        &mut mem,
+        &lib,
+        "rename the variable tmp to buffer in the csv parser"
+    )
+    .is_empty()); // one word
+}
+
+#[test]
+fn tool_recall_uses_only_the_agents_triggers() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![
+            with_keywords(
+                rule("cache", "Cache with redis in strings.py"),
+                &["strings", "utils"],
+            ),
+            with_triggers(
+                rule("flags", "New features ship behind a flag"),
+                json!({"paths": ["src/**"]}),
+            ),
+            with_triggers(
+                rule("gen", "Never hand-edit the generated client"),
+                json!({"paths": ["src/client/generated/**"]}),
+            ),
+        ],
+    );
+    let mut mem = Memory::new(Some(&project));
+    // word overlap with the file name is not a trigger: only the files/commands the agent named count
+    let edit =
+        json!({"file_path": "/repo/lib/utils/strings.py", "old_string": "a", "new_string": "b"});
+    assert!(tool(&mut mem, &lib, "Edit", edit).is_empty());
+    // every matching trigger fires; the more specific one first
+    let write = json!({"file_path": "/repo/src/client/generated/users.ts", "content": ""});
+    assert_eq!(tool(&mut mem, &lib, "Write", write), ["gen", "flags"]);
+}
+
+#[test]
+fn search_has_no_gate_and_ranks_by_match() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![
+            with_keywords(
+                rule("mig", "Run alembic for schema changes"),
+                &["database migration"],
+            ),
+            rule("log", "Use the app logger, never print()"),
+            rule("ui", "Components use Tailwind classes"),
+        ],
+    );
+    let mut mem = Memory::new(Some(&project));
+    assert_eq!(
+        ids(&mem.search(&lib, "database migration schema alembic", 8))[0],
+        "mig"
+    );
+    // one everyday word is too weak for automatic injection, but the agent asked: show it
+    assert_eq!(ids(&mem.search(&lib, "print", 8)), ["log"]);
+    assert!(mem.search(&lib, "kubernetes helm chart", 8).is_empty());
+}
+
+#[test]
+fn index_lines_fit_the_budget_most_important_first() {
+    let e = env();
+    let project = e.project();
+    let rs: Vec<Rule> = (0..10)
+        .map(|i| {
+            let mut r = rule(
+                &format!("r{i}"),
+                &format!("Lesson number {i} {}", "x".repeat(50)),
+            );
+            r.importance = float_value(i as f64 / 10.0);
+            r
+        })
+        .collect();
+    let lib = rules(&project, rs);
+    let mem = Memory::new(Some(&project));
+    let (lines, omitted) = mem.index_lines(&lib, 300);
+    assert!(lines[0].starts_with("- r9 (lesson)"));
+    assert_eq!(omitted, 10 - lines.len());
+    assert!(lines.iter().map(|l| l.chars().count()).sum::<usize>() <= 300);
+    assert_eq!(mem.index_lines(&lib, 4000).1, 0);
+}
+
+#[test]
+fn everyday_word_alone_is_not_evidence() {
+    // 'log' is rare in this library but common in developer prose (background prior)
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![
+            rule("logger", "Use the app logger, never print()"),
+            rule("mig", "Run alembic for schema changes"),
+        ],
+    );
+    let mut mem = Memory::new(Some(&project));
+    assert!(recall(
+        &mut mem,
+        &lib,
+        "give me a one-liner that counts ERROR lines in app.log per hour"
+    )
+    .is_empty());
+    assert_eq!(
+        ids(&recall(
+            &mut mem,
+            &lib,
+            "replace the print calls with the logger"
+        )),
+        ["logger"]
+    );
+    assert_eq!(ids(&recall(&mut mem, &lib, "alembic")), ["mig"]); // specific words still work alone
+}
+
+#[test]
+fn unrelated_prompt_injects_nothing() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![
+            rule("a", "Run database migrations with alembic"),
+            rule("b", "Frontend components use Tailwind classes"),
+            rule("c", "Use pnpm for packages, not yarn"),
+        ],
+    );
+    let mut mem = Memory::new(Some(&project));
+    assert!(recall(&mut mem, &lib, "fix the typo in the about page heading").is_empty());
+}
+
+// ---------------------------------------------------------------- shipped examples
+
+#[test]
+fn examples_pass_their_own_cases() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
+    let mut files: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    files.sort();
+    assert!(!files.is_empty());
+    for f in files {
+        let data = read_json(&f);
+        checks::validate_spec(&data["check"]).unwrap();
+        let cases = data["cases"].as_array().unwrap().clone();
+        assert!(
+            checks::run_cases(&data["check"], &cases)
+                .iter()
+                .all(|r| r.ok),
+            "{}",
+            f.display()
+        );
+    }
+}
+
+#[test]
+fn repair_json_escapes() {
+    use torsyn::compiler::{loads_proposal, repair_json_escapes};
+    // one backslash before s and ( is invalid JSON -> doubled
+    assert_eq!(
+        repair_json_escapes(r#"{"r": "\s+\(x\)"}"#),
+        r#"{"r": "\\s+\\(x\\)"}"#
+    );
+    // already-valid escapes (\\ \" \n é) are left alone
+    assert_eq!(
+        repair_json_escapes(r#"{"r": "a\\sb \" \n é"}"#),
+        r#"{"r": "a\\sb \" \n é"}"#
+    );
+    let commented = "{\"decision\": \"add\",  // or supersede\n \"url\": \"https://x.y/*z*/\", /* block */ \"rules\": [],}";
+    assert_eq!(
+        loads_proposal(commented).unwrap().0,
+        json!({"decision": "add", "url": "https://x.y/*z*/", "rules": []})
+    );
+    let (data, repaired) =
+        loads_proposal(r#"{"rules": [{"check": {"match": [{"regex": "\bfoo\b"}]}}]}"#).unwrap();
+    assert!(!repaired); // valid JSON, but \b decoded to backspace...
+    assert_eq!(data["rules"][0]["check"]["match"][0]["regex"], r"\bfoo\b"); // ...and was restored
+}
+
+#[test]
+fn polarity_words_are_not_topic_evidence() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(
+        &project,
+        vec![rule("mig", "Never hand-edit files in migrations/")],
+    );
+    let mut mem = Memory::new(Some(&project));
+    assert!(recall(
+        &mut mem,
+        &lib,
+        "Never commit .env files; .env.example documents the variables."
+    )
+    .is_empty());
+}
+
+#[test]
+fn absent_field_is_not_matched_as_empty() {
+    // unless file_path "doesn't end in .py" must not exempt Bash calls, which have no file_path at all
+    let spec = json!({"tools": ["Bash", "Write"], "match": [{"field": "any", "regex": r"def \w+\(\)"}],
+                      "unless": [{"field": "file_path", "regex": r"(?<!\.py)$"}]});
+    let bash = json!({"command": "cat > a.py <<'EOF'\ndef f():\nEOF"});
+    assert_eq!(
+        checks::evaluate(&spec, "Bash", &bash).unwrap(),
+        checks::VIOLATE
+    );
+    let write = json!({"file_path": "notes.md", "content": "def f():"});
+    assert_eq!(
+        checks::evaluate(&spec, "Write", &write).unwrap(),
+        checks::COMPLY
+    );
+}
+
+#[test]
+fn anchor_lint_has_no_false_positives() {
+    use torsyn::compiler::lint_warnings;
+    let warns = |rx: &str| {
+        !lint_warnings(
+            &json!({"check": {"tools": ["Write"], "match": [{"field": "content", "regex": rx}]}}),
+        )
+        .is_empty()
+    };
+    assert!(warns(r"^import jwt") && warns(r"secret$"));
+    assert!(
+        !warns(r"(?im)^import jwt$")
+            && !warns(r"(?m:^x)")
+            && !warns(r"[$\{]key")
+            && !warns(r"\$HOME")
+    );
+}

@@ -1,0 +1,190 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0 -- ~\AppData\Local\Programs\Python\Python312\python.exe
+rootdir: <tmp>\pyfail
+plugins: platformdirs-4.14.3, anyio-4.15.1, cov-7.1.0
+collecting ... collected 111 items
+
+test_inventory.py::test_add_many PASSED                                  [  0%]
+test_inventory.py::test_remove_too_many FAILED                           [  1%]
+test_inventory.py::test_missing_sku_message FAILED                       [  2%]
+test_inventory.py::test_add_sku_0 PASSED                                 [  3%]
+test_inventory.py::test_add_sku_1 PASSED                                 [  4%]
+test_inventory.py::test_add_sku_2 PASSED                                 [  5%]
+test_inventory.py::test_add_sku_3 PASSED                                 [  6%]
+test_inventory.py::test_add_sku_4 PASSED                                 [  7%]
+test_inventory.py::test_add_sku_5 PASSED                                 [  8%]
+test_inventory.py::test_add_sku_6 PASSED                                 [  9%]
+test_inventory.py::test_add_sku_7 PASSED                                 [  9%]
+test_inventory.py::test_add_sku_8 PASSED                                 [ 10%]
+test_inventory.py::test_add_sku_9 PASSED                                 [ 11%]
+test_inventory.py::test_add_sku_10 PASSED                                [ 12%]
+test_inventory.py::test_add_sku_11 PASSED                                [ 13%]
+test_inventory.py::test_add_sku_12 PASSED                                [ 14%]
+test_inventory.py::test_add_sku_13 PASSED                                [ 15%]
+test_inventory.py::test_add_sku_14 PASSED                                [ 16%]
+test_inventory.py::test_add_sku_15 PASSED                                [ 17%]
+test_inventory.py::test_add_sku_16 PASSED                                [ 18%]
+test_inventory.py::test_add_sku_17 PASSED                                [ 18%]
+test_inventory.py::test_add_sku_18 PASSED                                [ 19%]
+test_inventory.py::test_add_sku_19 PASSED                                [ 20%]
+test_inventory.py::test_add_sku_20 PASSED                                [ 21%]
+test_inventory.py::test_add_sku_21 PASSED                                [ 22%]
+test_inventory.py::test_add_sku_22 PASSED                                [ 23%]
+test_inventory.py::test_add_sku_23 PASSED                                [ 24%]
+test_inventory.py::test_add_sku_24 PASSED                                [ 25%]
+test_inventory.py::test_add_sku_25 PASSED                                [ 26%]
+test_inventory.py::test_add_sku_26 PASSED                                [ 27%]
+test_inventory.py::test_add_sku_27 PASSED                                [ 27%]
+test_inventory.py::test_add_sku_28 PASSED                                [ 28%]
+test_inventory.py::test_add_sku_29 PASSED                                [ 29%]
+test_inventory.py::test_add_sku_30 PASSED                                [ 30%]
+test_inventory.py::test_add_sku_31 PASSED                                [ 31%]
+test_inventory.py::test_add_sku_32 PASSED                                [ 32%]
+test_inventory.py::test_add_sku_33 PASSED                                [ 33%]
+test_inventory.py::test_add_sku_34 PASSED                                [ 34%]
+test_inventory.py::test_add_sku_35 PASSED                                [ 35%]
+test_inventory.py::test_add_sku_36 PASSED                                [ 36%]
+test_inventory.py::test_add_sku_37 PASSED                                [ 36%]
+test_inventory.py::test_add_sku_38 PASSED                                [ 37%]
+test_inventory.py::test_add_sku_39 PASSED                                [ 38%]
+test_orders.py::test_total_scales[0] PASSED                              [ 39%]
+test_orders.py::test_total_scales[1] PASSED                              [ 40%]
+test_orders.py::test_total_scales[2] PASSED                              [ 41%]
+test_orders.py::test_total_scales[3] PASSED                              [ 42%]
+test_orders.py::test_total_scales[4] PASSED                              [ 43%]
+test_orders.py::test_total_scales[5] PASSED                              [ 44%]
+test_orders.py::test_total_scales[6] PASSED                              [ 45%]
+test_orders.py::test_total_scales[7] PASSED                              [ 45%]
+test_orders.py::test_total_scales[8] PASSED                              [ 46%]
+test_orders.py::test_total_scales[9] PASSED                              [ 47%]
+test_orders.py::test_total_scales[10] PASSED                             [ 48%]
+test_orders.py::test_total_scales[11] PASSED                             [ 49%]
+test_orders.py::test_total_scales[12] PASSED                             [ 50%]
+test_orders.py::test_total_scales[13] PASSED                             [ 51%]
+test_orders.py::test_total_scales[14] PASSED                             [ 52%]
+test_orders.py::test_total_scales[15] PASSED                             [ 53%]
+test_orders.py::test_total_scales[16] PASSED                             [ 54%]
+test_orders.py::test_total_scales[17] PASSED                             [ 54%]
+test_orders.py::test_total_scales[18] PASSED                             [ 55%]
+test_orders.py::test_total_scales[19] PASSED                             [ 56%]
+test_orders.py::test_total_scales[20] PASSED                             [ 57%]
+test_orders.py::test_total_scales[21] PASSED                             [ 58%]
+test_orders.py::test_total_scales[22] PASSED                             [ 59%]
+test_orders.py::test_total_scales[23] PASSED                             [ 60%]
+test_orders.py::test_total_scales[24] PASSED                             [ 61%]
+test_orders.py::test_total_scales[25] PASSED                             [ 62%]
+test_orders.py::test_total_scales[26] PASSED                             [ 63%]
+test_orders.py::test_total_scales[27] PASSED                             [ 63%]
+test_orders.py::test_total_scales[28] PASSED                             [ 64%]
+test_orders.py::test_total_scales[29] PASSED                             [ 65%]
+test_orders.py::test_total_scales[30] PASSED                             [ 66%]
+test_orders.py::test_total_scales[31] PASSED                             [ 67%]
+test_orders.py::test_total_scales[32] PASSED                             [ 68%]
+test_orders.py::test_total_scales[33] PASSED                             [ 69%]
+test_orders.py::test_total_scales[34] PASSED                             [ 70%]
+test_orders.py::test_total_scales[35] PASSED                             [ 71%]
+test_orders.py::test_total_scales[36] PASSED                             [ 72%]
+test_orders.py::test_total_scales[37] PASSED                             [ 72%]
+test_orders.py::test_total_scales[38] PASSED                             [ 73%]
+test_orders.py::test_total_scales[39] PASSED                             [ 74%]
+test_orders.py::test_total_scales[40] PASSED                             [ 75%]
+test_orders.py::test_total_scales[41] PASSED                             [ 76%]
+test_orders.py::test_total_scales[42] PASSED                             [ 77%]
+test_orders.py::test_total_scales[43] PASSED                             [ 78%]
+test_orders.py::test_total_scales[44] PASSED                             [ 79%]
+test_orders.py::test_total_scales[45] PASSED                             [ 80%]
+test_orders.py::test_total_scales[46] PASSED                             [ 81%]
+test_orders.py::test_total_scales[47] PASSED                             [ 81%]
+test_orders.py::test_total_scales[48] PASSED                             [ 82%]
+test_orders.py::test_total_scales[49] PASSED                             [ 83%]
+test_orders.py::test_total_scales[50] PASSED                             [ 84%]
+test_orders.py::test_total_scales[51] PASSED                             [ 85%]
+test_orders.py::test_total_scales[52] PASSED                             [ 86%]
+test_orders.py::test_total_scales[53] PASSED                             [ 87%]
+test_orders.py::test_total_scales[54] PASSED                             [ 88%]
+test_orders.py::test_total_scales[55] PASSED                             [ 89%]
+test_orders.py::test_total_scales[56] PASSED                             [ 90%]
+test_orders.py::test_total_scales[57] PASSED                             [ 90%]
+test_orders.py::test_total_scales[58] PASSED                             [ 91%]
+test_orders.py::test_total_scales[59] PASSED                             [ 92%]
+test_orders.py::test_parse_ok[1] PASSED                                  [ 93%]
+test_orders.py::test_parse_ok[2] PASSED                                  [ 94%]
+test_orders.py::test_parse_ok[3] PASSED                                  [ 95%]
+test_orders.py::test_parse_ok[10] PASSED                                 [ 96%]
+test_orders.py::test_parse_ok[42] PASSED                                 [ 97%]
+test_orders.py::test_total_with_discount FAILED                          [ 98%]
+test_orders.py::test_parse_rejects_words FAILED                          [ 99%]
+test_orders.py::test_remote_prices SKIPPED (needs network)               [100%]
+
+================================== FAILURES ===================================
+____________________________ test_remove_too_many _____________________________
+
+    def test_remove_too_many():
+        inv = Inventory()
+        inv.add("B", 2)
+        print("stock before remove:", inv.stock)
+>       inv.remove("B", 5)
+
+test_inventory.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_inventory.Inventory object at 0x000001F74AA46780>, sku = 'B', n = 5
+
+    def remove(self, sku, n):
+        if self.stock[sku] < n:
+>           raise ValueError(f"not enough {sku}: have {self.stock[sku]}, need {n}")
+E           ValueError: not enough B: have 2, need 5
+
+test_inventory.py:10: ValueError
+---------------------------- Captured stdout call -----------------------------
+stock before remove: {'B': 2}
+__________________________ test_missing_sku_message ___________________________
+
+    def test_missing_sku_message():
+        inv = Inventory()
+>       assert inv.stock == {"C": 0}
+E       AssertionError: assert {} == {'C': 0}
+E         
+E         Right contains 1 more item:
+E         {'C': 0}
+E         
+E         Full diff:
+E         + {}
+E         - {
+E         -     'C': 0,
+E         - }
+
+test_inventory.py:27: AssertionError
+__________________________ test_total_with_discount ___________________________
+
+    def test_total_with_discount():
+        items = [(10, 2), (5, 1)]
+>       assert total(items) == 24, "discount not applied"
+E       AssertionError: discount not applied
+E       assert 25 == 24
+E        +  where 25 = total([(10, 2), (5, 1)])
+
+test_orders.py:19: AssertionError
+__________________________ test_parse_rejects_words ___________________________
+
+    def test_parse_rejects_words():
+>       assert parse_qty("three") == 3
+               ^^^^^^^^^^^^^^^^^^
+
+test_orders.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+s = 'three'
+
+    def parse_qty(s):
+>       return int(s)
+               ^^^^^^
+E       ValueError: invalid literal for int() with base 10: 'three'
+
+test_orders.py:7: ValueError
+=========================== short test summary info ===========================
+FAILED test_inventory.py::test_remove_too_many - ValueError: not enough B: ha...
+FAILED test_inventory.py::test_missing_sku_message - AssertionError: assert {...
+FAILED test_orders.py::test_total_with_discount - AssertionError: discount no...
+FAILED test_orders.py::test_parse_rejects_words - ValueError: invalid literal...
+================== 4 failed, 106 passed, 1 skipped in 0.60s ===================

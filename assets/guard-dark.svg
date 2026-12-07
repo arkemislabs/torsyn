@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 262" width="960" height="262" role="img" aria-label="The guard. Blocked, because it would destroy work: rm -rf ~, a force push to main, wiping a disk. Asks you first, because it is costly but recoverable: git reset --hard over unsaved work, DROP TABLE, deleting a folder outside the project, piping a download to a shell. Runs: everything else, including deleting build output.">
+  <defs>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="2.1" height="3" fill="#fff"/>
+    </pattern>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="262">
+      <rect width="960" height="262" fill="url(#grille)"/>
+    </mask>
+    <filter id="bloom" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b"/>
+      <feFlood flood-color="#ff9e3d" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="halo"/>
+      <feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope="0.7"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft"/>
+      <feMerge><feMergeNode in="h2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-5%" y="-40%" width="110%" height="180%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.55"/></feComponentTransfer>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#bloom)"><g mask="url(#crt)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M134.8 20 H302 Q316 20 316 34 V202 Q316 216 302 216 H34 Q20 216 20 202 V34 Q20 20 34 20 H42" stroke="#ff5040" stroke-width="2.5"/>
+    <path d="M519.6 20 H614 Q628 20 628 34 V202 Q628 216 614 216 H346 Q332 216 332 202 V34 Q332 20 346 20 H354" stroke="#ffb238" stroke-width="2.5"/>
+    <path d="M727.6 20 H926 Q940 20 940 34 V202 Q940 216 926 216 H658 Q644 216 644 202 V34 Q644 20 658 20 H666" stroke="#f3e4bb" stroke-width="2.5"/>
+  </g></g>
+  <g filter="url(#glow)" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif">
+    <text x="52" y="24.5" font-size="13" font-weight="700" textLength="73" lengthAdjust="spacing" fill="#ff5040">BLOCKED</text>
+    <text x="42" y="52" font-size="12" text-anchor="start" fill="#a99c7c">would destroy work</text>
+    <text x="42" y="86" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">rm -rf ~</text>
+    <text x="42" y="118" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">git push --force origin main</text>
+    <text x="42" y="150" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">dd if=/dev/zero of=/dev/sda</text>
+    <text x="42" y="182" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">Remove-Item -Recurse C:\</text>
+    <text x="364" y="24.5" font-size="13" font-weight="700" textLength="146" lengthAdjust="spacing" fill="#ffb238">ASKS YOU FIRST</text>
+    <text x="354" y="52" font-size="12" text-anchor="start" fill="#a99c7c">costly, but recoverable</text>
+    <text x="354" y="86" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">git reset --hard (unsaved work)</text>
+    <text x="354" y="118" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">psql -c "DROP TABLE users"</text>
+    <text x="354" y="150" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">rm -rf ../data</text>
+    <text x="354" y="182" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">curl … | sh</text>
+    <text x="676" y="24.5" font-size="13" font-weight="700" textLength="42" lengthAdjust="spacing" fill="#f3e4bb">RUNS</text>
+    <text x="666" y="52" font-size="12" text-anchor="start" fill="#a99c7c">everything else</text>
+    <text x="666" y="86" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">rm -rf node_modules target</text>
+    <text x="666" y="118" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">npm install &amp;&amp; npm test</text>
+    <text x="666" y="150" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">cargo test</text>
+    <text x="666" y="182" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">git commit -m "rm -rf ~"</text>
+    <text x="480" y="246" font-size="12" text-anchor="middle" fill="#a99c7c">it reads the command like a shell does: quotes, chains, cd, bash -c, PowerShell; text that is only data never trips it</text>
+  </g>
+</svg>
