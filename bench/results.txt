@@ -1,0 +1,179 @@
+######## FINAL: held-out set 2 (written blind, never inspected, run once) ########
+== HELD-OUT-2 | v0.1 baseline (FTS5 BM25), k=5 (as shipped) ==
+prompt  n=30  hit@5=0.60  recall@5=0.50  MRR=0.53  noise=2.53
+tool    n=10  hit@5=0.00  recall@5=0.00  MRR=0.00  noise=0.00
+all     n=40  hit@5=0.45  recall@5=0.39  MRR=0.40  noise=1.90
+no-answer n=15  false-injection=0.47   latency=0.2 ms/query
+== HELD-OUT-2 | v2 engine, memories without keywords, k=3 ==
+prompt  n=30  hit@3=0.53  recall@3=0.47  MRR=0.52  noise=1.33
+tool    n=10  hit@3=0.70  recall@3=0.64  MRR=0.70  noise=0.70
+all     n=40  hit@3=0.57  recall@3=0.51  MRR=0.56  noise=1.18
+no-answer n=15  false-injection=0.80   latency=0.1 ms/query
+== HELD-OUT-2 | v2 engine + write-time keywords/triggers, k=3 (as shipped) ==
+prompt  n=30  hit@3=0.73  recall@3=0.62  MRR=0.64  noise=1.17
+tool    n=10  hit@3=0.90  recall@3=0.82  MRR=0.90  noise=1.10
+all     n=40  hit@3=0.78  recall@3=0.67  MRR=0.71  noise=1.15
+no-answer n=15  false-injection=0.67   latency=0.4 ms/query
+
+######## dev and held-out-1 (both used for tuning) ########
+== set=0 | v0.1 baseline k=5 ==
+prompt  n=40  hit@5=0.53  recall@5=0.48  MRR=0.45  noise=1.62
+tool    n=10  hit@5=0.00  recall@5=0.00  MRR=0.00  noise=0.00
+all     n=50  hit@5=0.42  recall@5=0.38  MRR=0.36  noise=1.30
+no-answer n=5  false-injection=0.00   latency=0.2 ms/query
+== set=0 | v2 + keywords/triggers k=3 ==
+prompt  n=40  hit@3=0.90  recall@3=0.84  MRR=0.85  noise=0.75
+tool    n=10  hit@3=1.00  recall@3=1.00  MRR=1.00  noise=0.40
+all     n=50  hit@3=0.92  recall@3=0.88  MRR=0.88  noise=0.68
+no-answer n=5  false-injection=0.00   latency=0.4 ms/query
+== set=1 | v0.1 baseline k=5 ==
+prompt  n=40  hit@5=0.55  recall@5=0.50  MRR=0.48  noise=2.25
+tool    n=12  hit@5=0.00  recall@5=0.00  MRR=0.00  noise=0.00
+all     n=52  hit@5=0.42  recall@5=0.37  MRR=0.37  noise=1.73
+no-answer n=8  false-injection=0.38   latency=0.2 ms/query
+== set=1 | v2 + keywords/triggers k=3 ==
+prompt  n=40  hit@3=0.75  recall@3=0.70  MRR=0.71  noise=0.95
+tool    n=12  hit@3=0.75  recall@3=0.73  MRR=0.75  noise=1.33
+all     n=52  hit@3=0.75  recall@3=0.71  MRR=0.72  noise=1.04
+no-answer n=8  false-injection=0.38   latency=0.3 ms/query
+
+
+######## 2026-12-07: false-injection fix ########
+Changes: (1) a multi-word keyword counts fully only as a whole phrase; a lone word of it counts 0.9
+(swept 0-1 on sets 0-2, argmax of hit - 0.5*FI - 0.1*noise); (2) tool-time lexical-only recall needs
+2+ words from the command or file name (directories and extensions ignored); (3) a path trigger that
+contains another memory's scope (src/**, **/*.py) fires only with evidence from the command/file name.
+Held-out 2 was inspected while diagnosing, so it is now TUNING data. Held-out 3 (75 queries, 28 hard
+no-answer) was written blind by an agent that saw only the memory texts, and was run once:
+
+== HELD-OUT-3 | v0.1 baseline (FTS5 BM25), k=5 ==
+prompt  n=35  hit@5=0.51  recall@5=0.49  MRR=0.41  noise=2.34
+tool    n=12  hit@5=0.00  recall@5=0.00  MRR=0.00  noise=0.00
+all     n=47  hit@5=0.38  recall@5=0.37  MRR=0.30  noise=1.74
+no-answer n=28  false-injection=0.61   latency=0.2 ms/query
+== HELD-OUT-3 | now, memories without keywords, k=3 ==
+prompt  n=35  hit@3=0.49  recall@3=0.44  MRR=0.33  noise=1.60
+tool    n=12  hit@3=0.33  recall@3=0.33  MRR=0.33  noise=0.08
+all     n=47  hit@3=0.45  recall@3=0.41  MRR=0.33  noise=1.21
+no-answer n=28  false-injection=0.64   latency=0.1 ms/query
+== HELD-OUT-3 | now + write-time keywords/triggers, k=3 (as shipped) ==
+prompt  n=35  hit@3=0.60  recall@3=0.54  MRR=0.57  noise=1.17
+tool    n=12  hit@3=0.83  recall@3=0.83  MRR=0.83  noise=0.25
+all     n=47  hit@3=0.66  recall@3=0.61  MRR=0.64  noise=0.94
+no-answer n=28  false-injection=0.61   latency=0.6 ms/query
+
+== HELD-OUT-3 | approx. pre-fix rules ==
+prompt  n=35  hit@3=0.60  recall@3=0.54  MRR=0.57  noise=1.23
+tool    n=12  hit@3=0.83  recall@3=0.83  MRR=0.83  noise=0.92
+all     n=47  hit@3=0.66  recall@3=0.61  MRR=0.64  noise=1.15
+no-answer n=28  false-injection=0.61   latency=0.3 ms/query
+(approximation: phrases count fully, no catch-all globs, path tokens count; tool lexical still needs 2 words)
+
+Result: on blind data hits are unchanged and wrong lessons before tool calls drop 0.92 -> 0.25 per call,
+but prompt-time false injection is unchanged (0.61, same as v0.1). Every remaining case is one everyday
+word that is rare in the library (log, server, config, key, public, service, local). The library alone
+cannot know those are common words; that needs a background word-frequency prior or semantics.
+
+Tuning sets after the fix (were: set0 hit .92 FI .00, set1 .75/.38, set2 .78/.67):
+== set=0 | after false-injection fix, k=3 ==
+prompt  n=40  hit@3=0.88  recall@3=0.82  MRR=0.84  noise=0.65
+tool    n=10  hit@3=0.90  recall@3=0.92  MRR=0.90  noise=0.10
+all     n=50  hit@3=0.88  recall@3=0.84  MRR=0.85  noise=0.54
+no-answer n=5  false-injection=0.00   latency=0.6 ms/query
+== set=1 | after false-injection fix, k=3 ==
+prompt  n=40  hit@3=0.75  recall@3=0.68  MRR=0.71  noise=0.85
+tool    n=12  hit@3=0.75  recall@3=0.73  MRR=0.75  noise=0.25
+all     n=52  hit@3=0.75  recall@3=0.69  MRR=0.72  noise=0.71
+no-answer n=8  false-injection=0.12   latency=0.6 ms/query
+== set=2 | after false-injection fix, k=3 ==
+prompt  n=30  hit@3=0.67  recall@3=0.60  MRR=0.62  noise=1.07
+tool    n=10  hit@3=0.90  recall@3=0.82  MRR=0.90  noise=0.50
+all     n=40  hit@3=0.72  recall@3=0.65  MRR=0.69  noise=0.93
+no-answer n=15  false-injection=0.33   latency=0.7 ms/query
+
+
+######## 2026-12-07: background word-frequency prior ########
+Every remaining false injection was one everyday word (log, server, config, key) that is rare in the
+team's library, so library IDF called it specific. Added a background prior: document frequency of
+word stems in general developer prose, built from the Python standard library's docstrings and comments
+(tools/build_background.py -> src/torsyn/background.py, 19,899 documents, 4,860 stems, PSF licence, no
+download). Effective IDF = library IDF * ((1 - w) + w * background specificity). Also: the tokenizer now
+keeps i18n / k8s / a11y whole (i18n used to become "18").
+Tuning: grid over w x MIN_MATCH x SINGLE_TERM_MIN on sets 0-3, objective hit - 0.5*FI - 0.1*noise.
+Two setups tied (A: w=0.3 -> 2.219, B: w=0.85, MIN_MATCH 0.5 -> 2.206). B was chosen BEFORE the blind
+run because it is the one that lowers false injection (the goal); A is reported for transparency.
+Held-out 4 (80 queries, 30 hard no-answer, written blind from the memory texts only), run once:
+
+== HELD-OUT-4 | v0.1 baseline (FTS5 BM25), k=5 ==
+prompt  n=36  hit@5=0.67  recall@5=0.62  MRR=0.54  noise=2.89
+tool    n=14  hit@5=0.00  recall@5=0.00  MRR=0.00  noise=0.00
+all     n=50  hit@5=0.48  recall@5=0.45  MRR=0.39  noise=2.08
+no-answer n=30  false-injection=0.60   latency=0.2 ms/query
+== HELD-OUT-4 | shipped, memories without keywords, k=3 ==
+prompt  n=36  hit@3=0.39  recall@3=0.38  MRR=0.38  noise=0.39
+tool    n=14  hit@3=0.21  recall@3=0.21  MRR=0.21  noise=0.07
+all     n=50  hit@3=0.34  recall@3=0.34  MRR=0.33  noise=0.30
+no-answer n=30  false-injection=0.07   latency=0.1 ms/query
+== HELD-OUT-4 | shipped (background prior w=0.85) + keywords/triggers, k=3 ==
+prompt  n=36  hit@3=0.72  recall@3=0.67  MRR=0.71  noise=0.44
+tool    n=14  hit@3=0.71  recall@3=0.71  MRR=0.68  noise=0.43
+all     n=50  hit@3=0.72  recall@3=0.68  MRR=0.70  noise=0.44
+no-answer n=30  false-injection=0.33   latency=0.5 ms/query
+== HELD-OUT-4 | setup A (w=0.3, not shipped), k=3 ==
+prompt  n=36  hit@3=0.89  recall@3=0.82  MRR=0.84  noise=1.06
+tool    n=14  hit@3=0.71  recall@3=0.71  MRR=0.68  noise=0.36
+all     n=50  hit@3=0.84  recall@3=0.79  MRR=0.79  noise=0.86
+no-answer n=30  false-injection=0.53   latency=0.5 ms/query
+
+
+Result: false injection 0.60 (v0.1) -> 0.33, noise 2.08 -> 0.44, hit 0.48 -> 0.72. The objective also
+prefers B on the blind set (0.511 vs 0.489). Cost: B keeps fewer correct hits than A (0.72 vs 0.84).
+Without write-time keywords B is very quiet (FI 0.07) but finds little (hit 0.34): the recording agent's
+keywords are what make the strict gate affordable.
+
+
+######## 2026-12-07: second real-agent test ########
+6 Claude subagents played the coding agent; every user message went through Torsyn's real
+UserPromptSubmit hook (Claude Code CLI login had expired, so not inside a live Claude Code session).
+Round 1: 5 agents x 7 corrections = all 35 benchmark memories. 33/35 recorded (2 "please remember
+this..." messages were not detected), 34 of 35 proposals saved on the first propose call.
+Agent-built team library (39 rules, 26 enforced checks, agents' own keywords/triggers), k=3:
+  held-out 1: agents hit 0.63 FI 0.25 | blind expansions hit 0.65 FI 0.00
+  held-out 2: agents hit 0.62 FI 0.40 | blind expansions hit 0.70 FI 0.20
+  held-out 3: agents hit 0.62 FI 0.46 | blind expansions hit 0.62 FI 0.43
+  held-out 4: agents hit 0.80 FI 0.37 | blind expansions hit 0.72 FI 0.33
+Blocking on all held-out tool calls: 50 correct blocks, 2 missed, 4 blocks outside the gold label: 3 are
+real violations of the type-hint rule the labels omit (new untyped functions), 1 is an Edit to an
+existing untyped function (a check sees only the new text).
+Bugs found and fixed: trailing-comma repair rewrote regex {12,} to {12}; --inbox accepted unknown and
+already-recorded ids; duplicate requirements were saved; check.when.path_glob was dropped; a field the
+tool lacks (file_path on Bash) was matched as "" so negative lookaheads in unless exempted every Bash
+call; "please remember / keep in mind / fyi" was not detected; polarity words (never, always) counted as
+topic evidence; the supersede hint offered unrelated rules (2/35 -> 0/35 on replay, re-corrections still
+find their rule 33/33). Added: propose --dry-run, case summary and the check as stored on every save,
+warnings for ^/$ without (?m) and for unless on content; brief now covers several rules per message,
+memory-only shape, glob/trigger/regex semantics and Claude Code's heredoc commits.
+Re-test (fresh agent, the 5 hardest corrections): 5/5 recorded, including both previously undetected.
+
+== v0.3 agent-native (2026-12-07): MCP server, agent judgment, no keyword guessing ==
+Regex correction detector and lexical prompt-time injection removed. Agents (Claude Sonnet) used the
+real MCP server over stdio via tools/mcp_call.py.
+
+Spotting lessons (2 agents x 16-message conversations; gold labels hidden from agents):
+  agent judgment : lessons recorded 17/17, look-alikes recorded 0/14
+  old regex      : lessons flagged 13/17, look-alikes flagged 6/14
+  record calls   : 16/17 lessons saved on the first call; 1 NOT SAVED (regex missed `git commit -am`),
+                   fixed from the message on the second call
+Enforcement of the 10 agent-written checks on 35 held-out tool calls: 32/35 correct
+  set A 15/18: "not npm" read as all npm (blocked `npm run build`), yarn not covered (user never said it),
+               bare `git push -f` not blocked (rule keyed on "main"; a check cannot see the current branch)
+  set B 17/17
+Choosing lessons from the session-start index only (35 lessons, ids randomized, asked per situation):
+  held-out 3: hit 1.00 (prompt 1.00, tool 1.00)  recall 0.99  noise 0.12/query  false-injection 0.00
+  held-out 4: hit 1.00 (prompt 1.00, tool 1.00)  recall 1.00  noise 0.05/query  false-injection 0.00
+  v2 lexical recall, same sets, k=3 with keywords (tool recall now triggers-only):
+  held-out 3: hit 0.60  noise 0.79  false-injection 0.46
+  held-out 4: hit 0.70  noise 0.84  false-injection 0.40
+Caveat: agents were asked directly per situation; attention inside a long task will be lower.
+Agent feedback applied: description now says how match/unless/path_glob combine, that Edit cases put
+the new text in content, that a rule without a check is memory only; save output lists triggers.

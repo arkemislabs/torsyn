@@ -1,0 +1,159 @@
+"""Record what the agent learned: validate a proposal, then save it (or explain exactly why not).
+
+Shared by the MCP tool `torsyn_record` and the `torsyn propose` CLI fallback. Never raises on bad
+input: every problem comes back as text the agent can act on.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from torsyn.compiler import (_fix_regex_controls, _wants_check, apply_proposal, case_summary, describe_check,
+                             lint_warnings, to_spec, validate_proposal)
+from torsyn.library import Library
+
+DECISIONS = ("add", "supersede")
+KINDS = ("rule", "fact")
+CHECK_TOOLS = ("Bash", "Write", "Edit", "MultiEdit")
+
+
+@dataclass
+class Outcome:
+    ok: bool
+    lines: list[str] = field(default_factory=list)
+    saved_ids: list[str] = field(default_factory=list)
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.lines)
+
+
+def _fail(*lines: str) -> Outcome:
+    return Outcome(False, ["NOT SAVED: " + lines[0], *lines[1:]])
+
+
+def normalize(proposal: Any) -> tuple[dict[str, Any] | None, str]:
+    """Coerce the forgiving shapes agents send into one form. Returns (proposal, error)."""
+    if not isinstance(proposal, dict):
+        return None, "the proposal must be an object with a \"rules\" list."
+    p = _fix_regex_controls(dict(proposal))
+    rules = p.get("rules")
+    if isinstance(rules, dict):
+        rules = [rules]
+    if rules is None and p.get("requirement"):  # a single rule passed at the top level
+        rules = [{k: v for k, v in p.items() if k not in ("decision", "target_rule_id", "reason", "correction")}]
+    if not isinstance(rules, list) or not rules:
+        return None, "no rules given. Pass \"rules\": [{\"requirement\": \"...\"}]."
+    p["rules"] = rules
+    p["decision"] = str(p.get("decision") or ("supersede" if p.get("target_rule_id") else "add")).lower()
+    if p["decision"] in ("revise", "replace", "update"):
+        p["decision"] = "supersede"
+    if p["decision"] not in DECISIONS:
+        return None, f"decision must be \"add\" or \"supersede\", not {p['decision']!r}."
+    for i, r in enumerate(rules):
+        if not isinstance(r, dict) or not str(r.get("requirement") or "").strip():
+            return None, f"rule {i} needs a \"requirement\" (the rule in the user's words)."
+        r["requirement"] = " ".join(str(r["requirement"]).split())
+        kind = str(r.get("kind") or "rule").lower()
+        if kind not in KINDS:
+            return None, f"rule {i}: kind must be \"rule\" or \"fact\", not {kind!r}."
+        r["kind"] = kind
+        try:
+            r["importance"] = min(max(float(r.get("importance", 0.5)), 0.0), 1.0)
+        except (TypeError, ValueError):
+            return None, f"rule {i}: importance must be a number from 0 to 1."
+        for key in ("keywords",):
+            if isinstance(r.get(key), str):
+                r[key] = [r[key]]
+        trig = r.get("triggers")
+        if trig is not None:
+            if not isinstance(trig, dict):
+                return None, f"rule {i}: triggers must be {{\"paths\": [...], \"commands\": [...]}}."
+            for k in ("paths", "commands"):
+                if isinstance(trig.get(k), str):
+                    trig[k] = [trig[k]]
+        chk = r.get("check")
+        if chk in ({}, "", None):
+            r.pop("check", None)
+            r.pop("cases", None)  # cases without a check test nothing
+        elif not isinstance(chk, dict):
+            return None, f"rule {i}: check must be an object (or left out for memory-only rules)."
+        if r.get("check") is not None and kind == "fact":
+            return None, f"rule {i} is a fact; facts are memory only. Drop its check, or make it kind \"rule\"."
+    return p, ""
+
+
+def record(root: Path, proposal: Any, dry_run: bool = False) -> Outcome:
+    p, err = normalize(proposal)
+    if p is None:
+        return _fail(err)
+    lib = Library.load(root)
+    target = str(p.get("target_rule_id") or "").strip()
+    if p["decision"] == "supersede":
+        if not target:
+            return _fail("supersede needs \"target_rule_id\" (the id of the rule to replace).")
+        old = lib.get(target)
+        if old is None or not old.live:
+            live = ", ".join(r.id for r in lib.live()[:20]) or "none"
+            return _fail(f"there is no live rule {target!r}. Live ids: {live}.")
+    else:
+        live = {r.requirement.lower(): r.id for r in lib.live()}
+        for r in p["rules"]:
+            dup = live.get(r["requirement"].lower())
+            if dup:
+                return _fail(f"rule {dup} already says exactly this. Skip it, or pass decision \"supersede\" "
+                             f"with target_rule_id \"{dup}\" to replace it.")
+
+    warnings = [f"warning (rule {i}): {w}" for i, r in enumerate(p["rules"]) if _wants_check(r)
+                for w in lint_warnings(r)]
+    problems = validate_proposal(p)
+    if problems:
+        lines = ["these checks fail their own cases. Fix the regex or the cases (never weaken the rule) and call "
+                 "again. If no regex can judge the rule, leave out check and cases: it is kept as memory."]
+        for i, probs in problems.items():
+            lines.append(f"rule {i} ({p['rules'][i]['requirement']}):")
+            lines.extend(f"  - {x}" for x in probs)
+        out = _fail(*lines)
+        out.lines.extend(warnings)
+        return out
+
+    def summary(i: int, r: dict[str, Any]) -> str:
+        if _wants_check(r):
+            text = f"rule {i}: enforced, {case_summary(r)}\n  {describe_check(to_spec(r['check']))}"
+        else:
+            text = f"rule {i}: memory only ({r['kind']})"
+        trig = r.get("triggers") or {}
+        where = [*(f"files {g}" for g in trig.get("paths") or []), *(f"commands '{c}'" for c in trig.get("commands") or [])]
+        if where:
+            text += "\n  shown right before tool calls on: " + ", ".join(where)
+        return text
+
+    if dry_run:
+        return Outcome(True, ["DRY RUN OK (nothing saved):"] + [summary(i, r) for i, r in enumerate(p["rules"])]
+                       + warnings)
+    correction = str(p.get("correction") or p["rules"][0]["requirement"])
+    res = apply_proposal(p, lib, correction, by="agent")
+    lib.save()
+    lines = ["SAVED."]
+    for i, (r, rule) in enumerate(zip(p["rules"], res.added)):
+        lines.append(f"{rule.id}: {rule.requirement}")
+        lines.append("  " + summary(i, r))
+    for old in res.superseded:
+        lines.append(f"replaced {old}")
+    return Outcome(True, lines + warnings, [r.id for r in res.added])
+
+
+def retire(root: Path, rule_id: str, reason: str = "") -> Outcome:
+    from torsyn.library import INACTIVE, now_iso
+
+    lib = Library.load(root)
+    rule = lib.get(str(rule_id).strip())
+    if rule is None or not rule.live:
+        live = ", ".join(r.id for r in lib.live()[:20]) or "none"
+        return _fail(f"there is no live rule {rule_id!r}. Live ids: {live}.")
+    lib.revise(rule.id, status=INACTIVE, invalid_at=now_iso(),
+               tags=[*rule.tags, f"retired: {reason}"[:200]] if reason else rule.tags)
+    lib.save()
+    return Outcome(True, [f"RETIRED {rule.id}: {rule.requirement}"], [rule.id])

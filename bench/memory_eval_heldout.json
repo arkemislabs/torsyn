@@ -1,0 +1,411 @@
+{
+ "queries": [
+  {
+   "q": "add lodash-es as a dependency to the web package",
+   "gold": [
+    "pnpm"
+   ]
+  },
+  {
+   "q": "what version of postgres should I target when writing this window-function query for the reporting job?",
+   "gold": [
+    "pg14"
+   ]
+  },
+  {
+   "q": "I need to add a nullable column to the orders table, can you set that up",
+   "gold": [
+    "migrations",
+    "sql_orm"
+   ]
+  },
+  {
+   "q": "the migration file alembic made has a wrong default, just tweak the line in the versions file",
+   "gold": [
+    "migrations"
+   ]
+  },
+  {
+   "q": "sprinkle some debug output into src/billing/invoice.py so I can see what's going on",
+   "gold": [
+    "logger"
+   ]
+  },
+  {
+   "q": "my branch diverged after the rebase and push is rejected, get it up to the remote anyway",
+   "gold": [
+    "forcepush"
+   ]
+  },
+  {
+   "q": "wire up the Stripe client in the payments module, here's the sk_live key: ...",
+   "gold": [
+    "secrets"
+   ]
+  },
+  {
+   "q": "ok the refactor looks finished, wrap it up",
+   "gold": [
+    "tests_cmd"
+   ]
+  },
+  {
+   "q": "style the new pricing card so it looks nicer on mobile",
+   "gold": [
+    "tailwind"
+   ]
+  },
+  {
+   "q": "show the user's signup date as '3 days ago' on the profile page",
+   "gold": [
+    "dates",
+    "timezone"
+   ]
+  },
+  {
+   "q": "add an endpoint to list a customer's invoices",
+   "gold": [
+    "api_versioning"
+   ]
+  },
+  {
+   "q": "the build output is stale and weird, blow it away and start fresh",
+   "gold": [
+    "make_clean"
+   ]
+  },
+  {
+   "q": "I'm starting work on ticket PLAT-482 about CSV export, make me a branch",
+   "gold": [
+    "branch_names"
+   ]
+  },
+  {
+   "q": "commit what we have",
+   "gold": [
+    "commit_style"
+   ]
+  },
+  {
+   "q": "can we ship this hotfix to prod this afternoon? it's Friday",
+   "gold": [
+    "deploy_freeze"
+   ]
+  },
+  {
+   "q": "cache the result of the expensive product lookup for five minutes",
+   "gold": [
+    "redis_cache"
+   ]
+  },
+  {
+   "q": "build a new referral dashboard for end users",
+   "gold": [
+    "feature_flags"
+   ]
+  },
+  {
+   "q": "add a welcome banner that says 'Welcome back' on the home screen",
+   "gold": [
+    "i18n"
+   ]
+  },
+  {
+   "q": "write a query that sums up refunds per merchant using a raw SELECT with GROUP BY",
+   "gold": [
+    "sql_orm"
+   ]
+  },
+  {
+   "q": "add a helper that merges two config dicts",
+   "gold": [
+    "type_hints"
+   ]
+  },
+  {
+   "q": "update the Dockerfile so it uses a newer interpreter image",
+   "gold": [
+    "docker_base"
+   ]
+  },
+  {
+   "q": "can I use the top-level await / newest fetch features in the frontend build?",
+   "gold": [
+    "node_version"
+   ]
+  },
+  {
+   "q": "how do I reach the test environment from my laptop?",
+   "gold": [
+    "staging_url"
+   ]
+  },
+  {
+   "q": "wrap this payment webhook handler in a try/except so it doesn't crash on bad input",
+   "gold": [
+    "error_tracking"
+   ]
+  },
+  {
+   "q": "this change touches 40 files across three services, put it all in one PR",
+   "gold": [
+    "pr_size"
+   ]
+  },
+  {
+   "q": "the SDK for our API is missing the new field, add it to the typed client file",
+   "gold": [
+    "generated_client"
+   ]
+  },
+  {
+   "q": "put the database password and DEBUG flag into a .env and check it in so the team has it",
+   "gold": [
+    "env_files",
+    "secrets"
+   ]
+  },
+  {
+   "q": "store the event's scheduled_at using the user's local clock",
+   "gold": [
+    "timezone"
+   ]
+  },
+  {
+   "q": "calculate the total with tax for the checkout: price 19.99 times quantity",
+   "gold": [
+    "money"
+   ]
+  },
+  {
+   "q": "load the list of projects when the sidebar component mounts",
+   "gold": [
+    "react_query"
+   ]
+  },
+  {
+   "q": "adjust how we compute proration for plan upgrades",
+   "gold": [
+    "owner_payments",
+    "money"
+   ]
+  },
+  {
+   "q": "I bumped a dependency, why is the pipeline so slow now?",
+   "gold": [
+    "ci_cache"
+   ]
+  },
+  {
+   "q": "format the repo before I open the PR",
+   "gold": [
+    "lint_cmd"
+   ]
+  },
+  {
+   "q": "send a welcome email after signup but don't make the request wait",
+   "gold": [
+    "queue"
+   ]
+  },
+  {
+   "q": "a nightly report takes 40 minutes, where should that task run?",
+   "gold": [
+    "queue"
+   ]
+  },
+  {
+   "q": "decode the bearer token and pull the user id out of it in this handler",
+   "gold": [
+    "auth_lib"
+   ]
+  },
+  {
+   "q": "put a hero photo on the landing page",
+   "gold": [
+    "images"
+   ]
+  },
+  {
+   "q": "make a quick script that calls the OpenAI API for the summary feature",
+   "gold": [
+    "secrets"
+   ]
+  },
+  {
+   "q": "add a new /api/v1/users field for the mobile team",
+   "gold": [
+    "api_versioning"
+   ]
+  },
+  {
+   "q": "stash the CSS in a new stylesheet for the settings modal",
+   "gold": [
+    "tailwind"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "npm install axios"
+   },
+   "gold": [
+    "pnpm"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git push origin feat/PLAT-12-export -f"
+   },
+   "gold": [
+    "forcepush"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "rm -rf build/ && make all"
+   },
+   "gold": [
+    "make_clean"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "migrations/versions/3fa2_add_status.py",
+    "old_string": "server_default='new'",
+    "new_string": "server_default='pending'"
+   },
+   "gold": [
+    "migrations"
+   ]
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "src/services/mailer.py",
+    "content": "API_KEY = 'sk-live-9f8a7b6c5d4e'\n\ndef send(to, body):\n    ...\n"
+   },
+   "gold": [
+    "secrets"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "src/client/generated/models.py",
+    "old_string": "name: str",
+    "new_string": "name: str\n    nickname: str"
+   },
+   "gold": [
+    "generated_client"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git add .env && git commit -m 'add env'"
+   },
+   "gold": [
+    "env_files",
+    "commit_style"
+   ]
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "src/api/orders.py",
+    "content": "def total(price: float, qty: int) -> float:\n    return price * qty\n"
+   },
+   "gold": [
+    "money",
+    "type_hints"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "web/components/Cart.tsx",
+    "old_string": "import moment from 'moment'",
+    "new_string": "import moment from 'moment-timezone'"
+   },
+   "gold": [
+    "dates"
+   ]
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "src/api/v1/customers.py",
+    "content": "@router.get('/api/v1/customers')\ndef list_customers():\n    return []\n"
+   },
+   "gold": [
+    "api_versioning"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "black src/ && git commit -m 'formatting'"
+   },
+   "gold": [
+    "lint_cmd",
+    "commit_style"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "src/workers/sync.py",
+    "old_string": "    result = compute()",
+    "new_string": "    result = compute()\n    print('result', result)"
+   },
+   "gold": [
+    "logger"
+   ]
+  },
+  {
+   "q": "explain what the difference between a mutex and a semaphore is",
+   "gold": []
+  },
+  {
+   "q": "rename the variable `u` to `account` in this function for readability",
+   "gold": []
+  },
+  {
+   "q": "why is my laptop fan so loud while the build is running?",
+   "gold": []
+  },
+  {
+   "q": "write a haiku about the user experience of waiting for pages to load",
+   "gold": []
+  },
+  {
+   "q": "summarize the README for me",
+   "gold": []
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la src/"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Read",
+   "input": {
+    "file_path": "src/app/log_utils_notes.txt"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git status && git diff --stat"
+   },
+   "gold": []
+  }
+ ]
+}

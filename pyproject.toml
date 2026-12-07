@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "torsyn"
+version = "0.3.0"
+description = "Teach your AI coding agent once. It remembers, and it is stopped before repeating the mistake."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["ai", "coding-agent", "claude-code", "mcp", "memory", "guardrails"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/arkemislabs/torsyn"
+
+[project.optional-dependencies]
+llm = ["anthropic>=1.0"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+torsyn = "torsyn.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

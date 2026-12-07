@@ -1,0 +1,818 @@
+{
+ "pnpm": {
+  "keywords": [
+   "pnpm",
+   "package manager",
+   "install dependencies",
+   "add package",
+   "npm install",
+   "yarn add",
+   "node_modules",
+   "lockfile",
+   "dependency",
+   "update packages",
+   "package.json"
+  ],
+  "triggers": {
+   "paths": [
+    "package.json",
+    "pnpm-lock.yaml"
+   ],
+   "commands": [
+    "npm",
+    "yarn",
+    "pnpm",
+    "npx"
+   ]
+  }
+ },
+ "pg14": {
+  "keywords": [
+   "postgres",
+   "postgresql 14",
+   "database version",
+   "sql features",
+   "staging db",
+   "production db",
+   "json functions",
+   "upgrade database",
+   "compatibility",
+   "psql"
+  ],
+  "triggers": {
+   "paths": [
+    "migrations/**",
+    "**/*.sql"
+   ],
+   "commands": [
+    "psql",
+    "pg_dump"
+   ]
+  }
+ },
+ "migrations": {
+  "keywords": [
+   "alembic",
+   "schema change",
+   "database migration",
+   "add column",
+   "new table",
+   "autogenerate",
+   "revision",
+   "alter table",
+   "downgrade",
+   "upgrade head",
+   "sqlalchemy models"
+  ],
+  "triggers": {
+   "paths": [
+    "migrations/**",
+    "alembic/**",
+    "alembic.ini"
+   ],
+   "commands": [
+    "alembic"
+   ]
+  }
+ },
+ "logger": {
+  "keywords": [
+   "logging",
+   "debug output",
+   "print statement",
+   "console output",
+   "troubleshoot",
+   "log level",
+   "app.log",
+   "debugging",
+   "trace values",
+   "stdout"
+  ],
+  "triggers": {
+   "paths": [
+    "src/**/*.py"
+   ],
+   "commands": []
+  }
+ },
+ "forcepush": {
+  "keywords": [
+   "force push",
+   "git push",
+   "rebase",
+   "rewrite history",
+   "overwrite remote",
+   "amend pushed commit",
+   "diverged branch",
+   "force-with-lease",
+   "squash",
+   "remote rejected"
+  ],
+  "triggers": {
+   "paths": [],
+   "commands": [
+    "git push",
+    "git rebase",
+    "git"
+   ]
+  }
+ },
+ "secrets": {
+  "keywords": [
+   "api key",
+   "token",
+   "credentials",
+   "password",
+   "secret",
+   "environment variable",
+   "config",
+   "hardcode",
+   "os.environ",
+   "dotenv",
+   "third-party integration",
+   "auth key"
+  ],
+  "triggers": {
+   "paths": [
+    "**/config*.py",
+    "**/settings*.py",
+    "**/*.env"
+   ],
+   "commands": []
+  }
+ },
+ "tests_cmd": {
+  "keywords": [
+   "run tests",
+   "pytest",
+   "unit tests",
+   "verify",
+   "finish task",
+   "done",
+   "test suite",
+   "regression",
+   "check before completing",
+   "tests/unit",
+   "ci check"
+  ],
+  "triggers": {
+   "paths": [
+    "tests/**",
+    "**/test_*.py"
+   ],
+   "commands": [
+    "pytest",
+    "python -m pytest"
+   ]
+  }
+ },
+ "tailwind": {
+  "keywords": [
+   "css",
+   "styling",
+   "style",
+   "stylesheet",
+   "utility classes",
+   "frontend design",
+   "layout",
+   "colors",
+   "responsive",
+   "class names",
+   "scss"
+  ],
+  "triggers": {
+   "paths": [
+    "**/*.css",
+    "**/*.scss",
+    "**/*.tsx",
+    "tailwind.config.*"
+   ],
+   "commands": []
+  }
+ },
+ "dates": {
+  "keywords": [
+   "date",
+   "time formatting",
+   "moment",
+   "dayjs",
+   "format date",
+   "parse date",
+   "timestamps frontend",
+   "relative time",
+   "calendar",
+   "datepicker"
+  ],
+  "triggers": {
+   "paths": [
+    "web/**/*.ts",
+    "web/**/*.tsx",
+    "**/*.tsx"
+   ],
+   "commands": [
+    "pnpm add",
+    "npm install"
+   ]
+  }
+ },
+ "api_versioning": {
+  "keywords": [
+   "rest api",
+   "endpoint",
+   "route",
+   "v1",
+   "v2",
+   "api version",
+   "breaking change",
+   "backwards compatibility",
+   "public api",
+   "handler",
+   "openapi"
+  ],
+  "triggers": {
+   "paths": [
+    "**/api/v1/**",
+    "**/api/v2/**",
+    "**/routes/**",
+    "**/endpoints/**"
+   ],
+   "commands": []
+  }
+ },
+ "make_clean": {
+  "keywords": [
+   "build",
+   "clean build",
+   "delete build",
+   "remove artifacts",
+   "dist folder",
+   "rebuild",
+   "stale build",
+   "makefile",
+   "compile",
+   "cleanup"
+  ],
+  "triggers": {
+   "paths": [
+    "Makefile",
+    "build/**"
+   ],
+   "commands": [
+    "rm",
+    "make",
+    "rm -rf"
+   ]
+  }
+ },
+ "branch_names": {
+  "keywords": [
+   "branch",
+   "create branch",
+   "new branch",
+   "checkout",
+   "ticket",
+   "naming convention",
+   "feature branch",
+   "bugfix",
+   "git branch"
+  ],
+  "triggers": {
+   "paths": [],
+   "commands": [
+    "git checkout",
+    "git branch",
+    "git switch"
+   ]
+  }
+ },
+ "commit_style": {
+  "keywords": [
+   "commit",
+   "commit message",
+   "conventional commits",
+   "changelog",
+   "git commit",
+   "semantic release",
+   "message format",
+   "feat fix chore"
+  ],
+  "triggers": {
+   "paths": [],
+   "commands": [
+    "git commit"
+   ]
+  }
+ },
+ "deploy_freeze": {
+  "keywords": [
+   "deploy",
+   "release",
+   "ship to production",
+   "go live",
+   "friday",
+   "rollout",
+   "prod push",
+   "weekend",
+   "publish release",
+   "schedule deployment"
+  ],
+  "triggers": {
+   "paths": [
+    ".github/workflows/**",
+    "deploy/**"
+   ],
+   "commands": [
+    "deploy",
+    "kubectl",
+    "helm",
+    "terraform",
+    "git tag"
+   ]
+  }
+ },
+ "redis_cache": {
+  "keywords": [
+   "cache",
+   "caching",
+   "redis",
+   "redis-py",
+   "memoize",
+   "ttl",
+   "cache invalidation",
+   "speed up",
+   "session store",
+   "cacheclient"
+  ],
+  "triggers": {
+   "paths": [
+    "**/cache*.py",
+    "src/**/*.py"
+   ],
+   "commands": [
+    "redis-cli"
+   ]
+  }
+ },
+ "feature_flags": {
+  "keywords": [
+   "feature flag",
+   "launchdarkly",
+   "toggle",
+   "new feature",
+   "rollout",
+   "gradual release",
+   "user-facing",
+   "experiment",
+   "a/b test",
+   "kill switch"
+  ],
+  "triggers": {
+   "paths": [
+    "src/**",
+    "web/**"
+   ],
+   "commands": []
+  }
+ },
+ "i18n": {
+  "keywords": [
+   "translation",
+   "localization",
+   "internationalization",
+   "user-facing text",
+   "strings",
+   "copy",
+   "labels",
+   "error messages ui",
+   "locale",
+   "en.json",
+   "hardcoded text"
+  ],
+  "triggers": {
+   "paths": [
+    "locales/**",
+    "**/*.tsx"
+   ],
+   "commands": []
+  }
+ },
+ "sql_orm": {
+  "keywords": [
+   "database query",
+   "raw sql",
+   "sqlalchemy",
+   "orm",
+   "session",
+   "query",
+   "select statement",
+   "execute",
+   "sql injection",
+   "repository",
+   "data access"
+  ],
+  "triggers": {
+   "paths": [
+    "src/**/*.py",
+    "**/models/**",
+    "**/repositories/**"
+   ],
+   "commands": []
+  }
+ },
+ "type_hints": {
+  "keywords": [
+   "python",
+   "type annotations",
+   "mypy",
+   "typing",
+   "function signature",
+   "strict typing",
+   "new function",
+   "static analysis",
+   "type checking",
+   "pyi"
+  ],
+  "triggers": {
+   "paths": [
+    "**/*.py",
+    "mypy.ini",
+    "pyproject.toml"
+   ],
+   "commands": [
+    "mypy"
+   ]
+  }
+ },
+ "docker_base": {
+  "keywords": [
+   "dockerfile",
+   "docker image",
+   "container",
+   "base image",
+   "python version",
+   "docker build",
+   "slim",
+   "python 3.12",
+   "image size",
+   "compose"
+  ],
+  "triggers": {
+   "paths": [
+    "Dockerfile",
+    "**/Dockerfile*",
+    "docker-compose*.yml"
+   ],
+   "commands": [
+    "docker",
+    "docker build",
+    "docker compose"
+   ]
+  }
+ },
+ "node_version": {
+  "keywords": [
+   "node",
+   "nodejs",
+   "node 20",
+   "runtime version",
+   "engines",
+   "nvm",
+   "frontend build",
+   "javascript runtime",
+   "upgrade node",
+   "web app"
+  ],
+  "triggers": {
+   "paths": [
+    "package.json",
+    ".nvmrc",
+    "web/**"
+   ],
+   "commands": [
+    "node",
+    "nvm",
+    "pnpm"
+   ]
+  }
+ },
+ "staging_url": {
+  "keywords": [
+   "staging",
+   "staging environment",
+   "vpn",
+   "test environment",
+   "internal url",
+   "qa environment",
+   "smoke test",
+   "staging server",
+   "preview deploy"
+  ],
+  "triggers": {
+   "paths": [],
+   "commands": [
+    "curl",
+    "ssh"
+   ]
+  }
+ },
+ "error_tracking": {
+  "keywords": [
+   "sentry",
+   "exception",
+   "error handling",
+   "try except",
+   "bare except",
+   "catch error",
+   "monitoring",
+   "crash reporting",
+   "traceback",
+   "swallow errors"
+  ],
+  "triggers": {
+   "paths": [
+    "src/**/*.py"
+   ],
+   "commands": []
+  }
+ },
+ "pr_size": {
+  "keywords": [
+   "pull request",
+   "pr",
+   "large change",
+   "split work",
+   "code review",
+   "refactor",
+   "diff size",
+   "reviewable",
+   "stacked prs",
+   "review"
+  ],
+  "triggers": {
+   "paths": [],
+   "commands": [
+    "gh pr",
+    "git push"
+   ]
+  }
+ },
+ "generated_client": {
+  "keywords": [
+   "openapi",
+   "api client",
+   "generated code",
+   "codegen",
+   "regenerate client",
+   "sdk",
+   "swagger",
+   "client library",
+   "schema update",
+   "generator"
+  ],
+  "triggers": {
+   "paths": [
+    "src/client/generated/**",
+    "openapi.yaml"
+   ],
+   "commands": [
+    "openapi-generator",
+    "pnpm"
+   ]
+  }
+ },
+ "env_files": {
+  "keywords": [
+   ".env",
+   "environment file",
+   "dotenv",
+   "git add",
+   "gitignore",
+   "secrets in repo",
+   "env variables",
+   "config variables",
+   "commit files",
+   "example env"
+  ],
+  "triggers": {
+   "paths": [
+    ".env*",
+    ".gitignore",
+    ".env.example"
+   ],
+   "commands": [
+    "git add",
+    "git commit"
+   ]
+  }
+ },
+ "timezone": {
+  "keywords": [
+   "timestamp",
+   "timezone",
+   "utc",
+   "datetime",
+   "local time",
+   "created_at",
+   "date storage",
+   "tz",
+   "datetime.now",
+   "schedule time"
+  ],
+  "triggers": {
+   "paths": [
+    "src/**/*.py",
+    "**/models/**"
+   ],
+   "commands": []
+  }
+ },
+ "money": {
+  "keywords": [
+   "price",
+   "currency",
+   "amount",
+   "payment",
+   "billing",
+   "float",
+   "decimal",
+   "cents",
+   "rounding",
+   "invoice",
+   "total",
+   "checkout"
+  ],
+  "triggers": {
+   "paths": [
+    "**/payments/**",
+    "**/billing/**"
+   ],
+   "commands": []
+  }
+ },
+ "react_query": {
+  "keywords": [
+   "react",
+   "data fetching",
+   "fetch",
+   "useeffect",
+   "tanstack",
+   "react-query",
+   "server state",
+   "api call frontend",
+   "useQuery",
+   "caching requests",
+   "loading state"
+  ],
+  "triggers": {
+   "paths": [
+    "**/*.tsx",
+    "**/*.jsx",
+    "web/**"
+   ],
+   "commands": []
+  }
+ },
+ "owner_payments": {
+  "keywords": [
+   "payments",
+   "billing",
+   "priya",
+   "stripe",
+   "subscription",
+   "refund",
+   "charge",
+   "ownership",
+   "who to ask",
+   "invoice logic",
+   "pricing logic"
+  ],
+  "triggers": {
+   "paths": [
+    "**/payments/**",
+    "**/billing/**"
+   ],
+   "commands": []
+  }
+ },
+ "ci_cache": {
+  "keywords": [
+   "ci",
+   "pipeline",
+   "lockfile",
+   "cache invalidation",
+   "github actions",
+   "build time",
+   "pnpm store",
+   "dependency update",
+   "slow ci",
+   "workflow"
+  ],
+  "triggers": {
+   "paths": [
+    "pnpm-lock.yaml",
+    ".github/workflows/**"
+   ],
+   "commands": [
+    "pnpm install",
+    "pnpm update"
+   ]
+  }
+ },
+ "lint_cmd": {
+  "keywords": [
+   "lint",
+   "format",
+   "formatter",
+   "ruff",
+   "black",
+   "flake8",
+   "code style",
+   "pre-commit",
+   "autoformat",
+   "cleanup code",
+   "linter"
+  ],
+  "triggers": {
+   "paths": [
+    "pyproject.toml",
+    "ruff.toml",
+    ".pre-commit-config.yaml",
+    "**/*.py"
+   ],
+   "commands": [
+    "ruff",
+    "black",
+    "flake8"
+   ]
+  }
+ },
+ "queue": {
+  "keywords": [
+   "celery",
+   "background job",
+   "async task",
+   "worker",
+   "task queue",
+   "long running",
+   "slow queue",
+   "cron job",
+   "scheduled task",
+   "broker",
+   "retry"
+  ],
+  "triggers": {
+   "paths": [
+    "**/tasks/**",
+    "**/celery*.py"
+   ],
+   "commands": [
+    "celery"
+   ]
+  }
+ },
+ "auth_lib": {
+  "keywords": [
+   "authentication",
+   "jwt",
+   "login",
+   "token parsing",
+   "middleware",
+   "authorization",
+   "session",
+   "bearer token",
+   "user identity",
+   "oauth",
+   "protected route"
+  ],
+  "triggers": {
+   "paths": [
+    "**/auth/**",
+    "**/middleware/**"
+   ],
+   "commands": []
+  }
+ },
+ "images": {
+  "keywords": [
+   "image",
+   "next.js",
+   "img tag",
+   "picture",
+   "photo",
+   "optimization",
+   "lazy loading",
+   "avatar",
+   "thumbnail",
+   "logo",
+   "assets"
+  ],
+  "triggers": {
+   "paths": [
+    "**/*.tsx",
+    "**/*.jsx",
+    "next.config.*"
+   ],
+   "commands": []
+  }
+ }
+}

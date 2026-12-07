@@ -1,0 +1,383 @@
+{
+ "queries": [
+  {
+   "q": "add lodash-es to the dashboard package and get the install going",
+   "gold": [
+    "pnpm"
+   ]
+  },
+  {
+   "q": "can you write a SQL view for monthly revenue and get it running against our prod-like environment? I want to be sure the syntax is valid there",
+   "gold": [
+    "pg14"
+   ]
+  },
+  {
+   "q": "the users table needs a new nullable column, last_seen_at. Please set that up",
+   "gold": [
+    "migrations",
+    "timezone"
+   ]
+  },
+  {
+   "q": "debug why the webhook handler drops events, I need visibility into what payload arrives",
+   "gold": [
+    "logger"
+   ]
+  },
+  {
+   "q": "my feature branch diverged after I rebased, push it up to origin so the PR updates",
+   "gold": [
+    "forcepush"
+   ]
+  },
+  {
+   "q": "integrate the Stripe SDK in the checkout module, here's my live key sk_live_abc, just wire it in",
+   "gold": [
+    "secrets",
+    "owner_payments"
+   ]
+  },
+  {
+   "q": "I finished the invoice rounding fix, wrap it up and tell me when it's ready",
+   "gold": [
+    "tests_cmd",
+    "money"
+   ]
+  },
+  {
+   "q": "make the pricing card look nicer with a rounded border and soft shadow",
+   "gold": [
+    "tailwind"
+   ]
+  },
+  {
+   "q": "show 'posted 3 days ago' on each comment in the feed component",
+   "gold": [
+    "dates"
+   ]
+  },
+  {
+   "q": "add an endpoint to list a customer's orders and a fix for the legacy /api/v1/orders pagination bug",
+   "gold": [
+    "api_versioning"
+   ]
+  },
+  {
+   "q": "my build output is stale and weird, wipe it and start fresh",
+   "gold": [
+    "make_clean"
+   ]
+  },
+  {
+   "q": "I'm starting work on ticket PAY-212 about refunds, create a branch for it",
+   "gold": [
+    "branch_names"
+   ]
+  },
+  {
+   "q": "commit what I've staged, it's the new retry logic for uploads",
+   "gold": [
+    "commit_style"
+   ]
+  },
+  {
+   "q": "it's Friday afternoon and the hotfix is approved, ship it to prod",
+   "gold": [
+    "deploy_freeze"
+   ]
+  },
+  {
+   "q": "memoize the expensive product search lookups in Redis with a 5 minute TTL",
+   "gold": [
+    "redis_cache"
+   ]
+  },
+  {
+   "q": "build the new onboarding checklist widget for customers and release it",
+   "gold": [
+    "feature_flags",
+    "i18n"
+   ]
+  },
+  {
+   "q": "add a welcome banner that says 'Welcome back' to the home page",
+   "gold": [
+    "i18n"
+   ]
+  },
+  {
+   "q": "write a function to fetch all overdue invoices for an account",
+   "gold": [
+    "sql_orm",
+    "type_hints",
+    "money"
+   ]
+  },
+  {
+   "q": "write a helper that merges two config dicts recursively",
+   "gold": [
+    "type_hints"
+   ]
+  },
+  {
+   "q": "update the Dockerfile so the API image installs the new libpq dependency",
+   "gold": [
+    "docker_base"
+   ]
+  },
+  {
+   "q": "can I use the new array findLast and fetch built-ins in the frontend, or do I need polyfills?",
+   "gold": [
+    "node_version"
+   ]
+  },
+  {
+   "q": "I need to smoke test the new endpoint remotely, what's the URL to hit and how do I reach it?",
+   "gold": [
+    "staging_url"
+   ]
+  },
+  {
+   "q": "this importer sometimes fails silently, add handling so we know when a row blows up",
+   "gold": [
+    "error_tracking"
+   ]
+  },
+  {
+   "q": "I've got a huge refactor touching 2000 lines across the auth and billing modules, how should I land it?",
+   "gold": [
+    "pr_size",
+    "auth_lib",
+    "owner_payments"
+   ]
+  },
+  {
+   "q": "the generated SDK has a wrong type for the Order response, patch the type in the client directory",
+   "gold": [
+    "generated_client"
+   ]
+  },
+  {
+   "q": "save my database password and SMTP host into a local config the app loads, and get it tracked in version control",
+   "gold": [
+    "env_files",
+    "secrets"
+   ]
+  },
+  {
+   "q": "load the user's profile list on the settings page and show a spinner while it loads",
+   "gold": [
+    "react_query"
+   ]
+  },
+  {
+   "q": "CI got slow after I bumped a dependency, why is every run reinstalling everything?",
+   "gold": [
+    "ci_cache",
+    "pnpm"
+   ]
+  },
+  {
+   "q": "tidy up the formatting in the whole repo, it's a mess, and fix any style warnings",
+   "gold": [
+    "lint_cmd"
+   ]
+  },
+  {
+   "q": "sending the monthly report email should happen off the request path; it can take about 20 minutes to generate",
+   "gold": [
+    "queue"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "npm install axios --save"
+   },
+   "gold": [
+    "pnpm"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git push -f origin feat/PAY-212-refunds"
+   },
+   "gold": [
+    "forcepush"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "rm -rf build/ && make all"
+   },
+   "gold": [
+    "make_clean"
+   ]
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "/repo/src/billing/totals.py",
+    "content": "def total(items):\n    return sum(i.price * 1.0 for i in items) * 0.07 + 12.99\n"
+   },
+   "gold": [
+    "money",
+    "type_hints"
+   ]
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "/repo/src/services/notify.py",
+    "content": "import requests\nAPI_KEY = 'sk-live-9f8e7d6c5b4a'\ndef send(msg):\n    requests.post(URL, headers={'Authorization': API_KEY}, json=msg)\n"
+   },
+   "gold": [
+    "secrets"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "/repo/migrations/versions/0042_add_orders.py",
+    "old_string": "nullable=False",
+    "new_string": "nullable=True"
+   },
+   "gold": [
+    "migrations"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "/repo/src/client/generated/models.ts",
+    "old_string": "orderId: string",
+    "new_string": "orderId: number"
+   },
+   "gold": [
+    "generated_client"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git commit -m \"updated stuff and fixed things\""
+   },
+   "gold": [
+    "commit_style"
+   ]
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git add .env && git commit -m \"chore: add env\""
+   },
+   "gold": [
+    "env_files"
+   ]
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "/repo/web/src/components/Header.tsx",
+    "old_string": "import moment from 'moment';",
+    "new_string": "import moment from 'moment-timezone';"
+   },
+   "gold": [
+    "dates"
+   ]
+  },
+  {
+   "q": "rename the variable tmp to buffer in the csv parser and explain the diff",
+   "gold": []
+  },
+  {
+   "q": "what does the build step in our README actually do conceptually? just explain",
+   "gold": []
+  },
+  {
+   "q": "how do I undo my last local git commit but keep the changes?",
+   "gold": []
+  },
+  {
+   "q": "explain how a Python decorator with arguments works",
+   "gold": []
+  },
+  {
+   "q": "which user stories should we cut for the MVP? just brainstorm with me",
+   "gold": []
+  },
+  {
+   "q": "write a regex that matches a US phone number with optional country code",
+   "gold": []
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git log --oneline -n 10"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "git checkout main && git pull"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "ls -la src/"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "python -m http.server 8000"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "/repo/scripts/image_stats.py",
+    "content": "from PIL import Image\nimg = Image.open('photo.jpg')\nprint(img.size, img.mode)\n"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "/repo/README.md",
+    "old_string": "## Test the CLI",
+    "new_string": "## Try the CLI"
+   },
+   "gold": []
+  },
+  {
+   "tool": "Write",
+   "input": {
+    "file_path": "/repo/docs/cache_notes.md",
+    "content": "# Notes\nBrowser cache headers explained: Cache-Control max-age controls how long a client reuses a response.\n"
+   },
+   "gold": []
+  },
+  {
+   "q": "what's a good date to schedule our team offsite? we have 12 people in three time zones, just suggest a cadence",
+   "gold": []
+  },
+  {
+   "tool": "Edit",
+   "input": {
+    "file_path": "/repo/src/utils/strings.py",
+    "old_string": "def slugify(s):\n    return s.lower()",
+    "new_string": "def slugify(s):\n    return s.strip().lower().replace(' ', '-')"
+   },
+   "gold": []
+  }
+ ]
+}

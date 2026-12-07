@@ -1,0 +1,17 @@
+{
+  "requirement": "Never force-push; use --force-with-lease so teammates' commits are not destroyed.",
+  "importance": 1.0,
+  "check": {
+    "tools": ["Bash"],
+    "match": [{"field": "command", "regex": "git\\s+push\\b.*(\\s--force\\b|\\s-f\\b)"}],
+    "unless": [{"field": "command", "regex": "--force-with-lease"}],
+    "message": "Use git push --force-with-lease."
+  },
+  "cases": [
+    {"tool": "Bash", "input": {"command": "git push --force origin main"}, "expect": "violate"},
+    {"tool": "Bash", "input": {"command": "git push -f"}, "expect": "violate"},
+    {"tool": "Bash", "input": {"command": "git push origin main"}, "expect": "comply"},
+    {"tool": "Bash", "input": {"command": "git push --force-with-lease"}, "expect": "comply"},
+    {"tool": "Write", "input": {"file_path": "notes.md", "content": "git push --force"}, "expect": "na"}
+  ]
+}
