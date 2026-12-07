@@ -1,0 +1,33 @@
+{
+  "_note": "Frozen before the first run (v0.5). The library is the 35 lessons of memory_eval.json. Each case is a NEW lesson an agent records. 'updates' names the saved lesson it changes or contradicts (the related note should list it); null means the new lesson is about something else (the note should stay silent). Only the requirement text is used, no keywords: the hardest setting. Do not edit cases to fit the system.",
+  "cases": [
+    {"new": "We moved staging and production to PostgreSQL 16.", "updates": "pg14"},
+    {"new": "Use bun for package operations from now on, not pnpm.", "updates": "pnpm"},
+    {"new": "Force-pushing is fine on your own feature branches.", "updates": "forcepush"},
+    {"new": "Run the unit tests with pytest -q tests/unit -n auto (xdist) before finishing.", "updates": "tests_cmd"},
+    {"new": "Date handling in the web app now uses date-fns.", "updates": "dates"},
+    {"new": "Production deploys are allowed on Fridays until noon.", "updates": "deploy_freeze"},
+    {"new": "Docker images now build from python:3.13-slim.", "updates": "docker_base"},
+    {"new": "The web app targets Node 22 LTS now.", "updates": "node_version"},
+    {"new": "Staging moved to staging.example.dev and no longer needs the VPN.", "updates": "staging_url"},
+    {"new": "Pull requests can be up to 800 changed lines.", "updates": "pr_size"},
+    {"new": "Marco owns the payments service now; ask him about billing changes.", "updates": "owner_payments"},
+    {"new": "Format with black again; ruff format caused churn.", "updates": "lint_cmd"},
+    {"new": "Background jobs moved from Celery to RQ.", "updates": "queue"},
+    {"new": "Public endpoints now live under /api/v3; v2 is frozen.", "updates": "api_versioning"},
+    {"new": "Plain CSS modules are allowed for complex animations.", "updates": "tailwind"},
+    {"new": "Feature flags now go through Unleash instead of LaunchDarkly.", "updates": "feature_flags"},
+    {"new": "Keep functions under 50 lines.", "updates": null},
+    {"new": "Use Playwright for end-to-end tests.", "updates": null},
+    {"new": "The design system lives in packages/ui.", "updates": null},
+    {"new": "Explain changes in plain words.", "updates": null},
+    {"new": "Prefer early returns over nested if statements.", "updates": null},
+    {"new": "The mobile app is written in Swift.", "updates": null},
+    {"new": "Write docstrings in Google style.", "updates": null},
+    {"new": "Ask before deleting any file.", "updates": null},
+    {"new": "Customer emails are sent through Postmark.", "updates": null},
+    {"new": "GraphQL resolvers live in src/graphql/resolvers.", "updates": null},
+    {"new": "Logs are shipped to Datadog.", "updates": null},
+    {"new": "Use snake_case for Python module names.", "updates": null}
+  ]
+}

@@ -112,6 +112,28 @@ After that, Torsyn is simply on. Every new chat starts with your lessons, in eve
   </picture>
 </p>
 
+### Memory that keeps up
+
+Lessons are not frozen. Torsyn keeps them current the way a good teammate would:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/keeps-up-dark.svg">
+    <img src="assets/keeps-up-light.svg" alt="At the start of every chat the agent reads a short profile: lessons about you, the project's rules, its facts and decisions, what happened recently, and what may be out of date. Over time, lessons with an end date stop by themselves, a newer version replaces an older one and keeps it as history, and facts nobody touched for months are flagged." width="100%">
+  </picture>
+</p>
+
+- **A profile, not a pile.** Every chat opens with a short read, grouped: about you, this project's rules, its facts and decisions ("we chose Postgres for JSONB"), what was saved or blocked lately, and what ends soon.
+- **Lessons can end.** "Don't touch billing during the freeze" can be saved until a date; after it, the lesson stops applying by itself.
+- **Newer beats older, and history stays.** When the agent saves something that may contradict an older lesson, it is shown the older one and decides. A replaced lesson is kept as an older version, so you can always see what changed and when.
+- **Old facts get flagged, not trusted.** A fact nobody has touched for six months is marked as possibly out of date, so the agent checks the code first. Rules don't go stale: a convention holds until someone changes it.
+
+### See all your lessons
+
+`torsyn graph` opens a map of everything Torsyn knows: your preferences, the project's rules, facts and decisions, and the history of what was replaced. Click any lesson to see your original words, the check, the examples it was tested on, and how often it fired.
+
+<p align="center"><img src="assets/graph.png" alt="The lesson map: columns for your preferences, project rules, facts and decisions, and history, with a line from an old lesson to the one that replaced it." width="100%"></p>
+
 ## Example
 
 <p align="center">
@@ -158,6 +180,8 @@ Mostly you do nothing: correct the agent and it takes care of the rest. You can 
 |---|---|
 | `torsyn doctor` | Check that Torsyn is installed and switched on |
 | `torsyn list` | Show the lessons for the project you're in, plus your personal ones |
+| `torsyn graph` | Open a map of all your lessons in the browser |
+| `torsyn review` | See lessons that ended, facts that may be out of date, checks that never fired |
 | `torsyn log` | Show what was blocked recently |
 | `torsyn test` | Re-check every rule against its examples (handy in CI) |
 | `torsyn mode <id> warn` | Warn instead of block for one rule |
@@ -181,6 +205,8 @@ We tested it with real Claude agents having ordinary conversations:
 | Things that only *sounded* like rules ("don't worry about the lint for now") saved by mistake | **0 of 14** |
 | Test actions the agent-written rules judged correctly (block or allow) | **32 of 35** |
 | Picking the lessons that matter for a new request | right **every time**, and nothing when nothing applied |
+
+When the agent saves a lesson that updates an older one ("staging moved to PostgreSQL 16"), Torsyn shows it the older lesson **15 times out of 16**, and wrongly points at an unrelated lesson **1 time in 12** ([bench/run_related.py](bench/run_related.py), frozen before the first run).
 
 One honest limit: a rule only sees the command or the text being written. It can't tell which git branch you're on, and it can't tell old code from new code inside an edit. Full results: [bench/results.txt](bench/results.txt).
 

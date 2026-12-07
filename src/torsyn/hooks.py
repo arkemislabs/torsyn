@@ -30,7 +30,7 @@ from torsyn.memory import Memory
 CONFIG_FILE = "config.json"
 # remind: the one-line reminder on every user message. index_chars: budget for the lesson index shown at
 # session start. tool_inject_k: lessons shown before one tool call.
-DEFAULT_CONFIG = {"remind": True, "index_chars": 4000, "tool_inject_k": 2}
+DEFAULT_CONFIG = {"remind": True, "index_chars": 4000, "tool_inject_k": 2, "stale_days": 180}
 
 # Agents follow stale instruction files over the code 90% of the time; one precedence sentence fixes most
 # of it (arXiv 2610.30571). Every memory injection carries it.
@@ -238,8 +238,9 @@ HOW_TO_RECORD = (
     "When the user corrects you, states a rule, convention or preference, or asks you to remember something "
     "lasting, record it with the torsyn_record tool after handling their request; one-off instructions ('for now', "
     "'this time') are not lessons. Lessons about this project go to the project (shared with the team); the user's "
-    "own preferences for all projects take scope \"personal\". To change or drop a lesson, use its id "
-    "(torsyn_record supersede, torsyn_retire)."
+    "own preferences for all projects take scope \"personal\". Knowledge about the code is kind \"fact\"; a "
+    "choice and why it was made is kind \"decision\"; something that only holds for a while takes \"until\". "
+    "To change or drop a lesson, use its id (torsyn_record supersede, torsyn_retire)."
 )
 
 
@@ -251,7 +252,8 @@ def session_start(payload: dict[str, Any], root: Path | None) -> dict[str, Any] 
     mem = Memory(root)
     try:
         mem.reset_session(payload.get("session_id"))
-        lines, omitted = mem.index_lines(lib, max_chars=int(cfg.get("index_chars", 4000)))
+        lines, omitted = mem.profile(lib, max_chars=int(cfg.get("index_chars", 4000)),
+                                     stale_days=float(cfg.get("stale_days", 180)))
     finally:
         mem.close()
     live = lib.live()

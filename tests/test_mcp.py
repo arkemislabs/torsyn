@@ -123,7 +123,8 @@ def test_search_list_show(project):
     assert not err and "No lesson" in text
     assert call(s, "torsyn_search", {"query": " "})[1]
     text, _ = call(s, "torsyn_list", {})
-    assert text.splitlines()[1].startswith("- r_ui") and "trust the repo" in text
+    assert text.splitlines()[1] == "This project's rules:" and text.splitlines()[2].startswith("- r_ui")
+    assert "trust the repo" in text
     text, err = call(s, "torsyn_show", {"id": "r_mig"})
     assert not err and json.loads(text)["requirement"].startswith("Run alembic")
     assert call(s, "torsyn_show", {"id": "nope"})[1]

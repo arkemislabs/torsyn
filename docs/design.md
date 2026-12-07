@@ -1,4 +1,4 @@
-# Torsyn Immune: design (v0.4, agent-native, on everywhere)
+# Torsyn Immune: design (v0.5, agent-native, on everywhere, memory that keeps up)
 
 ## Intent
 AI coding agents repeat mistakes. Today their "memory" is a set of notes (CLAUDE.md, rule files)
@@ -103,6 +103,26 @@ attention is lower, which is why enforcement does not depend on memory.
 
 Next: a team library past ~40 lessons leans on search; measure how often agents call it unprompted.
 ACE-style helpful/harmful feedback could order the index.
+
+## Memory that keeps up (v0.5)
+Ideas from Supermemory (user profiles, temporal updates, contradictions, forgetting, a memory graph), rebuilt
+for coding agents with Torsyn's rules: local, no API key, no extra model, the chat agent judges.
+1. **Profile at session start** (`Memory.profile`): the budgeted index grouped into about the user,
+   the project's rules, its facts and decisions, then recently (saved / blocked in 14 days, ending soon),
+   then may-be-out-of-date. Same budget and ordering as before; stale items fill last.
+2. **Kinds**: rule (how to act), fact (what is true), decision (what was chosen, why in rationale).
+   Only rules can carry a check.
+3. **Time**: `expires_at` (from `until`: a date or a span like 14d / 6w / 3 months). Past it, a
+   lesson is not live: not listed, not enforced. `torsyn review --prune` retires ended lessons.
+4. **Contradictions, judged by the agent**: after an add, `related_note` lists up to 3 saved lessons
+   about the same thing (the v2 lexical index with the strict overlap gate). Nothing changes on its own;
+   the agent retires the old one with `replaced_by`, or asks the user. Bench: 15/16 updates found,
+   1/12 false notes (bench/run_related.py, frozen cases, requirement text only).
+5. **History**: `superseded_by` chains; `Library.history` walks them; torsyn_show returns older
+   versions with dates and the original quote.
+6. **Forgetting without deleting**: facts and decisions untouched (not updated, not used) for
+   `stale_days` (default 180) are flagged in the profile and in `torsyn review`. Rules never go stale.
+7. **Map**: `torsyn graph` writes one self-contained HTML page (no network) from the combined view.
 
 ## Check DSL (deterministic)
 ```json

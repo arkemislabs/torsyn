@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torsyn"
-version = "0.4.0"
+version = "0.5.0"
 description = "Teach your AI coding agent once. It remembers, and it is stopped before repeating the mistake."
 readme = "README.md"
 requires-python = ">=3.10"

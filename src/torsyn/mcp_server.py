@@ -28,7 +28,10 @@ INSTRUCTIONS = (
     "call torsyn_list at the start of a task and follow the lessons that apply. When the user corrects you, "
     "states a rule, convention or preference, or asks you to remember something lasting, record it with "
     "torsyn_record after handling their request (one-off instructions such as 'for now' or 'this time' are not "
-    "lessons); the user's own preferences for every project take scope 'personal'. Use torsyn_search when you need "
+    "lessons); the user's own preferences for every project take scope 'personal'. Knowledge about the code is "
+    "kind 'fact', a choice and why it was made is kind 'decision', and something that only holds for a while takes "
+    "'until'. When a save shows an older lesson about the same thing, decide whether the new one replaces it "
+    "(torsyn_retire with replaced_by) or ask the user. Use torsyn_search when you need "
     "a lesson that is not listed. "
     "Enforced checks block tool calls that repeat a corrected mistake."
 )
@@ -46,7 +49,13 @@ _RULE = {
     "type": "object",
     "properties": {
         "requirement": {"type": "string", "description": "One atomic rule or fact, in the user's words."},
-        "kind": {"type": "string", "enum": ["rule", "fact"], "description": "rule = how to act; fact = knowledge."},
+        "kind": {"type": "string", "enum": ["rule", "fact", "decision"],
+                 "description": "rule = how to act; fact = what is true about the code or setup; decision = a "
+                                "choice that was made and why (put the why in rationale)."},
+        "until": {"type": "string", "description": "Optional: when it stops applying, if the user said so "
+                                                   "('for this sprint', 'until the migration ships'): a date like "
+                                                   "2027-01-31 or a span like 14d, 6w, 3 months. It is then "
+                                                   "dropped by itself."},
         "importance": {"type": "number", "description": "0.2 style, 0.5 convention, 1.0 security or data loss."},
         "rationale": {"type": "string", "description": "Why, if the user said."},
         "triggers": {
@@ -159,18 +168,23 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "torsyn_show",
-        "description": "Show one lesson in full: its check, test cases, triggers and where it came from.",
+        "description": "Show one lesson in full: its check, test cases, triggers, where it came from, and the "
+                       "older versions it replaced.",
         "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "project_dir": _PROJECT_DIR},
                         "required": ["id"]},
         "annotations": {"readOnlyHint": True},
     },
     {
         "name": "torsyn_retire",
-        "description": "Turn a lesson off (kept for audit). Only when the user says it is wrong or no longer "
-                       "applies; to change a lesson, use torsyn_record with decision 'supersede' instead.",
+        "description": "Turn a lesson off (kept as history). When the user says it is wrong or no longer "
+                       "applies, or a newer lesson replaces it (pass replaced_by). To reword a lesson, use "
+                       "torsyn_record with decision 'supersede' instead.",
         "inputSchema": {
             "type": "object",
-            "properties": {"id": {"type": "string"}, "reason": {"type": "string"}, "project_dir": _PROJECT_DIR},
+            "properties": {"id": {"type": "string"}, "reason": {"type": "string"},
+                           "replaced_by": {"type": "string", "description": "Optional: the id of the newer lesson "
+                                                                            "that replaces this one (kept as history)."},
+                           "project_dir": _PROJECT_DIR},
             "required": ["id"],
         },
         "annotations": {"destructiveHint": True},
@@ -239,10 +253,11 @@ class Server:
 
         root = self.project(args)
         lib = Library.view(root)
-        budget = 10**7 if args.get("all") else int(load_config(root).get("index_chars", 4000))
+        cfg = load_config(root)
+        budget = 10**7 if args.get("all") else int(cfg.get("index_chars", 4000))
         mem = Memory(root)
         try:
-            lines, omitted = mem.index_lines(lib, max_chars=budget)
+            lines, omitted = mem.profile(lib, max_chars=budget, stale_days=float(cfg.get("stale_days", 180)))
         finally:
             mem.close()
         if not lines:
@@ -255,10 +270,17 @@ class Server:
         rule = lib.get(str(args.get("id") or "").strip())
         if rule is None:
             return f"No rule {args.get('id')!r}. torsyn_list shows the ids.", True
-        return json.dumps(rule.to_dict(), indent=2, ensure_ascii=False), False
+        data = rule.to_dict()
+        older = lib.history(rule.id)
+        if older:
+            data["older_versions"] = [{"id": r.id, "requirement": r.requirement, "from": r.valid_from,
+                                       "until": r.invalid_at, "quote": (r.source or {}).get("quote", "")}
+                                      for r in older]
+        return json.dumps(data, indent=2, ensure_ascii=False), False
 
     def tool_retire(self, args: dict[str, Any]) -> tuple[str, bool]:
-        out = retire(self.start(args), str(args.get("id") or ""), str(args.get("reason") or ""))
+        out = retire(self.start(args), str(args.get("id") or ""), str(args.get("reason") or ""),
+                     str(args.get("replaced_by") or ""))
         return out.text, not out.ok
 
     HANDLERS: dict[str, str] = {

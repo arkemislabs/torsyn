@@ -462,7 +462,7 @@ NO_OP_DECISIONS = ("temporary", "reject", "unclear")
 
 
 def _wants_check(r: dict[str, Any]) -> bool:
-    return bool(r.get("enforceable", r.get("check") is not None)) and r.get("kind", "rule") != "fact"
+    return bool(r.get("enforceable", r.get("check") is not None)) and r.get("kind", "rule") == "rule"
 
 
 def validate_proposal(proposal: dict[str, Any], reviewer: LLM | None = None, correction: str = "") -> dict[int, list[str]]:
@@ -509,6 +509,7 @@ def apply_proposal(
             keywords=[str(k) for k in (r.get("keywords") or [])][:30],
             triggers={k: [str(v) for v in (r.get("triggers") or {}).get(k) or []][:20] for k in ("paths", "commands")
                       if (r.get("triggers") or {}).get(k)},
+            expires_at=r.get("expires_at") or None,
         )
         if i in problems_by_rule:
             result.problems.extend(problems_by_rule[i])

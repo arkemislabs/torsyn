@@ -39,14 +39,17 @@ def _owner(args: argparse.Namespace) -> Library | None:
 def _label(r: Rule) -> str:
     if r.enforced:
         return "ENFORCED/warn" if r.mode == "warn" else "ENFORCED"
+    if r.expired:
+        return "ENDED"
     if r.live:
-        return "FACT" if r.kind == "fact" else "LESSON (memory, never blocks)"
+        return r.kind.upper() if r.kind in ("fact", "decision") else "LESSON (memory, never blocks)"
     return r.status.upper()
 
 
 def _print_rule(r: Rule) -> None:
     mine = ", personal" if r.scope == "personal" else ""
-    print(f"{r.id}  [{_label(r)}{mine}]  imp={r.importance:.1f}  {r.requirement}")
+    until = f", until {r.expires_at[:10]}" if r.expires_at and not r.expired else ""
+    print(f"{r.id}  [{_label(r)}{mine}{until}]  imp={r.importance:.1f}  {r.requirement}")
 
 
 def _report(res, quiet: bool = False) -> None:  # noqa: ANN001
@@ -242,6 +245,65 @@ def cmd_show(args: argparse.Namespace) -> int:
         print(f"no rule {args.id}", file=sys.stderr)
         return 1
     print(json.dumps(r.to_dict(), indent=2, ensure_ascii=False))
+    older = lib.history(r.id)
+    if older:
+        print("\nolder versions (oldest first):")
+        for o in older:
+            print(f"  {o.id}  {o.valid_from[:10]} to {(o.invalid_at or '')[:10]}  {o.requirement}")
+    return 0
+
+
+def cmd_review(args: argparse.Namespace) -> int:
+    """What may need tidying: lessons that ended, facts nobody touched for months, checks that never fired."""
+    from torsyn.hooks import load_config
+
+    proj = _project(args)
+    view = Library.view(proj)
+    mem = Memory(proj)
+    try:
+        stale = mem.stale(view, float(load_config(proj).get("stale_days", 180)))
+        usage = mem._usage()
+    finally:
+        mem.close()
+    ended = [r for r in view.rules if r.expired and r.status in ("active", "guidance") and r.invalid_at is None]
+    quiet = [r for r in view.enforced() if r.id not in usage]
+    if not (ended or stale or quiet):
+        print("Nothing to tidy: no ended lessons, no facts untouched for months.")
+        return 0
+    if ended:
+        print("Ended (their end date passed, so they no longer apply):")
+        for r in ended:
+            print(f"  {r.id}  ended {r.expires_at[:10]}  {r.requirement}")
+    if stale:
+        print("May be out of date (facts and decisions untouched for months; the agent is told to check them):")
+        for r, age in stale:
+            print(f"  {r.id}  {age} days  {r.requirement}")
+    if quiet:
+        print("Checks that have never fired (fine if the mistake simply stopped happening):")
+        for r in quiet:
+            print(f"  {r.id}  since {r.created_at[:10]}  {r.requirement}")
+    if args.prune and ended:
+        for r in ended:
+            lib = Library.owner(proj, r.id)
+            if lib is not None:
+                lib.retire(r.id, reason="ended")
+                lib.save()
+        print(f"\nRetired {len(ended)} ended lesson(s); they stay in the history.")
+    elif ended:
+        print("\n`torsyn review --prune` retires the ended ones (kept in the history).")
+    print("To drop any other lesson: `torsyn disable <id>`, or tell your agent it is wrong.")
+    return 0
+
+
+def cmd_graph(args: argparse.Namespace) -> int:
+    from torsyn.graph import write_graph
+
+    path = write_graph(_project(args), Path(args.out) if args.out else None)
+    print(f"Map of your lessons: {path}")
+    if not args.no_open:
+        import webbrowser
+
+        webbrowser.open(path.resolve().as_uri())
     return 0
 
 
@@ -371,6 +433,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("recall", cmd_recall, "search memory")
     sp.add_argument("query")
     sp.add_argument("-k", type=int, default=5)
+    sp = add("review", cmd_review, "lessons that ended, facts that may be out of date, checks that never fired")
+    sp.add_argument("--prune", action="store_true", help="retire the lessons that ended (kept in the history)")
+    sp = add("graph", cmd_graph, "open a visual map of your lessons in the browser")
+    sp.add_argument("--out", help="where to write the page (default: next to the lessons)")
+    sp.add_argument("--no-open", action="store_true", help="write the page without opening it")
     sp = add("log", cmd_log, "recent blocks and warnings")
     sp.add_argument("-n", type=int, default=20)
     return p

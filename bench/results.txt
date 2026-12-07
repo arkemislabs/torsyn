@@ -177,3 +177,11 @@ Choosing lessons from the session-start index only (35 lessons, ids randomized, 
 Caveat: agents were asked directly per situation; attention inside a long task will be lower.
 Agent feedback applied: description now says how match/unless/path_glob combine, that Edit cases put
 the new text in content, that a rule without a check is memory only; save output lists triggers.
+
+== v0.5 memory that keeps up (2026-12-07): profile, time, contradictions, forgetting, map ==
+Related-lesson note on save (bench/run_related.py; 28 frozen cases over the 35 benchmark lessons;
+requirement text only, no keywords):
+  updates found        : 15/16 (94%)   missed: "plain CSS modules are allowed" (tailwind: no shared words)
+  false notes          : 1/12  (8%)    "keep functions under 50 lines" -> pr_size ("lines")
+  lessons listed / note: 0.57
+The note never changes anything; the agent judges and retires the older lesson with replaced_by.

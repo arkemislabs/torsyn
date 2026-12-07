@@ -474,6 +474,60 @@ def results(theme: str) -> str:
                      "new request every time.", t, lines, words)
 
 
+# ---------------------------------------------------------------- memory that keeps up
+
+def keeps_up(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 380
+    lines, words = [], []
+
+    def add(f: tuple[str, str | None]) -> None:
+        lines.append(f[0])
+        if f[1]:
+            words.append(f[1])
+
+    # left: what the agent reads at the start of every chat (the real format, abridged)
+    add(frame(20, 20, 440, 340, t["accent"], "AT THE START OF EVERY CHAT"))
+    rows = [
+        ("ABOUT YOU", t["cyan"], ["explain changes in plain words"]),
+        ("THIS PROJECT'S RULES", t["fg"], ["never force-push (enforced)", "don't touch billing (until dec 21)"]),
+        ("FACTS AND DECISIONS", t["fg"], ["staging runs postgres 16", "chose postgres for jsonb (decision)"]),
+        ("RECENTLY", t["fg"], ["force-push blocked 3x this week"]),
+        ("MAY BE OUT OF DATE", t["red"], ["ci runs ubuntu 20.04 (300 days old)"]),
+    ]
+    y = 64
+    for name, col, items in rows:
+        words.append(label(44, y, name, col, size=11, anchor="start"))
+        for item in items:
+            y += 20
+            words.append(text(58, y, item, t["fg"], size=12.5, anchor="start"))
+        y += 30
+    words.append(text(240, 348, "one short read; the most important lessons first", t["dim"], size=11.5))
+
+    # right: over time
+    add(frame(490, 20, 450, 340, t["fg"], "OVER TIME"))
+    events = [
+        ("ENDS BY ITSELF", t["accent"], "“don't touch billing during the freeze”",
+         "saved with an end date; after it, it stops applying"),
+        ("A NEWER VERSION", t["cyan"], "postgres 14  →  postgres 16",
+         "the agent is shown the old lesson; the old one is kept as history"),
+        ("MAY BE OUT OF DATE", t["red"], "a fact nobody touched for 6 months",
+         "flagged so the agent checks the code before trusting it"),
+    ]
+    for i, (name, col, line1, line2) in enumerate(events):
+        y0 = 62 + i * 96
+        lines.append(f'<circle cx="520" cy="{y0 - 4}" r="6" stroke="{col}" stroke-width="2.5"/>')
+        if i < 2:
+            lines.append(f'<path d="M520 {y0 + 6} V{y0 + 82}" stroke="{t["dim"]}" stroke-width="2" stroke-dasharray="2 6"/>')
+        words += [label(540, y0, name, col, size=11, anchor="start"),
+                  text(540, y0 + 24, line1, t["fg"], size=12.5, anchor="start"),
+                  text(540, y0 + 44, line2, t["dim"], size=11.5, anchor="start")]
+    return svg(w, h, "Memory that keeps up. At the start of every chat the agent reads a short profile: lessons about you, "
+                     "the project's rules, its facts and decisions, what happened recently, and what may be out of date. "
+                     "Over time, lessons with an end date stop by themselves, a newer version replaces an older one and "
+                     "keeps it as history, and facts nobody touched for months are flagged.", t, lines, words)
+
+
 # ---------------------------------------------------------------- the mark on its own (avatar, favicon)
 
 def mark() -> str:
@@ -495,7 +549,7 @@ def social() -> str:
 
 
 PICTURES = (("hero", hero), ("tags", tags), ("compare", compare), ("install", install), ("how-it-works", architecture),
-            ("lesson", lesson), ("where", where), ("example", example), ("results", results))
+            ("lesson", lesson), ("where", where), ("example", example), ("results", results), ("keeps-up", keeps_up))
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)

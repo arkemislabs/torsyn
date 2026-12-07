@@ -20,7 +20,7 @@ import re
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,8 @@ W_RELEVANCE = 0.6
 W_IMPORTANCE = 0.25
 W_USAGE = 0.15
 RECENCY_HALF_LIFE_DAYS = 30.0
+STALE_DAYS = 180          # a fact or decision nobody touched for this long may be out of date
+RECENT_DAYS = 14          # "recently" in the profile; also how soon "ending soon" is
 
 FIELD_WEIGHTS = {"requirement": 1.0, "keywords": 0.7, "rationale": 0.4, "tags": 0.4}
 BM25_K1 = 1.2
@@ -400,6 +402,84 @@ class Memory:
             "SELECT ts, rule_id, tool, decision, detail FROM events ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
 
+    # ---------- forgetting ----------
+    def last_touched(self, rule: Rule, usage: dict[str, tuple[str, int]] | None = None) -> datetime:
+        usage = self._usage() if usage is None else usage
+        times = [t for t in (_parse_ts(rule.updated_at), _parse_ts(usage.get(rule.id, (None, 0))[0])) if t]
+        return max(times) if times else datetime.now(timezone.utc)
+
+    def stale(self, lib: Library, stale_days: float = STALE_DAYS) -> list[tuple[Rule, int]]:
+        """Facts and decisions nobody has touched for `stale_days`: (rule, age in days). Rules don't go stale
+        (a convention stays true until someone changes it); knowledge about the code does."""
+        usage = self._usage()
+        now = datetime.now(timezone.utc)
+        out = []
+        for r in lib.live():
+            if r.kind not in ("fact", "decision"):
+                continue
+            age = int((now - self.last_touched(r, usage)).total_seconds() // 86400)
+            if age >= stale_days:
+                out.append((r, age))
+        return sorted(out, key=lambda x: -x[1])
+
+    def recent_blocks(self, days: int = RECENT_DAYS) -> dict[str, int]:
+        rows = self.db.execute(
+            "SELECT rule_id, COUNT(*) FROM events WHERE decision='deny' AND ts >= ? GROUP BY rule_id",
+            ((datetime.now(timezone.utc) - timedelta(days=days)).replace(microsecond=0).isoformat(),))
+        return {rid: n for rid, n in rows}
+
+    # ---------- the profile the agent sees at the start of a chat ----------
+    def profile(self, lib: Library, max_chars: int = 4000, stale_days: float = STALE_DAYS) -> tuple[list[str], int]:
+        """What the agent should know before it starts: lessons about the user, the project's rules, its facts
+        and decisions, then what changed recently, what ends soon and what may be out of date.
+        The most important lessons fill the budget first. Returns (lines, how many lessons did not fit)."""
+        usage = self._usage()
+        old = {r.id: age for r, age in self.stale(lib, stale_days)}
+        live = sorted(lib.live(), key=lambda r: (r.id in old, -float(r.importance), -usage.get(r.id, (None, 0))[1],
+                                                 r.created_at))
+        chosen: list[Rule] = []
+        used = 0
+        for r in live:
+            cost = len(rule_line(r)) + 1
+            if used + cost > max_chars:
+                break
+            chosen.append(r)
+            used += cost
+        omitted = len(live) - len(chosen)
+        groups = [
+            ("About the user (personal, every project):", [r for r in chosen if r.scope == PERSONAL and r.id not in old]),
+            ("This project's rules:", [r for r in chosen if r.scope != PERSONAL and r.kind == "rule"]),
+            ("This project's facts and decisions:",
+             [r for r in chosen if r.scope != PERSONAL and r.kind != "rule" and r.id not in old]),
+        ]
+        lines: list[str] = []
+        for title, rules in groups:
+            if rules:
+                lines.append(title)
+                lines.extend(rule_line(r) for r in rules)
+        now = datetime.now(timezone.utc)
+        soon = now + timedelta(days=RECENT_DAYS)
+        recent = [r for r in chosen if (_parse_ts(r.created_at) or now) >= now - timedelta(days=RECENT_DAYS)]
+        blocks = {rid: n for rid, n in self.recent_blocks().items() if lib.get(rid) is not None}
+        ending = [r for r in chosen if r.expires_at and (_parse_ts(r.expires_at) or soon) < soon]
+        notes = []
+        if recent:
+            notes.append("saved in the last two weeks: " + ", ".join(r.id for r in recent[:8]))
+        if blocks:
+            notes.append("blocked in the last two weeks: " + ", ".join(
+                f"{rid} ({n}x)" for rid, n in sorted(blocks.items(), key=lambda x: -x[1])[:6]))
+        if ending:
+            notes.append("ending soon: " + ", ".join(f"{r.id} (until {r.expires_at[:10]})" for r in ending))
+        if notes:
+            lines.append("Recently:")
+            lines.extend(f"- {n}" for n in notes)
+        stale_rules = [r for r in chosen if r.id in old]
+        if stale_rules:
+            lines.append("May be out of date (untouched for months; check the code before relying on them, and "
+                         "update or retire them if they are wrong):")
+            lines.extend(rule_line(r) + f" [{old[r.id]} days]" for r in stale_rules)
+        return lines, omitted
+
     # ---------- the index the agent sees ----------
     def index_lines(self, lib: Library, max_chars: int = 4000) -> tuple[list[str], int]:
         """One line per live rule, most important and most used first, within a character budget.
@@ -421,8 +501,12 @@ def rule_tag(rule: Rule) -> str:
     if rule.enforced:
         tag = "enforced" if rule.mode == "block" else "warns"
     else:
-        tag = "fact" if rule.kind == "fact" else "lesson"
-    return tag + (", personal" if rule.scope == PERSONAL else "")
+        tag = rule.kind if rule.kind in ("fact", "decision") else "lesson"
+    if rule.scope == PERSONAL:
+        tag += ", personal"
+    if rule.expires_at:
+        tag += f", until {rule.expires_at[:10]}"
+    return tag
 
 
 def rule_line(rule: Rule, width: int = 240) -> str:

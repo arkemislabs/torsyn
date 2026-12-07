@@ -24,7 +24,7 @@ TORSYN_DIR = ".torsyn"
 LIBRARY_FILE = "library.json"
 HOME_ENV = "TORSYN_HOME"
 PERSONAL = "personal"   # Rule.scope of lessons in the personal library
-GITIGNORE = "state.sqlite*\nerrors.log\nconfig.json\nproposal*.json\n"
+GITIGNORE = "state.sqlite*\nerrors.log\nconfig.json\nproposal*.json\ngraph.html\n"
 
 # Rule statuses
 ACTIVE = "active"        # enforced check (and retrievable memory)
@@ -33,10 +33,22 @@ INACTIVE = "inactive"    # kept for audit, ignored at runtime
 SUPERSEDED = "superseded"
 
 LIVE_STATUSES = (ACTIVE, GUIDANCE)
+KINDS = ("rule", "fact", "decision")  # how to act / what is true / what was chosen and why
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def parse_time(ts: str | None) -> datetime | None:
+    """ISO date or datetime -> aware datetime (a bare date means the start of that day, UTC)."""
+    if not ts:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(ts).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def new_id(prefix: str = "r") -> str:
@@ -101,8 +113,10 @@ def ensure_project_dir(root: Path) -> Path:
     d = root / TORSYN_DIR
     d.mkdir(parents=True, exist_ok=True)
     gi = d / ".gitignore"
-    if not gi.exists():
-        gi.write_text(GITIGNORE, encoding="utf-8")
+    have = gi.read_text(encoding="utf-8").splitlines() if gi.exists() else []
+    missing = [line for line in GITIGNORE.splitlines() if line not in have]
+    if missing:
+        gi.write_text("\n".join([*have, *missing]) + "\n", encoding="utf-8")
     return d
 
 
@@ -110,7 +124,7 @@ def ensure_project_dir(root: Path) -> Path:
 class Rule:
     id: str
     requirement: str
-    kind: str = "rule"                 # "rule" (behavior) or "fact" (knowledge)
+    kind: str = "rule"                 # "rule" (behavior), "fact" (knowledge), "decision" (a choice + why)
     status: str = GUIDANCE
     scope: str = "repo"
     rationale: str = ""
@@ -124,6 +138,7 @@ class Rule:
     valid_from: str = field(default_factory=now_iso)
     invalid_at: str | None = None
     superseded_by: str | None = None
+    expires_at: str | None = None      # the lesson stops applying at this time ("until the migration ships")
     tags: list[str] = field(default_factory=list)
     # Write-time retrieval hints (LongMemEval-style key expansion): words a teammate would use when
     # this matters, which the requirement itself doesn't say.
@@ -132,8 +147,13 @@ class Rule:
     triggers: dict[str, list[str]] = field(default_factory=dict)
 
     @property
+    def expired(self) -> bool:
+        end = parse_time(self.expires_at)
+        return end is not None and datetime.now(timezone.utc) >= end
+
+    @property
     def live(self) -> bool:
-        return self.status in LIVE_STATUSES and self.invalid_at is None
+        return self.status in LIVE_STATUSES and self.invalid_at is None and not self.expired
 
     @property
     def enforced(self) -> bool:
@@ -225,6 +245,32 @@ class Library:
 
     def live(self) -> list[Rule]:
         return [r for r in self.rules if r.live]
+
+    def history(self, rule_id: str) -> list[Rule]:
+        """The versions this rule replaced, oldest first (each one's superseded_by points to the next)."""
+        chain: list[Rule] = []
+        cur = rule_id
+        seen = {rule_id}
+        while True:
+            prev = next((r for r in self.rules if r.superseded_by == cur and r.id not in seen), None)
+            if prev is None:
+                return list(reversed(chain))
+            chain.append(prev)
+            seen.add(prev.id)
+            cur = prev.id
+
+    def retire(self, rule_id: str, reason: str = "", replaced_by: str | None = None) -> Rule:
+        rule = self.get(rule_id)
+        if rule is None:
+            raise KeyError(rule_id)
+        ts = now_iso()
+        rule.status = SUPERSEDED if replaced_by else INACTIVE
+        rule.invalid_at = ts
+        rule.superseded_by = replaced_by
+        if reason:
+            rule.tags = [*rule.tags, f"retired: {reason}"[:200]]
+        rule.updated_at = ts
+        return rule
 
     def enforced(self) -> list[Rule]:
         return [r for r in self.rules if r.enforced]
