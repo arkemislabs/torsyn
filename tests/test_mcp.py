@@ -26,7 +26,7 @@ def test_handshake_and_tool_list(project):
     assert "torsyn_record" in init["result"]["instructions"]
     assert s.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     names = [t["name"] for t in s.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]]
-    assert names == ["torsyn_record", "torsyn_search", "torsyn_list", "torsyn_show", "torsyn_retire"]
+    assert names == ["torsyn_record", "torsyn_list", "torsyn_search", "torsyn_show", "torsyn_retire"]
     assert s.handle({"jsonrpc": "2.0", "id": 2, "method": "ping"})["result"] == {}
     unknown = s.handle({"jsonrpc": "2.0", "id": 3, "method": "nope"})
     assert unknown["error"]["code"] == -32601
@@ -44,7 +44,7 @@ def test_every_tool_schema_is_valid_json_schema_shape():
 def test_record_saves_and_enforces(project):
     s = Server(project)
     text, err = call(s, "torsyn_record", {**GOOD, "correction": "no, never npm install, we use pnpm"})
-    assert not err and text.startswith("SAVED.") and "5 cases passed" in text
+    assert not err and text.startswith("SAVED to the project library") and "5 cases passed" in text
     (rule,) = Library.load(project).rules
     assert rule.status == ACTIVE and rule.source["quote"].startswith("no, never npm")
     out = run_hook("pre-tool-use", {"tool_name": "Bash", "tool_input": {"command": "npm i left-pad"}}, project)
@@ -123,16 +123,44 @@ def test_search_list_show(project):
     assert not err and "No lesson" in text
     assert call(s, "torsyn_search", {"query": " "})[1]
     text, _ = call(s, "torsyn_list", {})
-    assert text.splitlines()[0].startswith("- r_ui")
+    assert text.splitlines()[1].startswith("- r_ui") and "trust the repo" in text
     text, err = call(s, "torsyn_show", {"id": "r_mig"})
     assert not err and json.loads(text)["requirement"].startswith("Run alembic")
     assert call(s, "torsyn_show", {"id": "nope"})[1]
 
 
-def test_not_set_up_is_a_clear_tool_error(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    text, err = call(Server(None), "torsyn_list", {})
-    assert err and "torsyn init" in text
+def test_outside_any_project_lessons_are_personal(tmp_path, monkeypatch, isolated_home):
+    monkeypatch.chdir(tmp_path)  # no git repo, no .torsyn
+    s = Server(None)
+    text, err = call(s, "torsyn_list", {})
+    assert not err and "No lessons yet" in text
+    text, err = call(s, "torsyn_record", {"rules": [{"requirement": "Answer in short sentences"}]})
+    assert not err and "personal library" in text
+    assert Library.personal().rules[0].requirement == "Answer in short sentences"
+    assert not (tmp_path / ".torsyn").exists()  # nothing written into a random folder
+    text, _ = call(s, "torsyn_list", {})
+    assert "(lesson, personal) Answer in short sentences" in text
+
+
+def test_project_lessons_go_to_the_repo_and_personal_ones_follow_you(tmp_path, isolated_home):
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    other = tmp_path / "other"
+    (other / ".git").mkdir(parents=True)
+    s = Server(None)
+    text, err = call(s, "torsyn_record", {**GOOD, "project_dir": str(repo / "src") if (repo / "src").mkdir() is None else ""})
+    assert not err and "project library" in text
+    assert (repo / ".torsyn" / "library.json").exists() and "state.sqlite" in (repo / ".torsyn" / ".gitignore").read_text()
+    text, err = call(s, "torsyn_record", {"scope": "personal", "project_dir": str(repo),
+                                          "rules": [{"requirement": "Explain changes in plain words"}]})
+    assert not err and "personal library" in text
+    # in another repo: the personal lesson shows, the first repo's lesson does not
+    text, _ = call(s, "torsyn_list", {"project_dir": str(other)})
+    assert "Explain changes in plain words" in text and "pnpm" not in text
+    # retire finds a personal lesson from anywhere
+    rid = Library.personal().rules[0].id
+    text, err = call(s, "torsyn_retire", {"id": rid, "project_dir": str(other)})
+    assert not err and Library.personal().rules[0].status == INACTIVE
 
 
 def test_stdio_round_trip(project):

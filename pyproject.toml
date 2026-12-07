@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torsyn"
-version = "0.3.0"
+version = "0.4.0"
 description = "Teach your AI coding agent once. It remembers, and it is stopped before repeating the mistake."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["ai", "coding-agent", "claude-code", "mcp", "memory", "guardrails"]
+keywords = ["ai", "coding-agent", "claude-code", "codex", "opencode", "cursor", "mcp", "memory", "guardrails"]
 dependencies = []
 
 [project.urls]

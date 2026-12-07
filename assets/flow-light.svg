@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 230" width="960" height="230" role="img" aria-label="How it works: you correct the agent once; it saves the lesson, tested on examples; in every next chat npm install is blocked and pnpm install runs.">
+  <defs>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2.7" fill="#fff"/>
+    </pattern>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="230">
+      <rect width="960" height="230" fill="url(#scan)"/>
+    </mask>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    
+  </defs>
+  <g filter="url(#glow)">
+    <g mask="url(#crt)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+      <rect x="30" y="30" width="280" height="160" rx="12" fill="none" stroke="#304ffe" stroke-width="3"/><text x="50" y="68" font-size="15" font-weight="700" letter-spacing="1" fill="#304ffe">01 / YOU CORRECT IT</text><line x1="50" y1="84" x2="290" y2="84" stroke="#304ffe" stroke-width="1.5" opacity="0.6"/><path d="M316 104 L328 110 L316 116" fill="none" stroke="#4a4560" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="340" y="30" width="280" height="160" rx="12" fill="none" stroke="#aa00ff" stroke-width="3"/><text x="360" y="68" font-size="15" font-weight="700" letter-spacing="1" fill="#aa00ff">02 / IT SAVES THE LESSON</text><line x1="360" y1="84" x2="600" y2="84" stroke="#aa00ff" stroke-width="1.5" opacity="0.6"/><path d="M626 104 L638 110 L626 116" fill="none" stroke="#4a4560" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="650" y="30" width="280" height="160" rx="12" fill="none" stroke="#ef6c00" stroke-width="3"/><text x="670" y="68" font-size="15" font-weight="700" letter-spacing="1" fill="#ef6c00">03 / EVERY NEXT CHAT</text><line x1="670" y1="84" x2="910" y2="84" stroke="#ef6c00" stroke-width="1.5" opacity="0.6"/>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+      <text x="50" y="122" font-size="15" fill="#2a1458" xml:space="preserve">> no, we use pnpm here,</text><text x="50" y="156" font-size="15" fill="#2a1458" xml:space="preserve">  not npm.</text><text x="360" y="122" font-size="15" fill="#2a1458" xml:space="preserve">saved: use pnpm, not npm</text><text x="360" y="156" font-size="15" fill="#4a4560" xml:space="preserve">tested on 4 examples  ok</text><text x="670" y="122" font-size="15" fill="#d50000" xml:space="preserve">$ npm install</text><text x="910" y="122" text-anchor="end" font-size="13" font-weight="700" fill="#d50000">BLOCKED</text><text x="670" y="156" font-size="15" fill="#00a152" xml:space="preserve">$ pnpm install</text><text x="910" y="156" text-anchor="end" font-size="13" font-weight="700" fill="#00a152">OK</text>
+    </g>
+  </g>
+</svg>

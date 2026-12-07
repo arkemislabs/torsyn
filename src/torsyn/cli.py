@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from torsyn import __version__, checks
-from torsyn.library import ACTIVE, GUIDANCE, INACTIVE, Library, Rule, new_id, now_iso
+from torsyn.library import ACTIVE, GUIDANCE, INACTIVE, Library, Rule, find_project, new_id, now_iso
 from torsyn.memory import Memory
 
 
@@ -22,6 +22,20 @@ def _root(args: argparse.Namespace) -> Path:
     return cwd
 
 
+def _project(args: argparse.Namespace) -> Path | None:
+    """The project you're in (or --root), or None outside any project."""
+    if getattr(args, "root", None):
+        return Path(args.root).resolve()
+    return find_project(Path.cwd())
+
+
+def _owner(args: argparse.Namespace) -> Library | None:
+    lib = Library.owner(_project(args), args.id)
+    if lib is None:
+        print(f"no rule {args.id} (torsyn list shows the ids)", file=sys.stderr)
+    return lib
+
+
 def _label(r: Rule) -> str:
     if r.enforced:
         return "ENFORCED/warn" if r.mode == "warn" else "ENFORCED"
@@ -31,7 +45,8 @@ def _label(r: Rule) -> str:
 
 
 def _print_rule(r: Rule) -> None:
-    print(f"{r.id}  [{_label(r)}]  imp={r.importance:.1f}  {r.requirement}")
+    mine = ", personal" if r.scope == "personal" else ""
+    print(f"{r.id}  [{_label(r)}{mine}]  imp={r.importance:.1f}  {r.requirement}")
 
 
 def _report(res, quiet: bool = False) -> None:  # noqa: ANN001
@@ -56,6 +71,43 @@ def cmd_init(args: argparse.Namespace) -> int:
     print("Done. Restart Claude Code in this repo so it loads the torsyn server. Then just correct your agent: "
           "it records the lesson itself, and enforceable ones are checked before every tool call.")
     return 0
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    from torsyn.setup import Setup
+
+    s = Setup()
+    if args.manual:
+        print(s.manual())
+        return 0
+    only = [t.strip().lower() for t in args.only.split(",")] if args.only else None
+    reports = s.all(remove=args.remove, only=only)
+    found = [r for r in reports if r.found]
+    if not found:
+        print("No coding tool found on this computer (looked for Claude Code, Codex, OpenCode, Cursor, Gemini CLI).")
+        print("If you use another one, follow `torsyn setup --manual`.")
+        return 1
+    for r in found:
+        print(f"\n{r.tool}:")
+        for d in r.done:
+            print(f"  done: {d}")
+        for t in r.todo:
+            print(f"  to do: {t}")
+    missing = [r.tool for r in reports if not r.found]
+    if missing and not args.remove:
+        print(f"\nNot found on this computer (skipped): {', '.join(missing)}.")
+    if not args.remove:
+        print("\nTorsyn is now on in every project. Just correct your agent as usual; it saves the lessons itself.")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from torsyn.setup import doctor
+
+    ok, lines = doctor(Path.cwd())
+    print("\n".join(lines))
+    print("\nAll good." if ok else "\nSomething needs attention (see [!!] above).")
+    return 0 if ok else 1
 
 
 def cmd_uninstall(args: argparse.Namespace) -> int:
@@ -174,7 +226,7 @@ def cmd_add_check(args: argparse.Namespace) -> int:
 
 
 def cmd_list(args: argparse.Namespace) -> int:
-    lib = Library.load(_root(args))
+    lib = Library.view(_project(args))
     rules = lib.rules if args.all else lib.live()
     for r in sorted(rules, key=lambda r: (not r.enforced, -r.importance)):
         _print_rule(r)
@@ -184,7 +236,7 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def cmd_show(args: argparse.Namespace) -> int:
-    lib = Library.load(_root(args))
+    lib = Library.view(_project(args))
     r = lib.get(args.id)
     if r is None:
         print(f"no rule {args.id}", file=sys.stderr)
@@ -194,12 +246,10 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 
 def _set_status(args: argparse.Namespace, status: str) -> int:
-    root = _root(args)
-    lib = Library.load(root)
-    r = lib.get(args.id)
-    if r is None:
-        print(f"no rule {args.id}", file=sys.stderr)
+    lib = _owner(args)
+    if lib is None:
         return 1
+    r = lib.get(args.id)
     if status == ACTIVE and r.check is None:
         status = GUIDANCE
     lib.set_status(args.id, status)
@@ -217,10 +267,8 @@ def cmd_disable(args: argparse.Namespace) -> int:
 
 
 def cmd_mode(args: argparse.Namespace) -> int:
-    root = _root(args)
-    lib = Library.load(root)
-    if lib.get(args.id) is None:
-        print(f"no rule {args.id}", file=sys.stderr)
+    lib = _owner(args)
+    if lib is None:
         return 1
     _print_rule(lib.revise(args.id, mode=args.mode))
     lib.save()
@@ -279,7 +327,12 @@ def build_parser() -> argparse.ArgumentParser:
         sp.set_defaults(fn=fn)
         return sp
 
-    sp = add("init", cmd_init, "set up .torsyn/, register the MCP server and install Claude Code hooks")
+    sp = add("setup", cmd_setup, "turn Torsyn on for every project in every coding tool found on this computer")
+    sp.add_argument("--remove", action="store_true", help="take out everything setup added")
+    sp.add_argument("--only", help="comma-separated: claude,codex,opencode,cursor,gemini")
+    sp.add_argument("--manual", action="store_true", help="print the steps to set up any other tool by hand")
+    add("doctor", cmd_doctor, "check that Torsyn is installed and switched on, in plain words")
+    sp = add("init", cmd_init, "set up Torsyn for one project only (setup does all projects)")
     sp.add_argument("--shared", action="store_true", help="write portable hooks to .claude/settings.json")
     add("uninstall", cmd_uninstall, "remove the Torsyn hooks and MCP server registration")
     sp = add("hook", cmd_hook, "run a hook (called by Claude Code)")

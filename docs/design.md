@@ -1,4 +1,4 @@
-# Torsyn Immune: design (v0.3, agent-native)
+# Torsyn Immune: design (v0.4, agent-native, on everywhere)
 
 ## Intent
 AI coding agents repeat mistakes. Today their "memory" is a set of notes (CLAUDE.md, rule files)
@@ -49,9 +49,12 @@ and treats memory retrieval and enforcement as one system.
 
 ## Architecture
 ```
-.torsyn/library.json      canonical, versioned, committed (team-shared)
-.torsyn/state.sqlite      local: usage counters, per-session seen set, event log (gitignored)
-.mcp.json                 registers the `torsyn` MCP server (stdio, `python -m torsyn mcp`)
+<repo>/.torsyn/library.json   project lessons: versioned, committed, team-shared; created at the git
+                              root the first time a project lesson is recorded
+<repo>/.torsyn/state.sqlite   local: usage counters, per-session seen set, event log (gitignored)
+~/.torsyn/library.json        personal lessons (scope "personal"): the user's own preferences, shown in
+                              every project; also where lessons go outside any project
+                              (the home folder and filesystem root are never projects)
 
 MCP server (the agent drives it; zero dependencies, JSON-RPC 2.0 over stdio, protocol 2025-06-18)
   torsyn_record   validate (cases through the real checker, lint, duplicates, ids) -> save or NOT SAVED + reasons
@@ -59,7 +62,15 @@ MCP server (the agent drives it; zero dependencies, JSON-RPC 2.0 over stdio, pro
   torsyn_list / torsyn_show / torsyn_retire
   tool errors come back as isError results with text; protocol errors as JSON-RPC errors; never exits
 
-hooks (Claude Code) - only what a tool call cannot do
+`torsyn setup` (once per computer; idempotent, marked, `--remove` undoes it)
+  Claude Code   user hooks in ~/.claude/settings.json, MCP at user scope, allow mcp__torsyn
+  Codex         same hooks in ~/.codex/hooks.json (apply_patch is split into one Write/Edit per file
+                before checks run), [mcp_servers.torsyn] in config.toml, a note in AGENTS.md
+  OpenCode / Cursor / Gemini CLI   MCP server + a note in the global instructions file; no blocking
+  files that are not plain JSON are never rewritten; the step is reported instead
+  install: a prompt the user pastes into any agent; the agent installs, runs setup and `torsyn doctor`
+
+hooks (Claude Code, Codex) - only what a tool call cannot do
   SessionStart      -> index of every live lesson (id, tag, text; 4,000-char budget, importance then
                        usage first) + how to record; resets the session's seen set
   UserPromptSubmit  -> one-line reminder to record lessons (no detection, no retrieval)

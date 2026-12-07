@@ -145,7 +145,16 @@ def uninstall_hooks(root: Path) -> list[Path]:
     return changed
 
 
-def init(root: Path, shared: bool = False) -> list[str]:
+def user_level_on(home: Path | None = None) -> bool:
+    """`torsyn setup` already switched Torsyn on for every project of this user."""
+    path = (home or Path.home()) / ".claude" / "settings.json"
+    try:
+        return MARKER in path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def init(root: Path, shared: bool = False, home: Path | None = None) -> list[str]:
     root = root.resolve()
     notes = []
     tdir = root / TORSYN_DIR
@@ -158,6 +167,9 @@ def init(root: Path, shared: bool = False) -> list[str]:
     if not gi.exists():
         gi.write_text("state.sqlite*\nerrors.log\nconfig.json\nproposal*.json\n", encoding="utf-8")
         notes.append(f"created {gi.relative_to(root)}")
+    if not shared and user_level_on(home):
+        notes.append("Torsyn is already on for all your projects (torsyn setup), so no project hooks were added")
+        return notes
     path = install_hooks(root, shared)
     notes.append(f"hooks installed in {path.relative_to(root)}")
     mp = install_mcp(root, shared)

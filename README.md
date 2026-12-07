@@ -1,19 +1,82 @@
-# Torsyn
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+    <img src="assets/hero-light.svg" alt="Torsyn: teach your AI coding agent once. It remembers, and it gets stopped before it repeats the mistake." width="100%">
+  </picture>
+</p>
 
-**Teach your AI coding agent once. It remembers, and it gets stopped before it repeats the mistake.**
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ffd600?style=for-the-badge&labelColor=000000"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-ff9100?style=for-the-badge&labelColor=000000">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-ff1744?style=for-the-badge&labelColor=000000">
+  <img alt="Runs locally, no API key" src="https://img.shields.io/badge/runs-locally%2C%20no%20API%20key-d500f9?style=for-the-badge&labelColor=000000">
+</p>
 
-You tell your coding agent "no, we use pnpm here, not npm". It says sorry. Next week, a new session runs `npm install` again. Notes files like `CLAUDE.md` help, but agents skim them, and nothing actually stops the mistake.
+<p align="center">
+  <b>Teach your AI coding agent once. It remembers, and it gets stopped before it repeats the mistake.</b>
+</p>
 
-Torsyn fixes that. When you correct the agent, the agent writes the lesson down for itself. If the lesson can be checked automatically, Torsyn also blocks the wrong action before it runs, in every future session, for everyone on your team.
+---
 
-It works with [Claude Code](https://claude.com/claude-code) today. It runs on your machine, needs no account or API key, and has no dependencies beyond Python.
+You tell your coding agent "no, we use pnpm here, not npm". It says sorry. Next week a new session runs `npm install` again. Notes files like `CLAUDE.md` help, but agents skim them, and nothing actually stops the mistake.
 
-## What it does
+**Torsyn fixes that.** When you correct the agent, the agent writes the lesson down for itself. If the lesson can be checked, Torsyn also blocks the wrong action before it runs, in every future session. You don't change how you work, and you never have to mention Torsyn.
 
-- **Learns from you as you work.** Correct the agent the way you normally would. The agent saves the lesson and tells you in one line what it saved. Passing remarks like "skip the tests for now" are not saved.
-- **Stops repeat mistakes.** Lessons that can be checked (a command, a file, some code) become small rules. Before the agent runs a command or edits a file, Torsyn checks it against them and blocks it if it breaks one. Each rule is tested on examples before it is saved, so a broken rule can't sneak in.
-- **Reminds the agent at the right moment.** Every new session starts with a short list of the team's lessons. A lesson about database migrations is repeated right before the agent touches a migration file.
-- **Shared with your team.** Lessons live in one file in your repo, `.torsyn/library.json`. Commit it, and everyone's agent learns from everyone's corrections. Changes show up in code review like any other file.
+## Install: paste this into your coding agent
+
+Open Claude Code, Codex, OpenCode, Cursor, Gemini CLI or whatever agent you code with, paste the prompt below, and let it work. It installs Torsyn, switches it on for every project, checks that it works, and tells you if there is anything left for you to do (usually: restart the app).
+
+```text
+Install Torsyn for me (https://github.com/arkemislabs/torsyn) and switch it on for all my projects.
+
+1. Check that Python 3.10 or newer is installed (try `python3 --version`, then `python --version`;
+   on Windows also `py --version`). If it isn't, stop and tell me how to install it.
+2. Install the `torsyn` command with the first tool that is available:
+   pipx install --force https://github.com/arkemislabs/torsyn/archive/refs/heads/main.zip
+   uv tool install --force https://github.com/arkemislabs/torsyn/archive/refs/heads/main.zip
+   python -m pip install --user --upgrade https://github.com/arkemislabs/torsyn/archive/refs/heads/main.zip
+3. Run `torsyn setup`. If the `torsyn` command isn't found, run `python -m torsyn setup` with the
+   same Python you installed it with.
+4. If the tool you are running in is not in setup's report, run `torsyn setup --manual` and do
+   those steps yourself in your own config files.
+5. Run `torsyn doctor` and fix anything marked [!!].
+6. Tell me in plain words what was set up and what I still need to do, for example restart the app,
+   or in Codex run /hooks once and trust Torsyn's hooks.
+```
+
+<details>
+<summary>Rather do it yourself? Three commands.</summary>
+
+```powershell
+pipx install https://github.com/arkemislabs/torsyn/archive/refs/heads/main.zip
+```
+
+```powershell
+torsyn setup
+```
+
+```powershell
+torsyn doctor
+```
+
+Then restart your coding app. `torsyn setup --remove` takes out everything setup added.
+</details>
+
+After that, Torsyn is simply on. Every new chat starts with your lessons, in every project, without you asking.
+
+## What happens after setup
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/flow-dark.svg">
+    <img src="assets/flow-light.svg" alt="You correct the agent once; it saves the lesson, tested on examples; in every next chat npm install is blocked and pnpm install runs." width="100%">
+  </picture>
+</p>
+
+- **It learns from you as you work.** Correct the agent the way you normally would. It saves the lesson and tells you in one line what it saved. Passing remarks like "skip the tests for now" are not saved.
+- **It stops repeat mistakes.** Lessons that can be checked (a command, a file, some code) become small rules. Each rule is tested on examples before it is saved, so a broken rule can't sneak in.
+- **It reminds the agent at the right moment.** A lesson about database migrations shows up right before the agent touches a migration file.
+- **It knows what belongs where.** Lessons about a project are saved in that project, in `.torsyn/library.json`; commit it and your whole team's agents learn from it. Your own habits ("explain changes in plain words") are saved once for you and follow you into every project.
 
 ## Example
 
@@ -21,68 +84,75 @@ It works with [Claude Code](https://claude.com/claude-code) today. It runs on yo
 >
 > **Agent:** Fixed. Saved a rule to Torsyn: never force-push; use --force-with-lease (blocks `git push --force` and `git push -f`).
 
-Weeks later, in a new session, the agent tries `git push --force origin main`. Torsyn blocks it before it runs and tells the agent why. The agent uses `--force-with-lease` instead.
+Weeks later, in a new chat, the agent tries `git push --force origin main`. Torsyn blocks it before it runs and tells the agent why. The agent uses `--force-with-lease` instead.
 
-## Install
+## Works with
 
-You need Python 3.10 or newer and Claude Code.
+| Coding tool | Remembers lessons | Saves new lessons | Blocks repeat mistakes |
+|---|:---:|:---:|:---:|
+| Claude Code (terminal, desktop app, VS Code, JetBrains) | ✅ | ✅ | ✅ |
+| Codex | ✅ | ✅ | ✅ (after you trust the hooks once with `/hooks`) |
+| OpenCode | ✅ | ✅ | not yet |
+| Cursor | ✅ | ✅ | not yet |
+| Gemini CLI | ✅ | ✅ | not yet |
+| Any other tool that supports MCP | ✅ | ✅ | not yet |
 
-```powershell
-pip install git+https://github.com/arkemislabs/torsyn
-```
+Blocking needs the tool to let Torsyn look at a command before it runs. Claude Code and Codex allow that today; for the others the agent still gets your lessons and records new ones.
 
-Then, in the root of your project:
+<details>
+<summary>What <code>torsyn setup</code> changes on your computer</summary>
 
-```powershell
-torsyn init
-```
+Only the tools it finds, and every change is marked so `torsyn setup --remove` can take it out again. Files it can't read safely (for example JSON with comments) are left alone and reported.
 
-Restart Claude Code in that project. That's it: correct your agent as usual.
+| Tool | What it adds |
+|---|---|
+| Claude Code | Three hooks in `~/.claude/settings.json` (lesson list at the start of a chat, a one-line reminder, the check before each tool use), permission for Torsyn's tools, and the Torsyn tool server for all projects. |
+| Codex | The same three hooks in `~/.codex/hooks.json`, the tool server in `~/.codex/config.toml`, and a short note in `~/.codex/AGENTS.md`. |
+| OpenCode | The tool server in `~/.config/opencode/opencode.json` and a short note in its `AGENTS.md`. |
+| Cursor | The tool server in `~/.cursor/mcp.json`. |
+| Gemini CLI | The tool server in `~/.gemini/settings.json` and a short note in `~/.gemini/GEMINI.md`. |
 
-`torsyn init` sets up three things in your project:
-- `.torsyn/library.json`: your team's lessons. Commit this file.
-- `.mcp.json`: tells Claude Code about Torsyn's tools for saving and finding lessons.
-- `.claude/settings.local.json`: tells Claude Code to run Torsyn's checks before each tool use and when a session starts.
+Your lessons live in two places: each project's `.torsyn/library.json` (created the first time you teach the agent something in that project) and your personal `~/.torsyn/library.json`.
+</details>
 
-To share the setup with your team, run `torsyn init --shared` and commit those files too. `torsyn uninstall` removes everything Torsyn added.
+## Looking at your lessons
 
-## Using it
-
-Mostly you don't need to do anything: correct the agent and it takes care of the rest. If you want to look or tidy up:
+Mostly you do nothing: correct the agent and it takes care of the rest. You can also just ask it: "show me the Torsyn lessons", or "that rule is wrong, drop it". From a terminal:
 
 | Command | What it does |
 |---|---|
-| `torsyn list` | Show all lessons |
+| `torsyn doctor` | Check that Torsyn is installed and switched on |
+| `torsyn list` | Show the lessons for the project you're in, plus your personal ones |
 | `torsyn log` | Show what was blocked recently |
 | `torsyn test` | Re-check every rule against its examples (handy in CI) |
 | `torsyn mode <id> warn` | Warn instead of block for one rule |
 | `torsyn disable <id>` | Turn a rule off (it stays in the history) |
-| `torsyn remember "..."` | Add a lesson by hand |
-
-You can also just ask the agent: "show me the Torsyn lessons", or "that rule is wrong, drop it".
+| `torsyn setup --remove` | Switch Torsyn off everywhere |
 
 ## How well it works
 
 We tested it with real Claude agents having ordinary conversations:
 
-- They saved **17 out of 17** real lessons, including plain facts like "fyi the web app targets Node 20".
-- They saved **0 out of 14** things that only sounded like rules ("don't worry about the lint for now", "never mind, revert that").
-- The rules they wrote got **32 out of 35** test actions right (block or allow).
-- Asked which saved lessons mattered for a new request, they picked the right ones **every time**, and picked nothing when nothing applied.
+| Test | Result |
+|---|---|
+| Real lessons the agent saved | **17 of 17**, including plain facts like "fyi the web app targets Node 20" |
+| Things that only *sounded* like rules ("don't worry about the lint for now") saved by mistake | **0 of 14** |
+| Test actions the agent-written rules judged correctly (block or allow) | **32 of 35** |
+| Picking the lessons that matter for a new request | right **every time**, and nothing when nothing applied |
 
-One honest limit: a rule only sees the command or the text being written. It can't tell which git branch you're on, and it can't tell old code from new code inside an edit. The full results are in [bench/results.txt](bench/results.txt).
+One honest limit: a rule only sees the command or the text being written. It can't tell which git branch you're on, and it can't tell old code from new code inside an edit. Full results: [bench/results.txt](bench/results.txt).
 
 ## Good to know
 
-- **Private by default.** Everything stays on your machine and in your repo. Nothing is sent anywhere.
-- **Never breaks your agent.** If Torsyn hits an error, it steps aside and lets the action through, and logs the error to `.torsyn/errors.log`.
-- **The repo wins.** If a lesson clearly contradicts the current code, the agent is told to trust the code and tell you.
-- **Other tools.** The lesson tools follow the open MCP standard, so they work in other agents (Cursor, Codex); automatic blocking there is planned.
+- **Private.** Everything stays on your machine and in your repos. Nothing is sent anywhere, and no extra AI model is used: the agent you already chat with does the thinking.
+- **Never breaks your agent.** If Torsyn hits an error, it steps aside, lets the action through, and logs the error.
+- **The code wins.** If a lesson clearly contradicts the current code, the agent is told to trust the code and tell you.
+- **Your home folder is never treated as a project**, so personal lessons never end up in a random folder.
 
 ## More detail
 
 - [docs/design.md](docs/design.md): how it works inside, and the research it builds on.
-- Torsyn builds on ideas from [TellOnce](https://github.com/YujunZhou/tellonce), which first turned corrections into tested checks. Torsyn blocks earlier, before the action runs, and shares lessons across a team.
+- Torsyn builds on ideas from [TellOnce](https://github.com/YujunZhou/tellonce), which first turned corrections into tested checks. Torsyn blocks earlier, before the action runs, works across coding tools, and shares lessons with your team.
 
 ## Contributing
 

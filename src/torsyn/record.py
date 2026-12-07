@@ -12,7 +12,8 @@ from typing import Any
 
 from torsyn.compiler import (_fix_regex_controls, _wants_check, apply_proposal, case_summary, describe_check,
                              lint_warnings, to_spec, validate_proposal)
-from torsyn.library import Library
+from torsyn.library import (INACTIVE, PERSONAL, TORSYN_DIR, Library, ensure_project_dir, find_project,
+                            home_dir, now_iso, project_for_writing)
 
 DECISIONS = ("add", "supersede")
 KINDS = ("rule", "fact")
@@ -43,7 +44,8 @@ def normalize(proposal: Any) -> tuple[dict[str, Any] | None, str]:
     if isinstance(rules, dict):
         rules = [rules]
     if rules is None and p.get("requirement"):  # a single rule passed at the top level
-        rules = [{k: v for k, v in p.items() if k not in ("decision", "target_rule_id", "reason", "correction")}]
+        rules = [{k: v for k, v in p.items() if k not in ("decision", "target_rule_id", "reason", "correction", "scope",
+                                                    "project_dir", "dry_run")}]
     if not isinstance(rules, list) or not rules:
         return None, "no rules given. Pass \"rules\": [{\"requirement\": \"...\"}]."
     p["rules"] = rules
@@ -85,21 +87,40 @@ def normalize(proposal: Any) -> tuple[dict[str, Any] | None, str]:
     return p, ""
 
 
-def record(root: Path, proposal: Any, dry_run: bool = False) -> Outcome:
+def _target(start: Path | None, scope: str) -> tuple[Library | None, str]:
+    """The library new lessons go to, and a note saying where that is."""
+    if scope == PERSONAL:
+        return Library.personal(), "your personal library (applies in every project)"
+    proj = project_for_writing(start)
+    if proj is None:
+        if scope == "project":
+            return None, (f"no project found at {start} (no git repo or .torsyn folder). Pass project_dir, or "
+                          "scope \"personal\" for a lesson that applies everywhere.")
+        return Library.personal(), "your personal library (not inside a project, so it applies everywhere)"
+    ensure_project_dir(proj)
+    return Library.load(proj), f"the project library ({(proj / TORSYN_DIR / 'library.json').as_posix()}, commit it to share)"
+
+
+def record(start: Path | None, proposal: Any, dry_run: bool = False) -> Outcome:
+    """Validate and save. `start` is the folder the agent works in; lessons go to that project's library,
+    or to the personal library (scope "personal", or when not inside a project)."""
     p, err = normalize(proposal)
     if p is None:
         return _fail(err)
-    lib = Library.load(root)
+    scope = str(p.get("scope") or "").lower().strip()
+    if scope not in ("", "project", PERSONAL):
+        return _fail(f"scope must be \"project\" or \"personal\", not {scope!r}.")
+    view = Library.view(find_project(start))
     target = str(p.get("target_rule_id") or "").strip()
     if p["decision"] == "supersede":
         if not target:
             return _fail("supersede needs \"target_rule_id\" (the id of the rule to replace).")
-        old = lib.get(target)
+        old = view.get(target)
         if old is None or not old.live:
-            live = ", ".join(r.id for r in lib.live()[:20]) or "none"
+            live = ", ".join(r.id for r in view.live()[:20]) or "none"
             return _fail(f"there is no live rule {target!r}. Live ids: {live}.")
     else:
-        live = {r.requirement.lower(): r.id for r in lib.live()}
+        live = {r.requirement.lower(): r.id for r in view.live()}
         for r in p["rules"]:
             dup = live.get(r["requirement"].lower())
             if dup:
@@ -133,10 +154,19 @@ def record(root: Path, proposal: Any, dry_run: bool = False) -> Outcome:
     if dry_run:
         return Outcome(True, ["DRY RUN OK (nothing saved):"] + [summary(i, r) for i, r in enumerate(p["rules"])]
                        + warnings)
+    if p["decision"] == "supersede":
+        lib, where = Library.owner(find_project(start), target), "the same library as the rule it replaces"
+    else:
+        lib, where = _target(start, scope)
+    if lib is None:
+        return _fail(where)
+    personal = lib.path == home_dir() / "library.json"
+    for r in p["rules"]:
+        r["scope"] = PERSONAL if personal else "repo"
     correction = str(p.get("correction") or p["rules"][0]["requirement"])
     res = apply_proposal(p, lib, correction, by="agent")
     lib.save()
-    lines = ["SAVED."]
+    lines = [f"SAVED to {where}."]
     for i, (r, rule) in enumerate(zip(p["rules"], res.added)):
         lines.append(f"{rule.id}: {rule.requirement}")
         lines.append("  " + summary(i, r))
@@ -145,13 +175,12 @@ def record(root: Path, proposal: Any, dry_run: bool = False) -> Outcome:
     return Outcome(True, lines + warnings, [r.id for r in res.added])
 
 
-def retire(root: Path, rule_id: str, reason: str = "") -> Outcome:
-    from torsyn.library import INACTIVE, now_iso
-
-    lib = Library.load(root)
-    rule = lib.get(str(rule_id).strip())
-    if rule is None or not rule.live:
-        live = ", ".join(r.id for r in lib.live()[:20]) or "none"
+def retire(start: Path | None, rule_id: str, reason: str = "") -> Outcome:
+    rid = str(rule_id).strip()
+    lib = Library.owner(find_project(start), rid)
+    rule = lib.get(rid) if lib else None
+    if lib is None or rule is None or not rule.live:
+        live = ", ".join(r.id for r in Library.view(find_project(start)).live()[:20]) or "none"
         return _fail(f"there is no live rule {rule_id!r}. Live ids: {live}.")
     lib.revise(rule.id, status=INACTIVE, invalid_at=now_iso(),
                tags=[*rule.tags, f"retired: {reason}"[:200]] if reason else rule.tags)

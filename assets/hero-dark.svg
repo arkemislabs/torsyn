@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="Torsyn: teach your AI coding agent once. It remembers, and it gets stopped before it repeats the mistake.">
+  <defs>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2.7" fill="#fff"/>
+    </pattern>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="300">
+      <rect width="960" height="300" fill="url(#scan)"/>
+    </mask>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.9"/></feComponentTransfer>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <mask id="knock" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="300">
+      <rect width="960" height="300" fill="url(#scan)"/>
+      <path d="M168 104 L202 117 V150 C202 174 185 187 168 194 C151 187 134 174 134 150 V117 Z" fill="#000" stroke="#000" stroke-width="26" stroke-linejoin="round"/>
+    </mask>
+    <linearGradient id="word" x1="0" y1="70" x2="0" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff176"/><stop offset="1" stop-color="#ffc400"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#glow)">
+    <g mask="url(#knock)">
+      <line x1="40" y1="238" x2="92" y2="58" stroke="#3d5afe" stroke-width="14" stroke-linecap="round"/><line x1="65" y1="224" x2="117" y2="72" stroke="#7c4dff" stroke-width="14" stroke-linecap="round"/><line x1="90" y1="238" x2="142" y2="58" stroke="#d500f9" stroke-width="14" stroke-linecap="round"/><line x1="115" y1="224" x2="167" y2="72" stroke="#ff1744" stroke-width="14" stroke-linecap="round"/><line x1="140" y1="238" x2="192" y2="58" stroke="#ff5722" stroke-width="14" stroke-linecap="round"/><line x1="165" y1="224" x2="217" y2="72" stroke="#ff9100" stroke-width="14" stroke-linecap="round"/><line x1="190" y1="238" x2="242" y2="58" stroke="#ffd600" stroke-width="14" stroke-linecap="round"/>
+    </g>
+    <g mask="url(#crt)" fill="none" stroke="#ffc400" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M168 104 L202 117 V150 C202 174 185 187 168 194 C151 187 134 174 134 150 V117 Z" stroke-width="9"/>
+      <path d="M153 149 L164 160 L184 136" stroke-width="9"/>
+    </g>
+  </g>
+  
+  <g filter="url(#glow)">
+    <g mask="url(#crt)">
+      <g transform="translate(330 66) scale(1.25) skewX(-14)" fill="none" stroke="url(#word)" stroke-width="15"
+         stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="2">
+        <path transform="translate(0 0)" d="M8 8 H48 M28 8 V72"/>
+        <path transform="translate(74 0)" d="M22 8 H34 Q48 8 48 22 V58 Q48 72 34 72 H22 Q8 72 8 58 V22 Q8 8 22 8 Z"/>
+        <path transform="translate(148 0)" d="M8 72 V8 H34 Q48 8 48 22 V26 Q48 40 34 40 H8 M30 40 L48 72"/>
+        <path transform="translate(222 0)" d="M48 8 H22 Q8 8 8 22 V26 Q8 40 22 40 H34 Q48 40 48 54 V58 Q48 72 34 72 H8"/>
+        <path transform="translate(296 0)" d="M8 8 V26 Q8 40 22 40 H34 Q48 40 48 26 V8 M28 40 V72"/>
+        <path transform="translate(370 0)" d="M8 72 V8 L48 72 V8"/>
+      </g>
+    </g>
+  </g>
+  <g filter="url(#glow)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+    <text x="322" y="228" font-size="21" font-weight="700" letter-spacing="1.5" fill="#ffe866">TEACH YOUR AI CODING AGENT ONCE.</text>
+    <text x="322" y="258" font-size="14.5" fill="#b8b8c8">it remembers, and it gets stopped before it repeats the mistake.</text>
+  </g>
+</svg>

@@ -14,6 +14,7 @@ SRC = str(Path(__file__).resolve().parents[1] / "src")
 
 
 def run_hook(event, payload, root, **extra_env):
+    payload = {"cwd": str(root), **payload}
     # TORSYN_LLM=api with no key = no backend, so tests never spawn a real background compile.
     env = {**os.environ, "PYTHONPATH": SRC, "CLAUDE_PROJECT_DIR": str(root), "TORSYN_LLM": "api", **extra_env}
     for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "TORSYN_DISABLE"):
@@ -72,12 +73,21 @@ def test_fail_open_on_garbage_stdin(project):
     assert p.returncode == 0 and p.stdout == ""
 
 
-def test_no_torsyn_dir_is_noop(tmp_path):
-    env = {**os.environ, "PYTHONPATH": SRC, "CLAUDE_PROJECT_DIR": str(tmp_path)}
-    p = subprocess.run([sys.executable, "-m", "torsyn", "hook", "pre-tool-use"],
-                       input=json.dumps({"tool_name": "Bash", "tool_input": {"command": "x"}, "cwd": str(tmp_path)}),
-                       capture_output=True, text=True, env=env, timeout=30, cwd=tmp_path)
-    assert p.returncode == 0 and p.stdout == ""
+def test_works_in_any_folder_with_personal_lessons(tmp_path, isolated_home):
+    """Installed once for the user, the hooks work in folders that never ran `torsyn init`."""
+    lib = Library.personal()
+    lib.add(Rule(id="p1", requirement="Never force-push; use --force-with-lease.", status="active", scope="personal",
+                 check={"tools": ["Bash"], "match": [{"field": "command", "regex": r"git push.*(--force\b|-f\b)"}],
+                        "unless": [{"field": "command", "regex": "--force-with-lease"}]}))
+    lib.save()
+    folder = tmp_path / "anywhere"
+    folder.mkdir()
+    start = run_hook("session-start", {"cwd": str(folder)}, folder)["hookSpecificOutput"]["additionalContext"]
+    assert "1 personal" in start and "p1 (enforced, personal)" in start and folder.as_posix() in start
+    out = run_hook("pre-tool-use", {"cwd": str(folder), "tool_name": "Bash",
+                                    "tool_input": {"command": "git push --force"}}, folder)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert not (folder / ".torsyn").exists()
 
 
 def test_prompt_hook_reminds_and_never_guesses(project):
@@ -99,13 +109,13 @@ def test_session_start_shows_every_lesson_with_ids(project):
     lib.add(Rule(id="r2", requirement="Staging runs Postgres 14", kind="fact"))
     lib.save()
     text = run_hook("session-start", {}, project)["hookSpecificOutput"]["additionalContext"]
-    assert "Torsyn is active" in text and "- r1 (lesson) Run tests" in text and "- r2 (fact)" in text
+    assert "Torsyn is on" in text and "- r1 (lesson) Run tests" in text and "- r2 (fact)" in text
     assert "torsyn_record" in text and "trust the repo" in text
 
 
 def test_session_start_on_empty_library_still_teaches_recording(project):
     text = run_hook("session-start", {}, project)["hookSpecificOutput"]["additionalContext"]
-    assert "0 team lessons" in text and "torsyn_record" in text
+    assert "0 project lessons" in text and "torsyn_record" in text
 
 
 def test_session_start_points_to_search_when_index_is_full(project):

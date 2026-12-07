@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from torsyn.checks import _path_matches
-from torsyn.library import TORSYN_DIR, Library, Rule, now_iso
+from torsyn.library import PERSONAL, TORSYN_DIR, Library, Rule, home_dir, now_iso
 
 try:
     from torsyn.background import DF as _BG_DF, N_DOCS as _BG_N
@@ -229,9 +229,11 @@ CREATE TABLE IF NOT EXISTS seen (session_id TEXT, rule_id TEXT, ts TEXT, PRIMARY
 
 
 class Memory:
-    def __init__(self, root: Path | str):
-        self.root = Path(root)
-        self.dir = self.root / TORSYN_DIR
+    def __init__(self, root: Path | str | None):
+        """Local state lives in the project's .torsyn/ when it has one, else in the personal home."""
+        self.root = Path(root) if root else None
+        proj = self.root / TORSYN_DIR if self.root else None
+        self.dir = proj if proj is not None and proj.is_dir() else home_dir()
         self.dir.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(self.dir / STATE_FILE, timeout=5)
         self.db.executescript(SCHEMA)
@@ -417,8 +419,10 @@ class Memory:
 
 def rule_tag(rule: Rule) -> str:
     if rule.enforced:
-        return "enforced" if rule.mode == "block" else "warns"
-    return "fact" if rule.kind == "fact" else "lesson"
+        tag = "enforced" if rule.mode == "block" else "warns"
+    else:
+        tag = "fact" if rule.kind == "fact" else "lesson"
+    return tag + (", personal" if rule.scope == PERSONAL else "")
 
 
 def rule_line(rule: Rule, width: int = 240) -> str:

@@ -1,4 +1,8 @@
-"""The rule library: canonical, versioned, team-shared state in `.torsyn/library.json`.
+"""The rule library: canonical, versioned state in a `library.json`.
+
+Two libraries make up what an agent sees:
+* the project library, `<repo>/.torsyn/library.json`: the team's lessons, committed with the code;
+* the personal library, `~/.torsyn/library.json` (or $TORSYN_HOME): your own lessons, in every project.
 
 Every rule is both a memory (retrievable text) and, when enforceable, an antibody (a check).
 Superseding never deletes: the old rule gets `invalid_at` and `superseded_by` (bi-temporal,
@@ -18,6 +22,9 @@ from typing import Any, Iterable
 
 TORSYN_DIR = ".torsyn"
 LIBRARY_FILE = "library.json"
+HOME_ENV = "TORSYN_HOME"
+PERSONAL = "personal"   # Rule.scope of lessons in the personal library
+GITIGNORE = "state.sqlite*\nerrors.log\nconfig.json\nproposal*.json\n"
 
 # Rule statuses
 ACTIVE = "active"        # enforced check (and retrievable memory)
@@ -34,6 +41,69 @@ def now_iso() -> str:
 
 def new_id(prefix: str = "r") -> str:
     return f"{prefix}_{secrets.token_hex(4)}"
+
+
+def home_dir() -> Path:
+    """Where personal lessons and shared local state live: $TORSYN_HOME or ~/.torsyn."""
+    env = os.environ.get(HOME_ENV)
+    return Path(env) if env else Path.home() / TORSYN_DIR
+
+
+def _same(a: Path, b: Path) -> bool:
+    try:
+        return a.resolve() == b.resolve()
+    except OSError:
+        return False
+
+
+def _not_a_project(folder: Path) -> bool:
+    """The user's home folder (and the filesystem root) are never a project, even with a .git (dotfiles),
+    and ~/.torsyn is the personal library, not a project's."""
+    try:
+        user_home = Path.home()
+    except RuntimeError:
+        user_home = None
+    return (folder.parent == folder or (user_home is not None and _same(folder, user_home))
+            or _same(folder / TORSYN_DIR, home_dir()))
+
+
+def _ancestors(start: Path | str | None) -> list[Path]:
+    if not start:
+        return []
+    try:
+        p = Path(start).resolve()
+    except OSError:
+        return []
+    return [c for c in (p, *p.parents) if not _not_a_project(c)]
+
+
+def find_project(start: Path | str | None) -> Path | None:
+    """Nearest folder at or above `start` holding a project `.torsyn/` (never the personal home)."""
+    for cand in _ancestors(start):
+        if (cand / TORSYN_DIR).is_dir():
+            return cand
+    return None
+
+
+def git_root(start: Path | str | None) -> Path | None:
+    for cand in _ancestors(start):
+        if (cand / ".git").exists():
+            return cand
+    return None
+
+
+def project_for_writing(start: Path | str | None) -> Path | None:
+    """Where a project lesson goes: the existing project library, else the git repo's root."""
+    return find_project(start) or git_root(start)
+
+
+def ensure_project_dir(root: Path) -> Path:
+    d = root / TORSYN_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    gi = d / ".gitignore"
+    if not gi.exists():
+        gi.write_text(GITIGNORE, encoding="utf-8")
+    return d
 
 
 @dataclass
@@ -84,10 +154,16 @@ class Library:
     version: int = 0
     rules: list[Rule] = field(default_factory=list)
 
+    readonly: bool = False
+
     # ---------- persistence ----------
     @classmethod
     def load(cls, root: Path | str) -> "Library":
-        path = Path(root) / TORSYN_DIR / LIBRARY_FILE
+        """The project library of `root`."""
+        return cls.from_file(Path(root) / TORSYN_DIR / LIBRARY_FILE)
+
+    @classmethod
+    def from_file(cls, path: Path) -> "Library":
         if not path.exists():
             return cls(path=path)
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -97,7 +173,34 @@ class Library:
             rules=[Rule.from_dict(r) for r in data.get("rules", [])],
         )
 
+    @classmethod
+    def personal(cls) -> "Library":
+        lib = cls.from_file(home_dir() / LIBRARY_FILE)
+        for r in lib.rules:
+            r.scope = PERSONAL
+        return lib
+
+    @classmethod
+    def view(cls, project: Path | None) -> "Library":
+        """Everything an agent in `project` sees: the project's lessons, then your personal ones.
+        Read-only: changes go to the library a rule lives in (`owner`)."""
+        own = cls.load(project) if project else cls(path=home_dir() / LIBRARY_FILE)
+        mine = cls.personal()
+        seen = {r.id for r in own.rules}
+        return cls(path=own.path, version=own.version + mine.version,
+                   rules=own.rules + [r for r in mine.rules if r.id not in seen], readonly=True)
+
+    @classmethod
+    def owner(cls, project: Path | None, rule_id: str) -> "Library | None":
+        """The library (project first, then personal) that holds `rule_id`."""
+        for lib in ([cls.load(project)] if project else []) + [cls.personal()]:
+            if lib.get(rule_id) is not None:
+                return lib
+        return None
+
     def save(self) -> None:
+        if self.readonly:
+            raise RuntimeError("a combined view cannot be saved; save the library the rule lives in")
         self.version += 1
         self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = {

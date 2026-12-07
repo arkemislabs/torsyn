@@ -18,16 +18,18 @@ from pathlib import Path
 from typing import Any, Callable
 
 from torsyn import __version__
-from torsyn.library import TORSYN_DIR, Library, now_iso
+from torsyn.library import Library, find_project, home_dir, now_iso
 from torsyn.record import CHECK_TOOLS, record, retire
 
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 INSTRUCTIONS = (
-    "Torsyn is this repo's team memory and immune system for coding agents. When the user corrects you, "
+    "Torsyn is the memory and immune system for coding agents here. If no Torsyn lesson list is in your context, "
+    "call torsyn_list at the start of a task and follow the lessons that apply. When the user corrects you, "
     "states a rule, convention or preference, or asks you to remember something lasting, record it with "
     "torsyn_record after handling their request (one-off instructions such as 'for now' or 'this time' are not "
-    "lessons). Lessons are listed at session start; use torsyn_search when you need one that is not listed. "
+    "lessons); the user's own preferences for every project take scope 'personal'. Use torsyn_search when you need "
+    "a lesson that is not listed. "
     "Enforced checks block tool calls that repeat a corrected mistake."
 )
 
@@ -114,6 +116,8 @@ If a listed rule says the same thing or the opposite, use decision "supersede" w
 NOT SAVED, fix the regex or the cases (never weaken the rule) and call again; dry_run tests without saving. \
 Then tell the user in one line what you recorded."""
 
+_PROJECT_DIR = {"type": "string", "description": "Absolute path of the folder you are working in (recommended)."}
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "torsyn_record",
@@ -124,33 +128,40 @@ TOOLS: list[dict[str, Any]] = [
                 "rules": {"type": "array", "items": _RULE, "minItems": 1},
                 "decision": {"type": "string", "enum": ["add", "supersede"], "default": "add"},
                 "target_rule_id": {"type": "string", "description": "With supersede: the rule this replaces."},
+                "scope": {"type": "string", "enum": ["project", "personal"],
+                          "description": "project (default inside a repo): saved in the repo, shared with the team. "
+                                         "personal: the user's own preference, applies in every project."},
                 "correction": {"type": "string", "description": "The user's words, quoted (kept as the source)."},
                 "dry_run": {"type": "boolean", "description": "Validate and show the checks; save nothing."},
+                "project_dir": _PROJECT_DIR,
             },
             "required": ["rules"],
         },
     },
     {
+        "name": "torsyn_list",
+        "description": "The lessons for this project and the user's personal ones, with ids. Call it at the start of "
+                       "a task if no Torsyn lesson list is in your context yet. all=true lists every lesson.",
+        "inputSchema": {"type": "object", "properties": {"all": {"type": "boolean"}, "project_dir": _PROJECT_DIR}},
+        "annotations": {"readOnlyHint": True},
+    },
+    {
         "name": "torsyn_search",
-        "description": "Find the team's lessons about a topic. Use several words and synonyms (e.g. "
+        "description": "Find lessons about a topic. Use several words and synonyms (e.g. "
                        "'database migration schema alembic'). You judge which results apply.",
         "inputSchema": {
             "type": "object",
-            "properties": {"query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 30}},
+            "properties": {"query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 30},
+                           "project_dir": _PROJECT_DIR},
             "required": ["query"],
         },
         "annotations": {"readOnlyHint": True},
     },
     {
-        "name": "torsyn_list",
-        "description": "List every live lesson with its id (enforced checks, lessons and facts).",
-        "inputSchema": {"type": "object", "properties": {}},
-        "annotations": {"readOnlyHint": True},
-    },
-    {
         "name": "torsyn_show",
         "description": "Show one lesson in full: its check, test cases, triggers and where it came from.",
-        "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+        "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "project_dir": _PROJECT_DIR},
+                        "required": ["id"]},
         "annotations": {"readOnlyHint": True},
     },
     {
@@ -159,7 +170,7 @@ TOOLS: list[dict[str, Any]] = [
                        "applies; to change a lesson, use torsyn_record with decision 'supersede' instead.",
         "inputSchema": {
             "type": "object",
-            "properties": {"id": {"type": "string"}, "reason": {"type": "string"}},
+            "properties": {"id": {"type": "string"}, "reason": {"type": "string"}, "project_dir": _PROJECT_DIR},
             "required": ["id"],
         },
         "annotations": {"destructiveHint": True},
@@ -167,36 +178,37 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
-class NotSetUp(Exception):
-    pass
-
-
 class Server:
     def __init__(self, root: Path | None = None):
         self.fixed_root = root
 
     # ---------------------------------------------------------------- helpers
-    def root(self) -> Path:
-        """Resolved per call, so `torsyn init` after the server started still works."""
-        from torsyn.hooks import find_root
-
-        if self.fixed_root is not None and (self.fixed_root / TORSYN_DIR).is_dir():
+    def start(self, args: dict[str, Any] | None = None) -> Path:
+        """The folder the agent works in: the tool's project_dir, else the server's --root, else the
+        project dir the client exported, else the server's working directory."""
+        given = str((args or {}).get("project_dir") or "").strip()
+        if given and Path(given).is_dir():
+            return Path(given)
+        if self.fixed_root is not None:
             return self.fixed_root
-        root = find_root({"cwd": os.getcwd()})
-        if root is None:
-            raise NotSetUp("Torsyn is not set up in this repo. Ask the user to run `torsyn init` in the repo root.")
-        return root
+        env = os.environ.get("CLAUDE_PROJECT_DIR")
+        return Path(env) if env and Path(env).is_dir() else Path(os.getcwd())
+
+    def project(self, args: dict[str, Any] | None = None) -> Path | None:
+        return find_project(self.start(args))
 
     def _log(self, where: str) -> None:
         try:
-            with open(self.root() / TORSYN_DIR / "errors.log", "a", encoding="utf-8") as f:
+            d = home_dir()
+            d.mkdir(parents=True, exist_ok=True)
+            with open(d / "errors.log", "a", encoding="utf-8") as f:
                 f.write(f"[{now_iso()}] mcp {where}\n{traceback.format_exc()}\n")
         except Exception:  # noqa: BLE001
             pass
 
     # ---------------------------------------------------------------- tools
     def tool_record(self, args: dict[str, Any]) -> tuple[str, bool]:
-        out = record(self.root(), args, dry_run=bool(args.get("dry_run")))
+        out = record(self.start(args), args, dry_run=bool(args.get("dry_run")))
         return out.text, not out.ok
 
     def tool_search(self, args: dict[str, Any]) -> tuple[str, bool]:
@@ -209,8 +221,8 @@ class Server:
             k = min(max(int(args.get("k") or 8), 1), 30)
         except (TypeError, ValueError):
             k = 8
-        root = self.root()
-        lib = Library.load(root)
+        root = self.project(args)
+        lib = Library.view(root)
         mem = Memory(root)
         try:
             hits = mem.search(lib, query, k=k)
@@ -221,27 +233,32 @@ class Server:
                    "or torsyn_list to see them all.", False
         return "\n".join(rule_line(h.rule) for h in hits), False
 
-    def tool_list(self, _args: dict[str, Any]) -> tuple[str, bool]:
+    def tool_list(self, args: dict[str, Any]) -> tuple[str, bool]:
+        from torsyn.hooks import PRECEDENCE, load_config
         from torsyn.memory import Memory
 
-        root = self.root()
-        lib = Library.load(root)
+        root = self.project(args)
+        lib = Library.view(root)
+        budget = 10**7 if args.get("all") else int(load_config(root).get("index_chars", 4000))
         mem = Memory(root)
         try:
-            lines, _ = mem.index_lines(lib, max_chars=10**7)
+            lines, omitted = mem.index_lines(lib, max_chars=budget)
         finally:
             mem.close()
-        return ("\n".join(lines) if lines else "No lessons yet."), False
+        if not lines:
+            return "No lessons yet. Record one with torsyn_record when the user teaches you something lasting.", False
+        tail = [f"{omitted} more: torsyn_search finds them, or torsyn_list with all=true."] if omitted else []
+        return "\n".join(["Follow these; judge which apply. " + PRECEDENCE, *lines, *tail]), False
 
     def tool_show(self, args: dict[str, Any]) -> tuple[str, bool]:
-        lib = Library.load(self.root())
+        lib = Library.view(self.project(args))
         rule = lib.get(str(args.get("id") or "").strip())
         if rule is None:
             return f"No rule {args.get('id')!r}. torsyn_list shows the ids.", True
         return json.dumps(rule.to_dict(), indent=2, ensure_ascii=False), False
 
     def tool_retire(self, args: dict[str, Any]) -> tuple[str, bool]:
-        out = retire(self.root(), str(args.get("id") or ""), str(args.get("reason") or ""))
+        out = retire(self.start(args), str(args.get("id") or ""), str(args.get("reason") or ""))
         return out.text, not out.ok
 
     HANDLERS: dict[str, str] = {
@@ -298,8 +315,6 @@ class Server:
                 return _text("arguments must be an object.", True)
             try:
                 text, is_error = handler(args)
-            except NotSetUp as e:
-                return _text(str(e), True)
             except Exception as e:  # noqa: BLE001 - the agent gets the error, the server stays up
                 self._log(f"tools/call {name}")
                 return _text(f"Torsyn error in {name}: {type(e).__name__}: {e}. Nothing was changed by the "
