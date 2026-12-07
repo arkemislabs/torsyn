@@ -1,56 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="Torsyn: teach your AI coding agent once. It remembers, and it gets stopped before it repeats the mistake.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 270" width="960" height="270" role="img" aria-label="torsyn: immune system and memory for AI coding agents">
   <defs>
-    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="2.7" fill="#fff"/>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="2.1" height="3" fill="#fff"/>
     </pattern>
-    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="300">
-      <rect width="960" height="300" fill="url(#scan)"/>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="270">
+      <rect width="960" height="270" fill="url(#grille)"/>
     </mask>
-    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/>
-      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+    <filter id="bloom" x="-15%" y="-30%" width="130%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b"/>
+      <feFlood flood-color="#ff7a3d" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="halo"/>
+      <feComponentTransfer in="halo" result="halo2"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft"/>
+      <feMerge><feMergeNode in="halo2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-5%" y="-30%" width="110%" height="160%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
       <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <mask id="knock" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="300">
-      <rect width="960" height="300" fill="url(#scan)"/>
-      <path d="M168 104 L202 117 V150 C202 174 185 187 168 194 C151 187 134 174 134 150 V117 Z" fill="#000" stroke="#000" stroke-width="26" stroke-linejoin="round"/>
-    </mask>
-    <linearGradient id="word" x1="0" y1="70" x2="0" y2="170" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ff9100"/><stop offset="1" stop-color="#d500f9"/>
+    <clipPath id="shield"><path d="M128 44 L192 68 V126 C192 168 161 190 128 204 C95 190 64 168 64 126 V68 Z"/></clipPath>
+    <linearGradient id="mark" x1="64" y1="0" x2="192" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00b8ad"/><stop offset="0.55" stop-color="#e0249f"/>
+      <stop offset="1" stop-color="#e0200f"/>
     </linearGradient>
   </defs>
-  <g filter="url(#glow)">
-    <g mask="url(#knock)">
-      <line x1="40" y1="238" x2="92" y2="58" stroke="#3d5afe" stroke-width="14" stroke-linecap="round"/><line x1="65" y1="224" x2="117" y2="72" stroke="#7c4dff" stroke-width="14" stroke-linecap="round"/><line x1="90" y1="238" x2="142" y2="58" stroke="#d500f9" stroke-width="14" stroke-linecap="round"/><line x1="115" y1="224" x2="167" y2="72" stroke="#ff1744" stroke-width="14" stroke-linecap="round"/><line x1="140" y1="238" x2="192" y2="58" stroke="#ff5722" stroke-width="14" stroke-linecap="round"/><line x1="165" y1="224" x2="217" y2="72" stroke="#ff9100" stroke-width="14" stroke-linecap="round"/><line x1="190" y1="238" x2="242" y2="58" stroke="#ffd600" stroke-width="14" stroke-linecap="round"/>
-    </g>
-    <g mask="url(#crt)" fill="none" stroke="#d500f9" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M168 104 L202 117 V150 C202 174 185 187 168 194 C151 187 134 174 134 150 V117 Z" stroke-width="9"/>
-      <path d="M153 149 L164 160 L184 136" stroke-width="9"/>
-    </g>
-  </g>
-  <g transform="translate(330 66) scale(1.25) skewX(-14)" fill="none" stroke="#1a0b33" stroke-width="21" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="2" opacity="0.9">
-        <path transform="translate(0 0)" d="M8 8 H48 M28 8 V72"/>
-        <path transform="translate(74 0)" d="M22 8 H34 Q48 8 48 22 V58 Q48 72 34 72 H22 Q8 72 8 58 V22 Q8 8 22 8 Z"/>
-        <path transform="translate(148 0)" d="M8 72 V8 H34 Q48 8 48 22 V26 Q48 40 34 40 H8 M30 40 L48 72"/>
-        <path transform="translate(222 0)" d="M48 8 H22 Q8 8 8 22 V26 Q8 40 22 40 H34 Q48 40 48 54 V58 Q48 72 34 72 H8"/>
-        <path transform="translate(296 0)" d="M8 8 V26 Q8 40 22 40 H34 Q48 40 48 26 V8 M28 40 V72"/>
-        <path transform="translate(370 0)" d="M8 72 V8 L48 72 V8"/>
-      </g>
-  <g filter="url(#glow)">
-    <g mask="url(#crt)">
-      <g transform="translate(330 66) scale(1.25) skewX(-14)" fill="none" stroke="url(#word)" stroke-width="15"
-         stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="2">
-        <path transform="translate(0 0)" d="M8 8 H48 M28 8 V72"/>
-        <path transform="translate(74 0)" d="M22 8 H34 Q48 8 48 22 V58 Q48 72 34 72 H22 Q8 72 8 58 V22 Q8 8 22 8 Z"/>
-        <path transform="translate(148 0)" d="M8 72 V8 H34 Q48 8 48 22 V26 Q48 40 34 40 H8 M30 40 L48 72"/>
-        <path transform="translate(222 0)" d="M48 8 H22 Q8 8 8 22 V26 Q8 40 22 40 H34 Q48 40 48 54 V58 Q48 72 34 72 H8"/>
-        <path transform="translate(296 0)" d="M8 8 V26 Q8 40 22 40 H34 Q48 40 48 26 V8 M28 40 V72"/>
-        <path transform="translate(370 0)" d="M8 72 V8 L48 72 V8"/>
-      </g>
-    </g>
-  </g>
-  <g filter="url(#glow)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
-    <text x="322" y="228" font-size="21" font-weight="700" letter-spacing="1.5" fill="#2a1458">TEACH YOUR AI CODING AGENT ONCE.</text>
-    <text x="322" y="258" font-size="14.5" fill="#4a4560">it remembers, and it gets stopped before it repeats the mistake.</text>
-  </g>
+  <g filter="url(#bloom)"><g mask="url(#crt)"><g clip-path="url(#shield)"><line x1="-12" y1="232" x2="88" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="18" y1="232" x2="118" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="48" y1="232" x2="148" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="78" y1="232" x2="178" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="108" y1="232" x2="208" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="138" y1="232" x2="238" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="168" y1="232" x2="268" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="198" y1="232" x2="298" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="228" y1="232" x2="328" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/><line x1="258" y1="232" x2="358" y2="12" stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/></g></g></g>
+  <g filter="url(#bloom)"><g mask="url(#crt)"><g transform="translate(252 66) scale(1.28)" fill="none" stroke="#ff4a17" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M24 -24 V34 Q24 52 42 52 H52 M8 8 H52"/><path transform="translate(76 0)" d="M28 8 H52 Q72 8 72 28 V32 Q72 52 52 52 H28 Q8 52 8 32 V28 Q8 8 28 8 Z"/><path transform="translate(172 0)" d="M8 52 V28 Q8 8 28 8 H62"/><path transform="translate(258 0)" d="M70 8 H24 Q8 8 8 19 Q8 30 24 30 H54 Q70 30 70 41 Q70 52 54 52 H8"/><path transform="translate(352 0)" d="M8 8 V32 Q8 52 28 52 H70 M70 8 V70 Q70 90 50 90 H8"/><path transform="translate(446 0)" d="M8 52 V8 H50 Q70 8 70 28 V52"/></g></g></g>
+  <g filter="url(#bloom)"><g mask="url(#crt)"><text x="254" y="236" textLength="667" lengthAdjust="spacing" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif" font-size="17" font-weight="700" fill="#ff4a17">IMMUNE SYSTEM + MEMORY FOR AI CODING AGENTS</text></g></g>
 </svg>

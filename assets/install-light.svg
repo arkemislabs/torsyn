@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="960" height="250" role="img" aria-label="Install: paste the prompt into your coding agent. It installs torsyn, switches it on for every project, checks itself, and from then on every chat starts with your lessons.">
+  <defs>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="2.1" height="3" fill="#fff"/>
+    </pattern>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="250">
+      <rect width="960" height="250" fill="url(#grille)"/>
+    </mask>
+    <filter id="bloom" x="-15%" y="-30%" width="130%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b"/>
+      <feFlood flood-color="#ff7a3d" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="halo"/>
+      <feComponentTransfer in="halo" result="halo2"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft"/>
+      <feMerge><feMergeNode in="halo2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-5%" y="-30%" width="110%" height="160%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    
+  </defs>
+  <g filter="url(#bloom)"><g mask="url(#crt)"><path d="M160.39999999999998 22 H924 Q946 22 946 44 V210 Q946 232 924 232 H36 Q14 232 14 210 V44 Q14 22 36 22 H42" fill="none" stroke="#ff4a17" stroke-width="3.5"/><text x="55" y="28" textLength="92" lengthAdjust="spacing" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#ff4a17">INSTALL</text></g></g>
+  <g filter="url(#glow)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17"><text x="52" y="70" fill="#ff4a17" font-weight="700">&gt;</text><text x="84" y="70" fill="#ff4a17">paste the prompt below into your coding agent</text><text x="52" y="103" fill="#ff4a17" font-weight="700">1</text><text x="84" y="103" fill="#2a1708">it installs torsyn</text><text x="904" y="103" text-anchor="end" fill="#0a9a4a" font-weight="700">OK</text><text x="52" y="136" fill="#ff4a17" font-weight="700">2</text><text x="84" y="136" fill="#2a1708">switches it on for every project, in every tool it finds</text><text x="904" y="136" text-anchor="end" fill="#0a9a4a" font-weight="700">OK</text><text x="52" y="169" fill="#ff4a17" font-weight="700">3</text><text x="84" y="169" fill="#2a1708">checks itself with torsyn doctor</text><text x="904" y="169" text-anchor="end" fill="#0a9a4a" font-weight="700">OK</text><text x="52" y="202" fill="#ff4a17" font-weight="700">&gt;</text><text x="84" y="202" fill="#ff4a17">restart the app. from now on every chat starts with your lessons.</text></g>
+</svg>

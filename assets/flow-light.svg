@@ -1,24 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 230" width="960" height="230" role="img" aria-label="How it works: you correct the agent once; it saves the lesson, tested on examples; in every next chat npm install is blocked and pnpm install runs.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 236" width="960" height="236" role="img" aria-label="How it works: you correct the agent once; it saves the lesson, tested on examples; in every next chat npm install is blocked and pnpm install runs.">
   <defs>
-    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
-      <rect width="4" height="2.7" fill="#fff"/>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="2.1" height="3" fill="#fff"/>
     </pattern>
-    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="230">
-      <rect width="960" height="230" fill="url(#scan)"/>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="236">
+      <rect width="960" height="236" fill="url(#grille)"/>
     </mask>
-    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/>
-      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+    <filter id="bloom" x="-15%" y="-30%" width="130%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b"/>
+      <feFlood flood-color="#ff7a3d" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="halo"/>
+      <feComponentTransfer in="halo" result="halo2"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft"/>
+      <feMerge><feMergeNode in="halo2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-5%" y="-30%" width="110%" height="160%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
       <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     
   </defs>
-  <g filter="url(#glow)">
-    <g mask="url(#crt)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
-      <rect x="30" y="30" width="280" height="160" rx="12" fill="none" stroke="#304ffe" stroke-width="3"/><text x="50" y="68" font-size="15" font-weight="700" letter-spacing="1" fill="#304ffe">01 / YOU CORRECT IT</text><line x1="50" y1="84" x2="290" y2="84" stroke="#304ffe" stroke-width="1.5" opacity="0.6"/><path d="M316 104 L328 110 L316 116" fill="none" stroke="#4a4560" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="340" y="30" width="280" height="160" rx="12" fill="none" stroke="#aa00ff" stroke-width="3"/><text x="360" y="68" font-size="15" font-weight="700" letter-spacing="1" fill="#aa00ff">02 / IT SAVES THE LESSON</text><line x1="360" y1="84" x2="600" y2="84" stroke="#aa00ff" stroke-width="1.5" opacity="0.6"/><path d="M626 104 L638 110 L626 116" fill="none" stroke="#4a4560" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="650" y="30" width="280" height="160" rx="12" fill="none" stroke="#ef6c00" stroke-width="3"/><text x="670" y="68" font-size="15" font-weight="700" letter-spacing="1" fill="#ef6c00">03 / EVERY NEXT CHAT</text><line x1="670" y1="84" x2="910" y2="84" stroke="#ef6c00" stroke-width="1.5" opacity="0.6"/>
-    </g>
-    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
-      <text x="50" y="122" font-size="15" fill="#2a1458" xml:space="preserve">> no, we use pnpm here,</text><text x="50" y="156" font-size="15" fill="#2a1458" xml:space="preserve">  not npm.</text><text x="360" y="122" font-size="15" fill="#2a1458" xml:space="preserve">saved: use pnpm, not npm</text><text x="360" y="156" font-size="15" fill="#4a4560" xml:space="preserve">tested on 4 examples  ok</text><text x="670" y="122" font-size="15" fill="#d50000" xml:space="preserve">$ npm install</text><text x="910" y="122" text-anchor="end" font-size="13" font-weight="700" fill="#d50000">BLOCKED</text><text x="670" y="156" font-size="15" fill="#00a152" xml:space="preserve">$ pnpm install</text><text x="910" y="156" text-anchor="end" font-size="13" font-weight="700" fill="#00a152">OK</text>
-    </g>
-  </g>
+  <g filter="url(#bloom)"><g mask="url(#crt)"><path d="M252.79999999999998 22 H292 Q314 22 314 44 V196 Q314 218 292 218 H36 Q14 218 14 196 V44 Q14 22 36 22 H42" fill="none" stroke="#00b8ad" stroke-width="3.5"/><text x="55" y="28" textLength="185" lengthAdjust="spacing" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#00b8ad">YOU CORRECT IT</text><path d="M318 112 L326 120 L318 128" fill="none" stroke="#ff4a17" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M502.8 22 H608 Q630 22 630 44 V196 Q630 218 608 218 H352 Q330 218 330 196 V44 Q330 22 352 22 H358" fill="none" stroke="#e0249f" stroke-width="3.5"/><text x="371" y="28" textLength="119" lengthAdjust="spacing" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#e0249f">IT LEARNS</text><path d="M634 112 L642 120 L634 128" fill="none" stroke="#ff4a17" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M898.0 22 H924 Q946 22 946 44 V196 Q946 218 924 218 H668 Q646 218 646 196 V44 Q646 22 668 22 H674" fill="none" stroke="#e0200f" stroke-width="3.5"/><text x="687" y="28" textLength="198" lengthAdjust="spacing" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#e0200f">EVERY NEXT CHAT</text></g></g>
+  <g filter="url(#glow)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15.5"><text x="40" y="108" fill="#2a1708" xml:space="preserve">&gt; no, we use pnpm here,</text><text x="40" y="146" fill="#2a1708" xml:space="preserve">  not npm.</text><text x="356" y="108" fill="#2a1708" xml:space="preserve">saved: use pnpm, not npm</text><text x="356" y="146" fill="#6b5440" xml:space="preserve">tested on 4 examples</text><text x="606" y="146" text-anchor="end" font-weight="700" fill="#0a9a4a">OK</text><text x="672" y="108" fill="#2a1708" xml:space="preserve">$ npm install</text><text x="922" y="108" text-anchor="end" font-weight="700" fill="#e0200f">BLOCKED</text><text x="672" y="146" fill="#2a1708" xml:space="preserve">$ pnpm install</text><text x="922" y="146" text-anchor="end" font-weight="700" fill="#0a9a4a">OK</text></g>
 </svg>

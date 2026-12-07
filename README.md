@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-    <img src="assets/hero-light.svg" alt="Torsyn: teach your AI coding agent once. It remembers, and it gets stopped before it repeats the mistake." width="100%">
+    <img src="assets/hero-light.svg" alt="torsyn: immune system and memory for AI coding agents" width="100%">
   </picture>
 </p>
 
@@ -23,6 +23,13 @@ You tell your coding agent "no, we use pnpm here, not npm". It says sorry. Next 
 **Torsyn fixes that.** When you correct the agent, the agent writes the lesson down for itself. If the lesson can be checked, Torsyn also blocks the wrong action before it runs, in every future session. You don't change how you work, and you never have to mention Torsyn.
 
 ## Install: paste this into your coding agent
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/install-dark.svg">
+    <img src="assets/install-light.svg" alt="Install: paste the prompt into your coding agent. It installs torsyn, switches it on for every project, checks itself, and from then on every chat starts with your lessons." width="100%">
+  </picture>
+</p>
 
 Open Claude Code, Codex, OpenCode, Cursor, Gemini CLI or whatever agent you code with, paste the prompt below, and let it work. It installs Torsyn, switches it on for every project, checks that it works, and tells you if there is anything left for you to do (usually: restart the app).
 
