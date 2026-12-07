@@ -76,7 +76,7 @@ def esc(s: str) -> str:
 
 def text(x: float, y: float, s: str, color: str, size: float = 13, anchor: str = "middle", bold: bool = False,
          mono: bool = False) -> str:
-    font = f' font-family="{MONO}"' if mono else ""
+    font = f' font-family="{MONO}" xml:space="preserve"' if mono else ""
     weight = ' font-weight="700"' if bold else ""
     return f'<text x="{x:g}" y="{y:g}" font-size="{size}" text-anchor="{anchor}"{weight}{font} fill="{color}">{esc(s)}</text>'
 
@@ -89,6 +89,8 @@ def label(x: float, y: float, s: str, color: str, size: float = 13, anchor: str 
     w = label_width(s, size)
     if anchor == "middle":
         x -= w / 2
+    elif anchor == "end":
+        x -= w
     return (f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="700" textLength="{w:.0f}" '
             f'lengthAdjust="spacing" fill="{color}">{esc(s)}</text>')
 
@@ -271,11 +273,237 @@ def install(theme: str) -> str:
                t, lines, words)
 
 
+# ---------------------------------------------------------------- tags
+
+TAGS = ["MIT LICENSE", "PYTHON 3.10+", "ZERO DEPENDENCIES", "RUNS LOCALLY", "NO API KEY", "NO EXTRA MODEL"]
+
+
+def tags(theme: str) -> str:
+    t = THEMES[theme]
+    w, h, size, gap = 960, 44, 10.5, 10
+    widths = [label_width(s, size) + 28 for s in TAGS]
+    x = (w - sum(widths) - gap * (len(TAGS) - 1)) / 2
+    lines, words = [], []
+    for s, tw in zip(TAGS, widths):
+        lines.append(frame(x, 6, tw, 32, t["accent"], r=16, width=2)[0])
+        words.append(label(x + tw / 2, 26, s, t["fg"], size=size, anchor="middle"))
+        x += tw + gap
+    return svg(w, h, "MIT license. Python 3.10 or newer. Zero dependencies. Runs locally. No API key. No extra model.",
+               t, lines, words)
+
+
+# ---------------------------------------------------------------- a worked example
+
+def example(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 318
+    lines, words = [], []
+
+    def add(f: tuple[str, str | None]) -> None:
+        lines.append(f[0])
+        if f[1]:
+            words.append(f[1])
+
+    # 1: you correct it
+    add(frame(20, 20, 290, 278, t["cyan"], "1 TODAY"))
+    add(frame(40, 52, 250, 84, t["cyan"], r=12))
+    words += [label(56, 76, "YOU", t["cyan"], size=11, anchor="start"),
+              text(56, 100, "no, never force-push.", t["fg"], anchor="start"),
+              text(56, 120, "use --force-with-lease.", t["fg"], anchor="start")]
+    add(frame(40, 150, 250, 126, t["fg"], r=12))
+    words += [label(56, 174, "AGENT", t["dim"], size=11, anchor="start"),
+              text(56, 198, "fixed. saved a lesson:", t["fg"], anchor="start"),
+              text(56, 218, "never force-push. it blocks", t["fg"], anchor="start"),
+              text(56, 238, "git push --force and -f", t["fg"], anchor="start", mono=True),
+              text(56, 258, "from now on", t["fg"], anchor="start")]
+    lines.append(arrow(314, 159, 331, 159, t["fg"]))
+
+    # 2: weeks later, the agent slips
+    add(frame(335, 20, 290, 278, t["fg"], "2 THREE WEEKS LATER"))
+    words += [label(480, 70, "A NEW CHAT. THE AGENT TRIES", t["dim"], size=11, anchor="middle"),
+              text(480, 98, "git push --force origin main", t["fg"], size=12.5, mono=True)]
+    lines.append(arrow(480, 112, 480, 146, t["red"]))
+    add(frame(355, 152, 250, 124, t["red"], r=12))
+    words += [label(480, 180, "BLOCKED BEFORE IT RUNS", t["red"], size=11.5, anchor="middle"),
+              text(480, 208, "never force-push;", t["fg"]),
+              text(480, 228, "use --force-with-lease.", t["fg"]),
+              text(480, 256, "the agent is told why", t["dim"], size=12)]
+    lines.append(arrow(629, 159, 646, 159, t["fg"]))
+
+    # 3: it does it right
+    add(frame(650, 20, 290, 278, t["accent"], "3 IT CORRECTS ITSELF"))
+    words += [label(795, 70, "THE AGENT RUNS INSTEAD", t["dim"], size=11, anchor="middle"),
+              text(795, 98, "git push --force-with-lease", t["fg"], size=12.5, mono=True),
+              text(795, 118, "origin main", t["fg"], size=12.5, mono=True)]
+    add(frame(670, 152, 250, 124, t["accent"], r=12))
+    words += [text(795, 194, "you said nothing.", t["fg"]),
+              text(795, 214, "the lesson you gave once", t["fg"]),
+              text(795, 234, "did the work.", t["fg"])]
+    return svg(w, h, "Example. Today you say: no, never force-push, use --force-with-lease, and the agent saves the "
+                     "lesson. Three weeks later a new chat tries git push --force; it is blocked before it runs and the "
+                     "agent is told why. It runs git push --force-with-lease instead, without you saying anything.",
+               t, lines, words)
+
+
+# ---------------------------------------------------------------- how a correction becomes a check
+
+def lesson(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 312
+    lines, words = [], []
+
+    def add(f: tuple[str, str | None]) -> None:
+        lines.append(f[0])
+        if f[1]:
+            words.append(f[1])
+
+    cols = [(20, 176, "YOUR WORDS", t["cyan"]), (216, 196, "THE LESSON", t["fg"]),
+            (432, 218, "THE CHECK", t["fg"]), (670, 270, "TESTED FIRST", t["accent"])]
+    for i, (x, cw, name, col) in enumerate(cols):
+        add(frame(x, 22, cw, 230, col, name))
+        if i < 3:
+            nx = cols[i + 1][0]
+            lines.append(arrow(x + cw + 3, 137, nx - 4, 137, t["fg"]))
+    words += [text(108, 110, "“no, never", t["fg"]), text(108, 132, "force-push. use", t["fg"]),
+              text(108, 154, "--force-with-lease.”", t["fg"]), text(108, 196, "said once, in chat", t["dim"], size=12)]
+    words += [text(314, 92, "never force-push;", t["fg"]), text(314, 114, "use --force-with-lease", t["fg"]),
+              text(314, 160, "written by your agent,", t["dim"], size=12), text(314, 180, "in your words, with", t["dim"], size=12),
+              text(314, 200, "the files and commands", t["dim"], size=12), text(314, 220, "it is about", t["dim"], size=12)]
+    for j, (k, v) in enumerate([("on", "a shell command"), ("blocks", "git push … --force"), ("", "git push … -f"),
+                                ("unless", "--force-with-lease")]):
+        y = 82 + j * 30 + (12 if j == 3 else 0)
+        if k:
+            words.append(label(452, y, k.upper(), t["dim"], size=10.5, anchor="start"))
+        words.append(text(518, y, v, t["fg"], size=12, anchor="start", mono=True))
+    words += [text(541, 208, "a plain pattern: no AI", t["dim"], size=12), text(541, 228, "runs when it is checked", t["dim"], size=12)]
+    cases = [("git push --force", "block"), ("git push -f", "block"),
+             ("git push --force-with-lease", "allow"), ("git push origin main", "allow")]
+    for j, (cmd, verdict) in enumerate(cases):
+        y = 84 + j * 30
+        words.append(text(690, y, cmd, t["fg"], size=11.5, anchor="start", mono=True))
+        words.append(label(920, y, verdict.upper(), t["red"] if verdict == "block" else t["dim"], size=10.5, anchor="end"))
+    lines.append(f'<path d="M690 206 H920" stroke="{t["dim"]}" stroke-width="1.5" stroke-dasharray="2 6"/>')
+    words += [text(805, 230, "every example must come out right", t["fg"], size=12)]
+    words.append(text(480, 290, "if any example comes out wrong, nothing is saved and the agent is told exactly what to fix",
+                      t["dim"], size=12.5))
+    return svg(w, h, "How a correction becomes a check: your words become a lesson written by your agent, the lesson "
+                     "becomes a plain pattern check, and it is tested on examples (git push --force: block, git push -f: "
+                     "block, git push --force-with-lease: allow, git push origin main: allow) before it is saved.",
+               t, lines, words)
+
+
+# ---------------------------------------------------------------- where lessons live
+
+def person(cx: float, cy: float, color: str) -> str:
+    return (f'<circle cx="{cx:g}" cy="{cy - 8:g}" r="7" stroke="{color}" stroke-width="2.5"/>'
+            f'<path d="M{cx - 13:g} {cy + 16:g} Q{cx - 13:g} {cy + 3:g} {cx:g} {cy + 3:g} Q{cx + 13:g} {cy + 3:g} '
+            f'{cx + 13:g} {cy + 16:g}" stroke="{color}" stroke-width="2.5"/>')
+
+
+def where(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 300
+    lines, words = [], []
+
+    def add(f: tuple[str, str | None]) -> None:
+        lines.append(f[0])
+        if f[1]:
+            words.append(f[1])
+
+    # project lessons
+    add(frame(20, 20, 450, 240, t["accent"], "PROJECT LESSONS"))
+    add(frame(42, 56, 210, 92, t["fg"], r=12))
+    words += [label(58, 80, "YOUR REPO", t["dim"], size=11, anchor="start"),
+              text(58, 104, "my-app/", t["fg"], size=12, anchor="start", mono=True),
+              text(58, 124, "  .torsyn/library.json", t["accent"], size=12, anchor="start", mono=True)]
+    lines.append(arrow(258, 102, 300, 102, t["accent"]))
+    words.append(text(279, 92, "commit", t["accent"], size=11.5))
+    for cx in (330, 380, 430):
+        lines.append(person(cx, 98, t["fg"]))
+    words += [text(380, 140, "every teammate's agent", t["fg"], size=12), text(380, 158, "learns it too", t["fg"], size=12)]
+    words += [label(42, 196, "FOR EXAMPLE", t["dim"], size=10.5, anchor="start"),
+              text(42, 220, "“use pnpm here, not npm”", t["fg"], size=12.5, anchor="start"),
+              text(42, 242, "“migrations go in db/migrations”", t["fg"], size=12.5, anchor="start")]
+
+    # personal lessons
+    add(frame(490, 20, 450, 240, t["cyan"], "PERSONAL LESSONS"))
+    add(frame(512, 56, 210, 92, t["fg"], r=12))
+    words += [label(528, 80, "YOUR COMPUTER", t["dim"], size=11, anchor="start"),
+              text(528, 104, "~/.torsyn/", t["fg"], size=12, anchor="start", mono=True),
+              text(528, 124, "  library.json", t["cyan"], size=12, anchor="start", mono=True)]
+    lines.append(f'<path d="M722 102 H750 M750 70 V134" stroke="{t["cyan"]}" stroke-width="2.5"/>')
+    for j, name in enumerate(["project a", "project b", "any project"]):
+        y = 70 + j * 32
+        lines.append(arrow(750, y, 790, y, t["cyan"]))
+        lines.append(frame(794, y - 13, 124, 26, t["fg"], r=13, width=2)[0])
+        words.append(text(856, y + 4.5, name, t["fg"], size=11.5))
+    words += [text(856, 178, "follows you everywhere", t["fg"], size=12)]
+    words += [label(512, 196, "FOR EXAMPLE", t["dim"], size=10.5, anchor="start"),
+              text(512, 220, "“explain changes in plain words”", t["fg"], size=12.5, anchor="start"),
+              text(512, 242, "“ask before deleting files”", t["fg"], size=12.5, anchor="start")]
+    words.append(text(480, 288, "your agent decides: a lesson about this code goes in the project; a lesson about you "
+                                "goes in your personal library", t["dim"], size=12.5))
+    return svg(w, h, "Where lessons live: project lessons are saved in the repo in .torsyn/library.json, so committing it "
+                     "teaches every teammate's agent. Personal lessons are saved in ~/.torsyn on your computer and follow "
+                     "you into every project.", t, lines, words)
+
+
+# ---------------------------------------------------------------- results
+
+def results(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 200
+    lines, words = [], []
+    tiles = [("17 / 17", 17 / 17, ["real lessons the agent", "saved from chat"]),
+             ("0 / 14", 0.0, ["remarks that only sounded", "like rules, saved by mistake"]),
+             ("32 / 35", 32 / 35, ["test actions the agent's", "rules judged right"]),
+             ("100%", 1.0, ["times it picked the right", "lessons for a new request"])]
+    tw, gap = 215, 20
+    for i, (big, frac, sub) in enumerate(tiles):
+        x = 20 + i * (tw + gap)
+        lines.append(frame(x, 14, tw, 172, t["fg"])[0])
+        words.append(f'<text x="{x + 20}" y="72" font-size="38" font-weight="700" fill="{t["fg"]}">{big}</text>')
+        words += [text(x + 20, 104, sub[0], t["dim"], size=12.5, anchor="start"),
+                  text(x + 20, 124, sub[1], t["dim"], size=12.5, anchor="start")]
+        track = tw - 40
+        lines.append(f'<path d="M{x + 20} 156 H{x + 20 + track}" stroke="{t["dim"]}" stroke-width="6" opacity="0.35"/>')
+        if frac > 0:
+            lines.append(f'<path d="M{x + 20} 156 H{x + 20 + track * frac:.1f}" stroke="{t["accent"]}" stroke-width="6"/>')
+    return svg(w, h, "Results with real Claude agents: 17 of 17 real lessons saved; 0 of 14 rule-sounding remarks saved "
+                     "by mistake; 32 of 35 test actions judged right by the agent's rules; the right lessons picked for a "
+                     "new request every time.", t, lines, words)
+
+
+# ---------------------------------------------------------------- the mark on its own (avatar, favicon)
+
+def mark() -> str:
+    d, _ = LETTERS["o"]
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" '
+            'aria-label="torsyn">\n  <path transform="translate(20 23)" d="' + d + '" fill="none" stroke="#e8590c" '
+            'stroke-width="15" stroke-linejoin="round"/>\n</svg>\n')
+
+
+def social() -> str:
+    """1280 x 640 card for the repository's social preview (has a background: it is shown as a photo)."""
+    t = THEMES["dark"]
+    inner = hero("dark").split("\n", 1)[1].rsplit("</svg>", 1)[0]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">\n'
+            f'  <rect width="1280" height="640" fill="#0b0f16"/>\n'
+            f'  <svg x="80" y="150" width="1120" height="268" viewBox="0 0 960 230">{inner}</svg>\n'
+            f'  <text x="640" y="500" text-anchor="middle" font-family="{SANS}" font-size="30" fill="{t["dim"]}">'
+            f'Teach your AI coding agent once.</text>\n</svg>\n')
+
+
+PICTURES = (("hero", hero), ("tags", tags), ("compare", compare), ("install", install), ("how-it-works", architecture),
+            ("lesson", lesson), ("where", where), ("example", example), ("results", results))
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for old in OUT.glob("*.svg"):
         old.unlink()
     for theme in THEMES:
-        for name, make in (("hero", hero), ("compare", compare), ("how-it-works", architecture), ("install", install)):
+        for name, make in PICTURES:
             (OUT / f"{name}-{theme}.svg").write_text(make(theme), encoding="utf-8")
+    (OUT / "mark.svg").write_text(mark(), encoding="utf-8")
+    (OUT / "social.svg").write_text(social(), encoding="utf-8")
     print("wrote", sorted(p.name for p in OUT.glob("*.svg")))

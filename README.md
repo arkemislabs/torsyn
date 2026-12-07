@@ -6,10 +6,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e8590c"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-e8590c">
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-e8590c">
-  <img alt="Runs locally, no API key" src="https://img.shields.io/badge/runs-locally%2C%20no%20API%20key-e8590c">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/tags-dark.svg">
+    <img src="assets/tags-light.svg" alt="MIT license. Python 3.10 or newer. Zero dependencies. Runs locally. No API key. No extra model." width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -94,13 +94,32 @@ After that, Torsyn is simply on. Every new chat starts with your lessons, in eve
 - **It reminds the agent at the right moment.** A lesson about database migrations shows up right before the agent touches a migration file.
 - **It knows what belongs where.** Lessons about a project are saved in that project, in `.torsyn/library.json`; commit it and your whole team's agents learn from it. Your own habits ("explain changes in plain words") are saved once for you and follow you into every project.
 
+### How a correction becomes a check
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/lesson-dark.svg">
+    <img src="assets/lesson-light.svg" alt="Your words become a lesson written by your agent, the lesson becomes a plain pattern check, and the check is tested on examples before it is saved; if any example comes out wrong, nothing is saved." width="100%">
+  </picture>
+</p>
+
+### Where lessons live
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/where-dark.svg">
+    <img src="assets/where-light.svg" alt="Project lessons are saved in the repo in .torsyn/library.json, so committing it teaches every teammate's agent. Personal lessons are saved in ~/.torsyn on your computer and follow you into every project." width="100%">
+  </picture>
+</p>
+
 ## Example
 
-> **You:** no, never force-push. Use --force-with-lease.
->
-> **Agent:** Fixed. Saved a rule to Torsyn: never force-push; use --force-with-lease (blocks `git push --force` and `git push -f`).
-
-Weeks later, in a new chat, the agent tries `git push --force origin main`. Torsyn blocks it before it runs and tells the agent why. The agent uses `--force-with-lease` instead.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/example-dark.svg">
+    <img src="assets/example-light.svg" alt="Today you say: no, never force-push, use --force-with-lease, and the agent saves the lesson. Three weeks later a new chat tries git push --force; it is blocked before it runs and the agent is told why. It runs git push --force-with-lease instead, without you saying anything." width="100%">
+  </picture>
+</p>
 
 ## Works with
 
@@ -148,6 +167,13 @@ Mostly you do nothing: correct the agent and it takes care of the rest. You can 
 ## How well it works
 
 We tested it with real Claude agents having ordinary conversations:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.svg">
+    <img src="assets/results-light.svg" alt="17 of 17 real lessons saved; 0 of 14 rule-sounding remarks saved by mistake; 32 of 35 test actions judged right; the right lessons picked for a new request every time." width="100%">
+  </picture>
+</p>
 
 | Test | Result |
 |---|---|

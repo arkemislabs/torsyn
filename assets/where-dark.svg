@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="Where lessons live: project lessons are saved in the repo in .torsyn/library.json, so committing it teaches every teammate's agent. Personal lessons are saved in ~/.torsyn on your computer and follow you into every project.">
+  <defs>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="2.1" height="3" fill="#fff"/>
+    </pattern>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="300">
+      <rect width="960" height="300" fill="url(#grille)"/>
+    </mask>
+    <filter id="bloom" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b"/>
+      <feFlood flood-color="#ff9e3d" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="halo"/>
+      <feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope="0.7"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft"/>
+      <feMerge><feMergeNode in="h2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-5%" y="-40%" width="110%" height="180%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.55"/></feComponentTransfer>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#bloom)"><g mask="url(#crt)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M218 20 H456 Q470 20 470 34 V246 Q470 260 456 260 H34 Q20 260 20 246 V34 Q20 20 34 20 H42" stroke="#ffb238" stroke-width="2.5"/>
+    <rect x="42" y="56" width="210" height="92" rx="12" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M258 102 L300 102 M293 95 L300 102 L293 109" stroke="#ffb238" stroke-width="2.5"/>
+    <circle cx="330" cy="90" r="7" stroke="#f3e4bb" stroke-width="2.5"/><path d="M317 114 Q317 101 330 101 Q343 101 343 114" stroke="#f3e4bb" stroke-width="2.5"/>
+    <circle cx="380" cy="90" r="7" stroke="#f3e4bb" stroke-width="2.5"/><path d="M367 114 Q367 101 380 101 Q393 101 393 114" stroke="#f3e4bb" stroke-width="2.5"/>
+    <circle cx="430" cy="90" r="7" stroke="#f3e4bb" stroke-width="2.5"/><path d="M417 114 Q417 101 430 101 Q443 101 443 114" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M698.4 20 H926 Q940 20 940 34 V246 Q940 260 926 260 H504 Q490 260 490 246 V34 Q490 20 504 20 H512" stroke="#43eedf" stroke-width="2.5"/>
+    <rect x="512" y="56" width="210" height="92" rx="12" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M722 102 H750 M750 70 V134" stroke="#43eedf" stroke-width="2.5"/>
+    <path d="M750 70 L790 70 M783 63 L790 70 L783 77" stroke="#43eedf" stroke-width="2.5"/>
+    <rect x="794" y="57" width="124" height="26" rx="13" stroke="#f3e4bb" stroke-width="2"/>
+    <path d="M750 102 L790 102 M783 95 L790 102 L783 109" stroke="#43eedf" stroke-width="2.5"/>
+    <rect x="794" y="89" width="124" height="26" rx="13" stroke="#f3e4bb" stroke-width="2"/>
+    <path d="M750 134 L790 134 M783 127 L790 134 L783 141" stroke="#43eedf" stroke-width="2.5"/>
+    <rect x="794" y="121" width="124" height="26" rx="13" stroke="#f3e4bb" stroke-width="2"/>
+  </g></g>
+  <g filter="url(#glow)" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif">
+    <text x="52" y="24.5" font-size="13" font-weight="700" textLength="156" lengthAdjust="spacing" fill="#ffb238">PROJECT LESSONS</text>
+    <text x="58" y="80" font-size="11" font-weight="700" textLength="79" lengthAdjust="spacing" fill="#a99c7c">YOUR REPO</text>
+    <text x="58" y="104" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">my-app/</text>
+    <text x="58" y="124" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#ffb238">  .torsyn/library.json</text>
+    <text x="279" y="92" font-size="11.5" text-anchor="middle" fill="#ffb238">commit</text>
+    <text x="380" y="140" font-size="12" text-anchor="middle" fill="#f3e4bb">every teammate's agent</text>
+    <text x="380" y="158" font-size="12" text-anchor="middle" fill="#f3e4bb">learns it too</text>
+    <text x="42" y="196" font-size="10.5" font-weight="700" textLength="92" lengthAdjust="spacing" fill="#a99c7c">FOR EXAMPLE</text>
+    <text x="42" y="220" font-size="12.5" text-anchor="start" fill="#f3e4bb">“use pnpm here, not npm”</text>
+    <text x="42" y="242" font-size="12.5" text-anchor="start" fill="#f3e4bb">“migrations go in db/migrations”</text>
+    <text x="522" y="24.5" font-size="13" font-weight="700" textLength="166" lengthAdjust="spacing" fill="#43eedf">PERSONAL LESSONS</text>
+    <text x="528" y="80" font-size="11" font-weight="700" textLength="114" lengthAdjust="spacing" fill="#a99c7c">YOUR COMPUTER</text>
+    <text x="528" y="104" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#f3e4bb">~/.torsyn/</text>
+    <text x="528" y="124" font-size="12" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" xml:space="preserve" fill="#43eedf">  library.json</text>
+    <text x="856" y="74.5" font-size="11.5" text-anchor="middle" fill="#f3e4bb">project a</text>
+    <text x="856" y="106.5" font-size="11.5" text-anchor="middle" fill="#f3e4bb">project b</text>
+    <text x="856" y="138.5" font-size="11.5" text-anchor="middle" fill="#f3e4bb">any project</text>
+    <text x="856" y="178" font-size="12" text-anchor="middle" fill="#f3e4bb">follows you everywhere</text>
+    <text x="512" y="196" font-size="10.5" font-weight="700" textLength="92" lengthAdjust="spacing" fill="#a99c7c">FOR EXAMPLE</text>
+    <text x="512" y="220" font-size="12.5" text-anchor="start" fill="#f3e4bb">“explain changes in plain words”</text>
+    <text x="512" y="242" font-size="12.5" text-anchor="start" fill="#f3e4bb">“ask before deleting files”</text>
+    <text x="480" y="288" font-size="12.5" text-anchor="middle" fill="#a99c7c">your agent decides: a lesson about this code goes in the project; a lesson about you goes in your personal library</text>
+  </g>
+</svg>

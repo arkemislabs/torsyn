@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 44" width="960" height="44" role="img" aria-label="MIT license. Python 3.10 or newer. Zero dependencies. Runs locally. No API key. No extra model.">
+  <defs>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <rect width="2.1" height="3" fill="#fff"/>
+    </pattern>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="44">
+      <rect width="960" height="44" fill="url(#grille)"/>
+    </mask>
+    <filter id="bloom" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="b"/>
+      <feFlood flood-color="#ff8a50" result="c"/>
+      <feComposite in="c" in2="b" operator="in" result="halo"/>
+      <feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope="0.28"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft"/>
+      <feMerge><feMergeNode in="h2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-5%" y="-40%" width="110%" height="180%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.0"/></feComponentTransfer>
+      <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#bloom)"><g mask="url(#crt)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="51.8" y="6" width="120.4" height="32" rx="16" stroke="#e8590c" stroke-width="2"/>
+    <rect x="182.2" y="6" width="128.8" height="32" rx="16" stroke="#e8590c" stroke-width="2"/>
+    <rect x="321" y="6" width="170.8" height="32" rx="16" stroke="#e8590c" stroke-width="2"/>
+    <rect x="501.8" y="6" width="128.8" height="32" rx="16" stroke="#e8590c" stroke-width="2"/>
+    <rect x="640.6" y="6" width="112" height="32" rx="16" stroke="#e8590c" stroke-width="2"/>
+    <rect x="762.6" y="6" width="145.6" height="32" rx="16" stroke="#e8590c" stroke-width="2"/>
+  </g></g>
+  <g filter="url(#glow)" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif">
+    <text x="65.8" y="26" font-size="10.5" font-weight="700" textLength="92" lengthAdjust="spacing" fill="#2e1d10">MIT LICENSE</text>
+    <text x="196.2" y="26" font-size="10.5" font-weight="700" textLength="101" lengthAdjust="spacing" fill="#2e1d10">PYTHON 3.10+</text>
+    <text x="335" y="26" font-size="10.5" font-weight="700" textLength="143" lengthAdjust="spacing" fill="#2e1d10">ZERO DEPENDENCIES</text>
+    <text x="515.8" y="26" font-size="10.5" font-weight="700" textLength="101" lengthAdjust="spacing" fill="#2e1d10">RUNS LOCALLY</text>
+    <text x="654.6" y="26" font-size="10.5" font-weight="700" textLength="84" lengthAdjust="spacing" fill="#2e1d10">NO API KEY</text>
+    <text x="776.6" y="26" font-size="10.5" font-weight="700" textLength="118" lengthAdjust="spacing" fill="#2e1d10">NO EXTRA MODEL</text>
+  </g>
+</svg>
