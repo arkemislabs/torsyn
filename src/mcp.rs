@@ -26,36 +26,26 @@ use crate::{crew, lean};
 
 pub const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
-pub const INSTRUCTIONS: &str = "Torsyn is the memory and immune system for coding agents here. If no Torsyn lesson \
-list is in your context, call torsyn_list at the start of a task and follow the lessons that apply. When the user \
-corrects you, states a rule, convention or preference, or asks you to remember something lasting, record it with \
-torsyn_record after handling their request (one-off instructions such as 'for now' or 'this time' are not lessons); \
-the user's own preferences for every project take scope 'personal'. Knowledge about the code is kind 'fact', a \
-choice and why it was made is kind 'decision', and something that only holds for a while takes 'until'. When a save \
-shows an older lesson about the same thing, decide whether the new one replaces it (torsyn_retire with replaced_by) \
-or ask the user. Use torsyn_search when you need a lesson that is not listed. Enforced checks block tool calls that \
-repeat a corrected mistake. Size each request 0-3 (answer, change, feature, high stakes) and work at that size: \
-torsyn_playbook gives the playbook for each step and the brief for each crew persona. When command output ends with a \
-[torsyn: kept ...] line, torsyn_output with that id returns the full text or the lines matching a query.";
+pub const INSTRUCTIONS: &str = "Torsyn is this repo's memory and immune system. If no Torsyn lesson list is in your \
+context, call torsyn_list when a task starts and follow the lessons that apply. When the user corrects you, states a \
+rule, convention or preference, or asks you to remember something lasting, record it with torsyn_record after \
+handling the request (not one-off 'for now' instructions). Preferences for every project take scope 'personal'; \
+code knowledge is kind 'fact', a choice and its why is 'decision', a temporary one takes 'until'. When a save shows \
+an older lesson on the same thing, retire it (replaced_by) or ask the user. Size each request 0-3 (answer, change, \
+feature, high stakes) and work at that size; torsyn_playbook has the playbooks and persona briefs. Output ending in \
+[torsyn: kept ...] is shortened: torsyn_output returns the rest.";
 
-pub const RECORD_DESCRIPTION: &str = "Save what the user taught you so every future agent in this repo follows it. \
-Call it after handling the user's request whenever they correct you, state a rule, convention or preference, or ask \
-you to remember something lasting. Not for one-off instructions (\"for now\", \"this time\", \"just here\").\n\
-\n\
-One atomic rule per item; one message may hold several. A rule without a check is kept as memory (shown to agents, \
-never blocks). If the rule is checkable from a tool call, add a check and cases: the check is tested on its cases \
-before saving, and enforced afterwards. Enforce the checkable part of a mixed rule and keep the rest as memory. A \
-tool call violates when any \"match\" pattern hits and no \"unless\" pattern hits; match and unless may use \
-different fields (e.g. match content, unless file_path), and path_glob limits which files the check sees. Regexes \
-are Python re.search on the raw text, case-sensitive; (?i) and (?m) work; ^ and $ mean start/end of the whole text \
-unless (?m). Fields: command = the Bash command; content = text being written (Write, or only the new text of an \
-Edit: Edit cases put it in content too); file_path = target file; old_content = text an Edit replaces; any = whole \
-tool input. Catch common variants (flag order, long flags, other routes to the same mistake; Claude Code commits \
-with -m \"$(cat <<'EOF' ...)\") without matching unrelated work.\n\
-\n\
-If a listed rule says the same thing or the opposite, use decision \"supersede\" with its id. If the result says \
-NOT SAVED, fix the regex or the cases (never weaken the rule) and call again; dry_run tests without saving. Then \
-tell the user in one line what you recorded.";
+pub const RECORD_DESCRIPTION: &str = "Save what the user taught you so future agents here follow it. Call it after \
+handling their request when they correct you, state a rule, convention or preference, or ask you to remember \
+something lasting; not for one-off instructions (\"for now\", \"this time\").\n\
+One atomic rule per item. Without a check it is memory (shown, never blocks). If a tool call can show the rule \
+broken, add a check and cases: it is tested on the cases, then enforced. Enforce the checkable part of a mixed rule. \
+A call violates when any match hits and no unless hits; they may use different fields, and path_glob limits the \
+files. Regex: Python re.search, case-sensitive, ^ and $ = whole text unless (?m). Fields: command (Bash), content \
+(Write text, or an Edit's new text), file_path, old_content (an Edit's old text), any. Catch variants (flag order, \
+long flags, heredoc commit messages) without hitting unrelated work.\n\
+Same as or opposite to a listed rule: decision supersede with its id. NOT SAVED: fix the regex or cases (never \
+weaken the rule) and retry; dry_run only tests. Then tell the user in one line what you recorded.";
 
 fn str_list(description: Option<&str>) -> Value {
     let mut v = json!({"type": "array", "items": {"type": "string"}});
@@ -77,7 +67,7 @@ fn pattern_schema() -> Value {
 }
 
 fn project_dir_schema() -> Value {
-    json!({"type": "string", "description": "Absolute path of the folder you are working in (recommended)."})
+    json!({"type": "string", "description": "Absolute path of your working folder."})
 }
 
 fn rule_schema() -> Value {
@@ -86,34 +76,29 @@ fn rule_schema() -> Value {
         "properties": {
             "requirement": {"type": "string", "description": "One atomic rule or fact, in the user's words."},
             "kind": {"type": "string", "enum": ["rule", "fact", "decision"],
-                     "description": "rule = how to act; fact = what is true about the code or setup; decision = a \
-    choice that was made and why (put the why in rationale)."},
-            "until": {"type": "string", "description": "Optional: when it stops applying, if the user said so ('for \
-    this sprint', 'until the migration ships'): a date like 2027-01-31 or a span like 14d, 6w, 3 months. It is then \
-    dropped by itself."},
+                     "description": "rule: how to act; fact: true of the code; decision: a choice made (why in \
+    rationale)."},
+            "until": {"type": "string", "description": "When it stops applying, if said: 2027-01-31 or 14d, 6w, 3 \
+    months."},
             "importance": {"type": "number", "description": "0.2 style, 0.5 convention, 1.0 security or data loss."},
-            "rationale": {"type": "string", "description": "Why, if the user said."},
+            "rationale": {"type": "string"},
             "triggers": {
                 "type": "object",
-                "description": "Optional: files and commands where this matters. The lesson is then shown to the \
-    agent right before such a tool call (once per session).",
+                "description": "Show the lesson before tool calls on these.",
                 "properties": {
-                    "paths": str_list(Some("Globs relative to the repo root, e.g. migrations/**, **/*.tsx. **/ \
-    matches zero or more folders.")),
-                    "commands": str_list(Some("A command word or prefix, e.g. 'git push', 'npm'.")),
+                    "paths": str_list(Some("Repo-relative globs, e.g. migrations/**")),
+                    "commands": str_list(Some("Command prefixes, e.g. git push")),
                 },
             },
-            "keywords": str_list(Some("Optional: other words people would search for (synonyms, tools, task \
-    words) that the requirement doesn't say.")),
+            "keywords": str_list(Some("Search words the requirement lacks.")),
             "check": {
                 "type": "object",
-                "description": "Only if a regex over a tool call can judge the rule; then it is ENFORCED (the tool \
-    call is blocked). Facts and judgment calls get no check and are kept as memory.",
+                "description": "Only if a regex over a tool call can judge the rule; it is then enforced.",
                 "properties": {
                     "tools": {"type": "array", "items": {"type": "string", "enum": CHECK_TOOLS}},
-                    "path_glob": str_list(Some("Optional: only fire for these files.")),
-                    "match": {"type": "array", "items": pattern_schema(), "description": "Any match = violation."},
-                    "unless": {"type": "array", "items": pattern_schema(), "description": "Optional: any match = allowed."},
+                    "path_glob": str_list(None),
+                    "match": {"type": "array", "items": pattern_schema(), "description": "Any hit = violation."},
+                    "unless": {"type": "array", "items": pattern_schema(), "description": "Any hit = allowed."},
                     "message": {"type": "string", "description": "What to do instead."},
                     "mode": {"type": "string", "enum": ["block", "warn"]},
                 },
@@ -121,8 +106,7 @@ fn rule_schema() -> Value {
             },
             "cases": {
                 "type": "array",
-                "description": "Required with a check: at least 2 expect 'violate' and 2 expect 'ok' (the right \
-    way, or unrelated work that must not fire). Each case is a tool call: {tool, command | file_path + content, expect}.",
+                "description": "With a check: 2+ violate and 2+ ok (the right way, or unrelated work).",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -131,7 +115,7 @@ fn rule_schema() -> Value {
                         "file_path": {"type": "string"},
                         "content": {"type": "string"},
                         "old_content": {"type": "string"},
-                        "expect": {"type": "string", "enum": ["violate", "ok", "comply", "na"]},
+                        "expect": {"type": "string", "enum": ["violate", "ok"]},
                     },
                     "required": ["tool", "expect"],
                 },
@@ -160,12 +144,11 @@ fn spec_record() -> Value {
             "properties": {
                 "rules": {"type": "array", "items": rule_schema(), "minItems": 1},
                 "decision": {"type": "string", "enum": ["add", "supersede"], "default": "add"},
-                "target_rule_id": {"type": "string", "description": "With supersede: the rule this replaces."},
+                "target_rule_id": {"type": "string", "description": "With supersede: the id it replaces."},
                 "scope": {"type": "string", "enum": ["project", "personal"],
-                          "description": "project (default inside a repo): saved in the repo, shared with the team. \
-    personal: the user's own preference, applies in every project."},
-                "correction": {"type": "string", "description": "The user's words, quoted (kept as the source)."},
-                "dry_run": {"type": "boolean", "description": "Validate and show the checks; save nothing."},
+                          "description": "project (default): in the repo, shared. personal: the user's, every project."},
+                "correction": {"type": "string", "description": "The user's words, quoted."},
+                "dry_run": {"type": "boolean"},
                 "project_dir": project_dir_schema(),
             },
             "required": ["rules"],
@@ -176,8 +159,7 @@ fn spec_record() -> Value {
 fn spec_list() -> Value {
     json!({
         "name": "torsyn_list",
-        "description": "The lessons for this project and the user's personal ones, with ids. Call it at the start \
-    of a task if no Torsyn lesson list is in your context yet. all=true lists every lesson.",
+        "description": "This project's lessons and the user's personal ones, with ids. all=true lists every lesson.",
         "inputSchema": {"type": "object", "properties": {"all": {"type": "boolean"}, "project_dir": project_dir_schema()}},
         "annotations": {"readOnlyHint": true},
     })
@@ -186,8 +168,7 @@ fn spec_list() -> Value {
 fn spec_search() -> Value {
     json!({
         "name": "torsyn_search",
-        "description": "Find lessons about a topic. Use several words and synonyms (e.g. 'database migration \
-    schema alembic'). You judge which results apply.",
+        "description": "Find lessons on a topic. Use several words and synonyms; you judge which apply.",
         "inputSchema": {
             "type": "object",
             "properties": {"query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 30},
@@ -201,8 +182,7 @@ fn spec_search() -> Value {
 fn spec_show() -> Value {
     json!({
         "name": "torsyn_show",
-        "description": "Show one lesson in full: its check, test cases, triggers, where it came from, and the older \
-    versions it replaced.",
+        "description": "One lesson in full: check, cases, triggers, source and the versions it replaced.",
         "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "project_dir": project_dir_schema()},
                         "required": ["id"]},
         "annotations": {"readOnlyHint": true},
@@ -212,14 +192,12 @@ fn spec_show() -> Value {
 fn spec_retire() -> Value {
     json!({
         "name": "torsyn_retire",
-        "description": "Turn a lesson off (kept as history). When the user says it is wrong or no longer applies, \
-    or a newer lesson replaces it (pass replaced_by). To reword a lesson, use torsyn_record with decision 'supersede' \
-    instead.",
+        "description": "Turn a lesson off (kept as history) when it is wrong, no longer applies, or a newer one \
+    replaces it. To reword one, use torsyn_record with decision supersede.",
         "inputSchema": {
             "type": "object",
             "properties": {"id": {"type": "string"}, "reason": {"type": "string"},
-                           "replaced_by": {"type": "string", "description": "Optional: the id of the newer lesson \
-    that replaces this one (kept as history)."},
+                           "replaced_by": {"type": "string", "description": "The newer lesson's id."},
                            "project_dir": project_dir_schema()},
             "required": ["id"],
         },
@@ -230,10 +208,8 @@ fn spec_retire() -> Value {
 fn spec_playbook() -> Value {
     json!({
         "name": "torsyn_playbook",
-        "description": "Torsyn's engineering crew. With no name: how to size a request (0-3) and the list of \
-    playbooks and personas. With a name: that playbook's rules (think, plan, build, ui, react, backend, debug, tests, \
-    review, qa, ship, docs, lean, or the project's own) or one persona's brief (skeptic, architect, correctness, \
-    security, performance, maintainer, design, qa). Read a playbook when you start the step it covers.",
+        "description": "No name: how to size a request (0-3) and the playbook and persona names. A name: that \
+    playbook (read it when its step starts) or persona brief.",
         "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}, "project_dir": project_dir_schema()}},
         "annotations": {"readOnlyHint": true},
     })
@@ -242,8 +218,8 @@ fn spec_playbook() -> Value {
 fn spec_output() -> Value {
     json!({
         "name": "torsyn_output",
-        "description": "The full output of a command Torsyn shortened (its last line reads [torsyn: kept ... \
-    torsyn_output id=out_...]). Pass query to get only the lines containing any of its words, with line numbers.",
+        "description": "Full output of a command Torsyn shortened (id from its [torsyn: kept ...] line). query: \
+    only lines with any of its words, numbered.",
         "inputSchema": {
             "type": "object",
             "properties": {"id": {"type": "string"}, "query": {"type": "string"}},
