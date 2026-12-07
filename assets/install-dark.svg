@@ -1,26 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="960" height="250" role="img" aria-label="Install: paste the prompt into your coding agent. It installs torsyn, switches it on for every project, checks itself, and from then on every chat starts with your lessons.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 286" width="960" height="286" role="img" aria-label="Install: paste the prompt into your coding agent, it installs the torsyn command, torsyn setup switches it on in every coding tool it finds, and after a restart every chat uses it.">
   <defs>
     <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
       <rect width="2.1" height="3" fill="#fff"/>
     </pattern>
-    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="250">
-      <rect width="960" height="250" fill="url(#grille)"/>
+    <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="286">
+      <rect width="960" height="286" fill="url(#grille)"/>
     </mask>
-    <filter id="bloom" x="-15%" y="-30%" width="130%" height="160%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="b"/>
+    <filter id="bloom" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b"/>
       <feFlood flood-color="#ff9e3d" result="c"/>
       <feComposite in="c" in2="b" operator="in" result="halo"/>
-      <feComponentTransfer in="halo" result="halo2"><feFuncA type="linear" slope="0.75"/></feComponentTransfer>
-      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft"/>
-      <feMerge><feMergeNode in="halo2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope="0.7"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft"/>
+      <feMerge><feMergeNode in="h2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="glow" x="-5%" y="-30%" width="110%" height="160%">
-      <feGaussianBlur stdDeviation="1.6" result="b"/>
-      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.75"/></feComponentTransfer>
+    <filter id="glow" x="-5%" y="-40%" width="110%" height="180%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="0.55"/></feComponentTransfer>
       <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    
   </defs>
-  <g filter="url(#bloom)"><g mask="url(#crt)"><path d="M160.39999999999998 22 H924 Q946 22 946 44 V210 Q946 232 924 232 H36 Q14 232 14 210 V44 Q14 22 36 22 H42" fill="none" stroke="#fff1c4" stroke-width="3.5"/><text x="55" y="28" textLength="92" lengthAdjust="spacing" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#fff1c4">INSTALL</text></g></g>
-  <g filter="url(#glow)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17"><text x="52" y="70" fill="#fff1c4" font-weight="700">&gt;</text><text x="84" y="70" fill="#fff1c4">paste the prompt below into your coding agent</text><text x="52" y="103" fill="#fff1c4" font-weight="700">1</text><text x="84" y="103" fill="#ffe9b0">it installs torsyn</text><text x="904" y="103" text-anchor="end" fill="#5dff9c" font-weight="700">OK</text><text x="52" y="136" fill="#fff1c4" font-weight="700">2</text><text x="84" y="136" fill="#ffe9b0">switches it on for every project, in every tool it finds</text><text x="904" y="136" text-anchor="end" fill="#5dff9c" font-weight="700">OK</text><text x="52" y="169" fill="#fff1c4" font-weight="700">3</text><text x="84" y="169" fill="#ffe9b0">checks itself with torsyn doctor</text><text x="904" y="169" text-anchor="end" fill="#5dff9c" font-weight="700">OK</text><text x="52" y="202" fill="#fff1c4" font-weight="700">&gt;</text><text x="84" y="202" fill="#fff1c4">restart the app. from now on every chat starts with your lessons.</text></g>
+  <g filter="url(#bloom)"><g mask="url(#crt)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M134.8 24 H218 Q232 24 232 38 V114 Q232 128 218 128 H34 Q20 128 20 114 V38 Q20 24 34 24 H42" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M236 76 L252 76 M245 69 L252 76 L245 83" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M391.6 24 H454 Q468 24 468 38 V114 Q468 128 454 128 H270 Q256 128 256 114 V38 Q256 24 270 24 H278" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M472 76 L488 76 M481 69 L488 76 L481 83" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M617.2 24 H690 Q704 24 704 38 V114 Q704 128 690 128 H506 Q492 128 492 114 V38 Q492 24 506 24 H514" stroke="#ffb238" stroke-width="2.5"/>
+    <path d="M708 76 L724 76 M717 69 L724 76 L717 83" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M863.6 24 H926 Q940 24 940 38 V114 Q940 128 926 128 H742 Q728 128 728 114 V38 Q728 24 742 24 H750" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M598 128 V158" stroke="#ffb238" stroke-width="2.5"/>
+    <path d="M100.0 158 H860.0" stroke="#ffb238" stroke-width="2.5"/>
+    <path d="M100 158 L100 180 M93 173 L100 180 L107 173" stroke="#ffb238" stroke-width="2.5"/>
+    <rect x="20" y="184" width="160" height="44" rx="22" stroke="#ffb238" stroke-width="2.5"/>
+    <path d="M290 158 L290 180 M283 173 L290 180 L297 173" stroke="#ffb238" stroke-width="2.5"/>
+    <rect x="210" y="184" width="160" height="44" rx="22" stroke="#ffb238" stroke-width="2.5"/>
+    <path d="M480 158 L480 180 M473 173 L480 180 L487 173" stroke="#ffb238" stroke-width="2.5"/>
+    <rect x="400" y="184" width="160" height="44" rx="22" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M670 158 L670 180 M663 173 L670 180 L677 173" stroke="#ffb238" stroke-width="2.5"/>
+    <rect x="590" y="184" width="160" height="44" rx="22" stroke="#f3e4bb" stroke-width="2.5"/>
+    <path d="M860 158 L860 180 M853 173 L860 180 L867 173" stroke="#ffb238" stroke-width="2.5"/>
+    <rect x="780" y="184" width="160" height="44" rx="22" stroke="#f3e4bb" stroke-width="2.5"/>
+  </g></g>
+  <g filter="url(#glow)" font-family="Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif">
+    <text x="52" y="28.5" font-size="13" font-weight="700" textLength="73" lengthAdjust="spacing" fill="#f3e4bb">1 PASTE</text>
+    <text x="126" y="68" font-size="13" text-anchor="middle" fill="#f3e4bb">the prompt below into</text>
+    <text x="126" y="89" font-size="13" text-anchor="middle" fill="#f3e4bb">your coding agent</text>
+    <text x="288" y="28.5" font-size="13" font-weight="700" textLength="94" lengthAdjust="spacing" fill="#f3e4bb">2 INSTALL</text>
+    <text x="362" y="68" font-size="13" text-anchor="middle" fill="#f3e4bb">the agent installs</text>
+    <text x="362" y="89" font-size="13" text-anchor="middle" fill="#f3e4bb">the torsyn command</text>
+    <text x="524" y="28.5" font-size="13" font-weight="700" textLength="83" lengthAdjust="spacing" fill="#ffb238">3 SET UP</text>
+    <text x="598" y="68" font-size="13" text-anchor="middle" fill="#f3e4bb">torsyn setup switches it</text>
+    <text x="598" y="89" font-size="13" text-anchor="middle" fill="#f3e4bb">on in every tool it finds</text>
+    <text x="760" y="28.5" font-size="13" font-weight="700" textLength="94" lengthAdjust="spacing" fill="#f3e4bb">4 RESTART</text>
+    <text x="834" y="68" font-size="13" text-anchor="middle" fill="#f3e4bb">from then on, every chat</text>
+    <text x="834" y="89" font-size="13" text-anchor="middle" fill="#f3e4bb">uses it. nothing to type</text>
+    <text x="100" y="211" font-size="13" text-anchor="middle" fill="#ffb238">Claude Code</text>
+    <text x="290" y="211" font-size="13" text-anchor="middle" fill="#ffb238">Codex</text>
+    <text x="480" y="211" font-size="13" text-anchor="middle" fill="#f3e4bb">OpenCode</text>
+    <text x="670" y="211" font-size="13" text-anchor="middle" fill="#f3e4bb">Cursor</text>
+    <text x="860" y="211" font-size="13" text-anchor="middle" fill="#f3e4bb">Gemini CLI</text>
+    <text x="480" y="262" font-size="12.5" text-anchor="middle" fill="#a99c7c">all five get memory and lesson saving; Claude Code and Codex also block repeat mistakes</text>
+  </g>
 </svg>

@@ -6,10 +6,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ffd600?style=for-the-badge&labelColor=000000"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-ff9100?style=for-the-badge&labelColor=000000">
-  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-ff1744?style=for-the-badge&labelColor=000000">
-  <img alt="Runs locally, no API key" src="https://img.shields.io/badge/runs-locally%2C%20no%20API%20key-d500f9?style=for-the-badge&labelColor=000000">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e8590c"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-e8590c">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-e8590c">
+  <img alt="Runs locally, no API key" src="https://img.shields.io/badge/runs-locally%2C%20no%20API%20key-e8590c">
 </p>
 
 <p align="center">
@@ -18,16 +18,25 @@
 
 ---
 
-You tell your coding agent "no, we use pnpm here, not npm". It says sorry. Next week a new session runs `npm install` again. Notes files like `CLAUDE.md` help, but agents skim them, and nothing actually stops the mistake.
+## What it is
 
-**Torsyn fixes that.** When you correct the agent, the agent writes the lesson down for itself. If the lesson can be checked, Torsyn also blocks the wrong action before it runs, in every future session. You don't change how you work, and you never have to mention Torsyn.
+AI coding agents forget. You tell one "no, we use pnpm here, not npm", it says sorry, and next week a new chat runs `npm install` again. Notes files like `CLAUDE.md` help, but agents skim them, and nothing stops the mistake.
+
+Torsyn gives your agent a memory for your corrections and an immune system against repeating them. You correct the agent the way you already do; the agent saves the lesson itself. Every later chat starts with your lessons, and an action that repeats a corrected mistake is blocked before it runs. You never have to mention Torsyn.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/compare-dark.svg">
+    <img src="assets/compare-light.svg" alt="Without Torsyn you correct the agent again every few days. With Torsyn you correct it once: the lesson is saved, every chat opens knowing it, and the old mistake is blocked before it runs." width="100%">
+  </picture>
+</p>
 
 ## Install: paste this into your coding agent
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/install-dark.svg">
-    <img src="assets/install-light.svg" alt="Install: paste the prompt into your coding agent. It installs torsyn, switches it on for every project, checks itself, and from then on every chat starts with your lessons." width="100%">
+    <img src="assets/install-light.svg" alt="Install: paste the prompt into your coding agent, it installs the torsyn command, torsyn setup switches it on in every coding tool it finds, and after a restart every chat uses it." width="100%">
   </picture>
 </p>
 
@@ -71,12 +80,12 @@ Then restart your coding app. `torsyn setup --remove` takes out everything setup
 
 After that, Torsyn is simply on. Every new chat starts with your lessons, in every project, without you asking.
 
-## What happens after setup
+## How it works
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/flow-dark.svg">
-    <img src="assets/flow-light.svg" alt="You correct the agent once; it saves the lesson, tested on examples; in every next chat npm install is blocked and pnpm install runs." width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg">
+    <img src="assets/how-it-works-light.svg" alt="How it works: you teach your agent; the agent saves the lesson in Torsyn. Torsyn keeps project and personal lessons, puts them in front of the agent in every chat, and checks each command and edit, blocking one that repeats a corrected mistake." width="100%">
   </picture>
 </p>
 

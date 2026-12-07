@@ -1,7 +1,12 @@
-"""Draw the README art in an old-CRT style: phosphor glow, fine vertical aperture-grille lines, a
-hand-drawn rounded wordmark. No background, so it sits cleanly on GitHub; each picture comes in a dark
-and a light version and the README picks one with <picture>. Letters are drawn as strokes, so the art
-looks the same everywhere and needs no font.
+"""Draw the README art: one old-CRT style (phosphor bloom, fine vertical aperture-grille lines) used the
+same way everywhere, on a transparent background, in a dark and a light version.
+
+Style rules
+* Wordmark: rounded, extended lowercase letters drawn as strokes; the "o" is the shield (same stroke).
+* Diagram labels: bold caps; diagram text: plain sentence case. One sans for both, mono only for paths.
+* Colour means something: structure = phosphor; torsyn's actions = accent; you and your agent = cyan;
+  a blocked mistake = red. Nothing else gets colour.
+* Frames, arrows and the wordmark get the grille; small text only gets a soft glow, so it stays sharp.
 
 Run: python tools/make_art.py   (writes assets/*.svg)
 """
@@ -9,21 +14,20 @@ Run: python tools/make_art.py   (writes assets/*.svg)
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / "assets"
+SANS = "Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
-WIDE = "Verdana, 'DejaVu Sans', 'Segoe UI', sans-serif"
 
 THEMES = {
-    # phosphor: the main glow colour; ink: body text; dim: secondary text
-    "dark": {"phosphor": "#fff1c4", "halo": "#ff9e3d", "ink": "#ffe9b0", "dim": "#c9b98f",
-             "cyan": "#2ff5e4", "pink": "#ff5ad6", "red": "#ff3d2e", "green": "#5dff9c", "blur": 3.4, "halo_op": 0.75},
-    "light": {"phosphor": "#ff4a17", "halo": "#ff7a3d", "ink": "#2a1708", "dim": "#6b5440",
-              "cyan": "#00b8ad", "pink": "#e0249f", "red": "#e0200f", "green": "#0a9a4a", "blur": 2.4, "halo_op": 0.35},
+    "dark": {"fg": "#f3e4bb", "dim": "#a99c7c", "accent": "#ffb238", "cyan": "#43eedf", "red": "#ff5040",
+             "halo": "#ff9e3d", "blur": 3.2, "halo_op": 0.7, "glow_op": 0.55},
+    "light": {"fg": "#2e1d10", "dim": "#7d6a58", "accent": "#e8590c", "cyan": "#00897b", "red": "#d32f2f",
+              "halo": "#ff8a50", "blur": 2.2, "halo_op": 0.28, "glow_op": 0.0},
 }
 
-# Rounded, extended lowercase letters (x-height 60; stroke centres at y 8 and 52). (path, advance)
+# Wordmark letters: x-height 60, stroke centres at y 8 and 52.  (path, advance)
 LETTERS = {
     "t": ("M24 -24 V34 Q24 52 42 52 H52 M8 8 H52", 60),
-    "o": ("M28 8 H52 Q72 8 72 28 V32 Q72 52 52 52 H28 Q8 52 8 32 V28 Q8 8 28 8 Z", 80),
+    "o": ("M24 8 H56 Q72 8 72 24 V34 Q72 50 40 62 Q8 50 8 34 V24 Q8 8 24 8 Z", 80),  # the shield
     "r": ("M8 52 V28 Q8 8 28 8 H62", 70),
     "s": ("M70 8 H24 Q8 8 8 19 Q8 30 24 30 H54 Q70 30 70 41 Q70 52 54 52 H8", 78),
     "y": ("M8 8 V32 Q8 52 28 52 H70 M70 8 V70 Q70 90 50 90 H8", 78),
@@ -31,16 +35,9 @@ LETTERS = {
 }
 
 
-def word_path(text: str, gap: int = 16) -> tuple[str, int]:
-    parts, x = [], 0
-    for ch in text:
-        d, adv = LETTERS[ch]
-        parts.append(f'<path transform="translate({x} 0)" d="{d}"/>')
-        x += adv + gap
-    return "".join(parts), x - gap
+# ---------------------------------------------------------------- primitives
 
-
-def defs(t: dict, w: int, h: int, extra: str = "") -> str:
+def defs(t: dict, w: int, h: int) -> str:
     return f"""<defs>
     <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
       <rect width="2.1" height="3" fill="#fff"/>
@@ -48,134 +45,230 @@ def defs(t: dict, w: int, h: int, extra: str = "") -> str:
     <mask id="crt" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}">
       <rect width="{w}" height="{h}" fill="url(#grille)"/>
     </mask>
-    <filter id="bloom" x="-15%" y="-30%" width="130%" height="160%">
+    <filter id="bloom" x="-10%" y="-30%" width="120%" height="160%">
       <feGaussianBlur in="SourceGraphic" stdDeviation="{t['blur']}" result="b"/>
       <feFlood flood-color="{t['halo']}" result="c"/>
       <feComposite in="c" in2="b" operator="in" result="halo"/>
-      <feComponentTransfer in="halo" result="halo2"><feFuncA type="linear" slope="{t['halo_op']}"/></feComponentTransfer>
-      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft"/>
-      <feMerge><feMergeNode in="halo2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <feComponentTransfer in="halo" result="h2"><feFuncA type="linear" slope="{t['halo_op']}"/></feComponentTransfer>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft"/>
+      <feMerge><feMergeNode in="h2"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="glow" x="-5%" y="-30%" width="110%" height="160%">
-      <feGaussianBlur stdDeviation="1.6" result="b"/>
-      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="{t['halo_op']}"/></feComponentTransfer>
+    <filter id="glow" x="-5%" y="-40%" width="110%" height="180%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="{t['glow_op']}"/></feComponentTransfer>
       <feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    {extra}
   </defs>"""
 
 
-def svg(w: int, h: int, label: str, body: str) -> str:
+def svg(w: int, h: int, label: str, t: dict, lines: list[str], words: list[str]) -> str:
+    """lines: frames and arrows (grille + bloom). words: text (glow only)."""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
-            f'role="img" aria-label="{label}">\n  {body}\n</svg>\n')
+            f'role="img" aria-label="{label}">\n  {defs(t, w, h)}\n'
+            f'  <g filter="url(#bloom)"><g mask="url(#crt)" fill="none" stroke-linecap="round" '
+            f'stroke-linejoin="round">\n    ' + "\n    ".join(lines) + '\n  </g></g>\n'
+            f'  <g filter="url(#glow)" font-family="{SANS}">\n    ' + "\n    ".join(words) + "\n  </g>\n</svg>\n")
 
 
-def crt(body: str) -> str:
-    """Phosphor: bloom around the whole group, aperture-grille lines through it."""
-    return f'<g filter="url(#bloom)"><g mask="url(#crt)">{body}</g></g>'
+def esc(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-# ---------------------------------------------------------------- hero: mark + wordmark
+def text(x: float, y: float, s: str, color: str, size: float = 13, anchor: str = "middle", bold: bool = False,
+         mono: bool = False) -> str:
+    font = f' font-family="{MONO}"' if mono else ""
+    weight = ' font-weight="700"' if bold else ""
+    return f'<text x="{x:g}" y="{y:g}" font-size="{size}" text-anchor="{anchor}"{weight}{font} fill="{color}">{esc(s)}</text>'
+
+
+def label_width(s: str, size: float = 13) -> float:
+    return len(s) * size * 0.8  # bold caps, spaced; the text is drawn at exactly this width
+
+
+def label(x: float, y: float, s: str, color: str, size: float = 13, anchor: str = "start") -> str:
+    w = label_width(s, size)
+    if anchor == "middle":
+        x -= w / 2
+    return (f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="700" textLength="{w:.0f}" '
+            f'lengthAdjust="spacing" fill="{color}">{esc(s)}</text>')
+
+
+def frame(x: float, y: float, w: float, h: float, color: str, title: str = "", r: float = 14,
+          width: float = 2.5) -> tuple[str, str | None]:
+    """A rounded frame; a title sits in a gap in its top edge. Returns (line, title text)."""
+    if not title:
+        return (f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r:g}" stroke="{color}" '
+                f'stroke-width="{width}"/>', None)
+    tw = label_width(title)
+    a, b = x + 22, x + 22 + tw + 20
+    d = (f"M{b:g} {y:g} H{x + w - r:g} Q{x + w:g} {y:g} {x + w:g} {y + r:g} V{y + h - r:g} "
+         f"Q{x + w:g} {y + h:g} {x + w - r:g} {y + h:g} H{x + r:g} Q{x:g} {y + h:g} {x:g} {y + h - r:g} "
+         f"V{y + r:g} Q{x:g} {y:g} {x + r:g} {y:g} H{a:g}")
+    return (f'<path d="{d}" stroke="{color}" stroke-width="{width}"/>', label(a + 10, y + 4.5, title, color))
+
+
+def arrow(x1: float, y1: float, x2: float, y2: float, color: str, width: float = 2.5) -> str:
+    """Straight horizontal or vertical arrow with an open head at (x2, y2)."""
+    s = 7
+    if y1 == y2:
+        d = -1 if x2 > x1 else 1
+        head = f"M{x2 + d * s:g} {y2 - s:g} L{x2:g} {y2:g} L{x2 + d * s:g} {y2 + s:g}"
+    else:
+        d = -1 if y2 > y1 else 1
+        head = f"M{x2 - s:g} {y2 + d * s:g} L{x2:g} {y2:g} L{x2 + s:g} {y2 + d * s:g}"
+    return f'<path d="M{x1:g} {y1:g} L{x2:g} {y2:g} {head}" stroke="{color}" stroke-width="{width}"/>'
+
+
+# ---------------------------------------------------------------- hero
 
 def hero(theme: str) -> str:
     t = THEMES[theme]
-    w, h = 960, 270
-    # the mark: a shield cut from slanted blades, cyan to pink to red
-    cx, cy = 128, 122
-    shield = (f"M{cx} {cy-78} L{cx+64} {cy-54} V{cy+4} C{cx+64} {cy+46} {cx+33} {cy+68} {cx} {cy+82} "
-              f"C{cx-33} {cy+68} {cx-64} {cy+46} {cx-64} {cy+4} V{cy-54} Z")
-    blades = "".join(
-        f'<line x1="{cx - 140 + i * 30}" y1="{cy + 110}" x2="{cx - 40 + i * 30}" y2="{cy - 110}" '
-        f'stroke="url(#mark)" stroke-width="17" stroke-linecap="round"/>' for i in range(10))
-    extra = f"""<clipPath id="shield"><path d="{shield}"/></clipPath>
-    <linearGradient id="mark" x1="{cx-64}" y1="0" x2="{cx+64}" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="{t['cyan']}"/><stop offset="0.55" stop-color="{t['pink']}"/>
-      <stop offset="1" stop-color="{t['red']}"/>
-    </linearGradient>"""
-    letters, width = word_path("torsyn")
-    x0, y0, k = 252, 66, 1.28
-    word = (f'<g transform="translate({x0} {y0}) scale({k})" fill="none" stroke="{t["phosphor"]}" '
-            f'stroke-width="15" stroke-linecap="round" stroke-linejoin="round">{letters}</g>')
-    right = x0 + width * k
-    sub = (f'<text x="{x0 + 2}" y="236" textLength="{right - x0 - 4:.0f}" lengthAdjust="spacing" '
-           f'font-family="{WIDE}" font-size="17" font-weight="700" fill="{t["phosphor"]}">'
-           f'IMMUNE SYSTEM + MEMORY FOR AI CODING AGENTS</text>')
-    body = f"""{defs(t, w, h, extra)}
-  {crt(f'<g clip-path="url(#shield)">{blades}</g>')}
-  {crt(word)}
-  {crt(sub)}"""
-    return svg(w, h, "torsyn: immune system and memory for AI coding agents", body)
+    w, h, k, gap = 960, 230, 1.3, 16
+    total = sum(adv for _, adv in LETTERS.values()) + gap * (len(LETTERS) - 1)
+    x0 = (w - total * k) / 2
+    parts, x = [], 0
+    for ch in "torsyn":
+        d, adv = LETTERS[ch]
+        color = t["accent"] if ch == "o" else t["fg"]
+        parts.append(f'<path transform="translate({x} 0)" d="{d}" stroke="{color}"/>')
+        x += adv + gap
+    word = (f'<g transform="translate({x0:.1f} 44) scale({k})" stroke-width="15">' + "".join(parts) + "</g>")
+    sub = "IMMUNE SYSTEM + MEMORY FOR AI CODING AGENTS"
+    return svg(w, h, "torsyn: immune system and memory for AI coding agents", t, [word],
+               [f'<text x="{x0 + 4:.1f}" y="214" font-size="17" font-weight="700" textLength="{total * k - 8:.0f}" '
+                f'lengthAdjust="spacing" fill="{t["fg"]}">{sub}</text>'])
 
 
-# ---------------------------------------------------------------- CRT screens
+# ---------------------------------------------------------------- 1. what changes for you
 
-def screen(x: float, y: float, w: float, h: float, color: str, title: str) -> str:
-    """A rounded CRT screen outline with its title cut into the top edge."""
-    tl = len(title) * 13.2  # title drawn at exactly this width, so the gap always fits
-    tw = tl + 26
-    return (f'<path d="M{x + 28 + tw} {y} H{x + w - 22} Q{x + w} {y} {x + w} {y + 22} V{y + h - 22} '
-            f'Q{x + w} {y + h} {x + w - 22} {y + h} H{x + 22} Q{x} {y + h} {x} {y + h - 22} V{y + 22} '
-            f'Q{x} {y} {x + 22} {y} H{x + 28}" fill="none" stroke="{color}" stroke-width="3.5"/>'
-            f'<text x="{x + 41}" y="{y + 6}" textLength="{tl:.0f}" lengthAdjust="spacing" font-family="{WIDE}" '
-            f'font-size="15" font-weight="700" fill="{color}">{title}</text>')
+def compare(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 290
+    lines, words = [], []
+    cols = [220, 470, 720]
+    cw, ch = 220, 78
+    for cx, head in zip(cols, ["CHAT 1", "NEXT DAY", "NEXT WEEK"]):
+        words.append(label(cx + cw / 2, 30, head, t["dim"], anchor="middle"))
+    lanes = [
+        (56, ["WITHOUT", "TORSYN"], t["dim"], [
+            (["you correct it:", "“use pnpm, not npm”"], t["fg"]),
+            (["it forgot, and runs", "npm install again"], t["red"]),
+            (["you correct it again.", "and again."], t["fg"]),
+        ]),
+        (180, ["WITH", "TORSYN"], t["accent"], [
+            (["you correct it once;", "the lesson is saved"], t["fg"]),
+            (["the chat opens", "knowing the lesson"], t["fg"]),
+            (["npm install is blocked", "before it runs"], t["accent"]),
+        ]),
+    ]
+    for y, name, col, cards in lanes:
+        words.append(label(20, y + 34, name[0], col, size=14))
+        words.append(label(20, y + 54, name[1], col, size=14))
+        for i, (cx, (txt, tcol)) in enumerate(zip(cols, cards)):
+            lines.append(frame(cx, y, cw, ch, col)[0])
+            words.append(text(cx + cw / 2, y + 34, txt[0], tcol))
+            words.append(text(cx + cw / 2, y + 55, txt[1], tcol))
+            if i < 2:
+                lines.append(arrow(cx + cw + 4, y + ch / 2, cx + cw + 26, y + ch / 2, col))
+    lines.append(f'<path d="M20 158 H940" stroke="{t["dim"]}" stroke-width="1.5" stroke-dasharray="2 7"/>')
+    return svg(w, h, "Without Torsyn you correct the agent again every few days. With Torsyn you correct it once: "
+                     "the lesson is saved, every chat opens knowing it, and the old mistake is blocked before it runs.",
+               t, lines, words)
 
+
+# ---------------------------------------------------------------- 2. how it works
+
+def architecture(theme: str) -> str:
+    t = THEMES[theme]
+    w, h = 960, 420
+    lines, words = [], []
+
+    def add(f: tuple[str, str | None]) -> None:
+        lines.append(f[0])
+        if f[1]:
+            words.append(f[1])
+
+    # you
+    add(frame(20, 165, 130, 96, t["cyan"]))
+    words += [label(85, 200, "YOU", t["cyan"], size=15, anchor="middle"),
+              text(85, 224, "correct it", t["fg"]), text(85, 242, "as usual", t["fg"])]
+    lines.append(arrow(150, 213, 226, 213, t["cyan"]))
+    words.append(text(188, 204, "teach", t["cyan"], size=12))
+
+    # your agent
+    add(frame(230, 30, 210, 360, t["cyan"], "YOUR AGENT"))
+    words += [text(335, 74, "the AI you already", t["dim"], size=12), text(335, 92, "chat with does the", t["dim"], size=12),
+              text(335, 110, "thinking: no extra model", t["dim"], size=12)]
+    for i, name in enumerate(["Claude Code", "Codex", "OpenCode", "Cursor", "Gemini CLI", "any MCP tool"]):
+        words.append(text(335, 168 + i * 30, name, t["fg"]))
+
+    # torsyn
+    add(frame(574, 16, 370, 390, t["accent"], "TORSYN"))
+    boxes = [
+        (48, 104, "LESSONS", ["project: .torsyn/library.json", "personal: ~/.torsyn", "checks tested before saving"]),
+        (174, 96, "MEMORY", ["the lesson list opens every chat;", "the right lesson shows up right", "before the file it is about"]),
+        (292, 98, "GUARD", ["checks each command and edit", "against the lessons; a repeat", "of a corrected mistake is blocked"]),
+    ]
+    for y, bh, name, body in boxes:
+        add(frame(594, y, 300, bh, t["fg"], name))
+        for j, s in enumerate(body):
+            words.append(text(744, y + 36 + j * 21, s, t["fg"], size=12.5))
+    # lessons feed memory and guard
+    lines.append(f'<path d="M894 98 H918 V340" stroke="{t["accent"]}" stroke-width="2.5"/>')
+    lines.append(arrow(918, 222, 898, 222, t["accent"]))
+    lines.append(arrow(918, 340, 898, 340, t["accent"]))
+
+    # flows between agent and torsyn
+    flows = [
+        (100, "saves the lesson", t["cyan"], True),
+        (222, "lessons in context", t["accent"], False),
+        (318, "every command", t["cyan"], True),
+        (360, "blocked + why", t["red"], False),
+    ]
+    for y, s, col, out in flows:
+        lines.append(arrow(444, y, 590, y, col) if out else arrow(590, y, 444, y, col))
+        words.append(text(509, y - 8, s, col, size=11.5))
+    return svg(w, h, "How it works: you teach your agent; the agent saves the lesson in Torsyn. Torsyn keeps project "
+                     "and personal lessons, puts them in front of the agent in every chat, and checks each command and "
+                     "edit, blocking one that repeats a corrected mistake.", t, lines, words)
+
+
+# ---------------------------------------------------------------- 3. what installing does
 
 def install(theme: str) -> str:
     t = THEMES[theme]
-    w, h = 960, 250
-    frame = screen(14, 22, 932, 210, t["phosphor"], "INSTALL")
-    rows = [
-        ("&gt;", "paste the prompt below into your coding agent", None),
-        ("1", "it installs torsyn", "OK"),
-        ("2", "switches it on for every project, in every tool it finds", "OK"),
-        ("3", "checks itself with torsyn doctor", "OK"),
-        ("&gt;", "restart the app. from now on every chat starts with your lessons.", None),
+    w, h = 960, 286
+    lines, words = [], []
+    steps = [
+        ("1 PASTE", ["the prompt below into", "your coding agent"]),
+        ("2 INSTALL", ["the agent installs", "the torsyn command"]),
+        ("3 SET UP", ["torsyn setup switches it", "on in every tool it finds"]),
+        ("4 RESTART", ["from then on, every chat", "uses it. nothing to type"]),
     ]
-    lines = []
-    for i, (n, text, ok) in enumerate(rows):
-        y = 70 + i * 33
-        col = t["phosphor"] if n == "&gt;" else t["ink"]
-        lines.append(f'<text x="52" y="{y}" fill="{t["phosphor"]}" font-weight="700">{n}</text>')
-        lines.append(f'<text x="84" y="{y}" fill="{col}">{text}</text>')
-        if ok:
-            lines.append(f'<text x="904" y="{y}" text-anchor="end" fill="{t["green"]}" font-weight="700">{ok}</text>')
-    text = f'<g filter="url(#glow)" font-family="{MONO}" font-size="17">{"".join(lines)}</g>'
-    body = f"""{defs(t, w, h)}
-  {crt(frame)}
-  {text}"""
-    return svg(w, h, "Install: paste the prompt into your coding agent. It installs torsyn, switches it on for "
-                     "every project, checks itself, and from then on every chat starts with your lessons.", body)
-
-
-def flow(theme: str) -> str:
-    t = THEMES[theme]
-    w, h = 960, 236
-    panels = [
-        ("YOU CORRECT IT", t["cyan"], [("&gt; no, we use pnpm here,", t["ink"], None), ("  not npm.", t["ink"], None)]),
-        ("IT LEARNS", t["pink"], [("saved: use pnpm, not npm", t["ink"], None),
-                                  ("tested on 4 examples", t["dim"], ("OK", t["green"]))]),
-        ("EVERY NEXT CHAT", t["red"], [("$ npm install", t["ink"], ("BLOCKED", t["red"])),
-                                        ("$ pnpm install", t["ink"], ("OK", t["green"]))]),
-    ]
-    frames, lines = [], []
-    for i, (title, col, rows) in enumerate(panels):
-        x = 14 + i * 316
-        frames.append(screen(x, 22, 300, 196, col, title))
-        if i < 2:
-            ax = x + 304
-            frames.append(f'<path d="M{ax} 112 L{ax + 8} 120 L{ax} 128" fill="none" stroke="{t["phosphor"]}" '
-                          'stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>')
-        for j, (txt, c, tag) in enumerate(rows):
-            y = 108 + j * 38
-            lines.append(f'<text x="{x + 26}" y="{y}" fill="{c}" xml:space="preserve">{txt}</text>')
-            if tag:
-                lines.append(f'<text x="{x + 276}" y="{y}" text-anchor="end" font-weight="700" fill="{tag[1]}">'
-                             f'{tag[0]}</text>')
-    body = f"""{defs(t, w, h)}
-  {crt("".join(frames))}
-  <g filter="url(#glow)" font-family="{MONO}" font-size="15.5">{"".join(lines)}</g>"""
-    return svg(w, h, "How it works: you correct the agent once; it saves the lesson, tested on examples; in every "
-                     "next chat npm install is blocked and pnpm install runs.", body)
+    for i, (name, body) in enumerate(steps):
+        x = 20 + i * 236
+        f = frame(x, 24, 212, 104, t["accent"] if i == 2 else t["fg"], name)
+        lines.append(f[0])
+        words.append(f[1])
+        words += [text(x + 106, 68, body[0], t["fg"]), text(x + 106, 89, body[1], t["fg"])]
+        if i < 3:
+            lines.append(arrow(x + 216, 76, x + 232, 76, t["fg"]))
+    # step 3 fans out to the tools
+    tools = [("Claude Code", True), ("Codex", True), ("OpenCode", False), ("Cursor", False), ("Gemini CLI", False)]
+    cw, step = 160, 190
+    centres = [20 + cw / 2 + i * step for i in range(5)]
+    lines.append(f'<path d="M{20 + 2 * 236 + 106} 128 V158" stroke="{t["accent"]}" stroke-width="2.5"/>')
+    lines.append(f'<path d="M{centres[0]} 158 H{centres[-1]}" stroke="{t["accent"]}" stroke-width="2.5"/>')
+    for c, (name, guard) in zip(centres, tools):
+        lines.append(arrow(c, 158, c, 180, t["accent"]))
+        col = t["accent"] if guard else t["fg"]
+        lines.append(frame(c - cw / 2, 184, cw, 44, col, r=22)[0])
+        words.append(text(c, 211, name, col))
+    words.append(text(480, 262, "all five get memory and lesson saving; Claude Code and Codex also block "
+                                "repeat mistakes", t["dim"], size=12.5))
+    return svg(w, h, "Install: paste the prompt into your coding agent, it installs the torsyn command, torsyn setup "
+                     "switches it on in every coding tool it finds, and after a restart every chat uses it.",
+               t, lines, words)
 
 
 if __name__ == "__main__":
@@ -183,6 +276,6 @@ if __name__ == "__main__":
     for old in OUT.glob("*.svg"):
         old.unlink()
     for theme in THEMES:
-        for name, make in (("hero", hero), ("install", install), ("flow", flow)):
+        for name, make in (("hero", hero), ("compare", compare), ("how-it-works", architecture), ("install", install)):
             (OUT / f"{name}-{theme}.svg").write_text(make(theme), encoding="utf-8")
     print("wrote", sorted(p.name for p in OUT.glob("*.svg")))
