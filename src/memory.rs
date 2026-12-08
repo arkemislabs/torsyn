@@ -728,13 +728,15 @@ impl Memory {
     }
 
     /// The one retrieval pipeline, in order: the hot set (skipped with `include_archive`) -> BM25 ->
-    /// the gate (with `gate`: the significance gate when the searched set has at least
-    /// `GATE_MIN_ITEMS` items and a calibration fits, recalibrated and stored when the count moved
-    /// 10%, else the lexical gate; then the relative cut; without `gate` every match passes) ->
+    /// the gate (with `gate`: a hit passes the lexical gate, or the significance gate when the searched
+    /// set has at least `GATE_MIN_ITEMS` items and a calibration fits, recalibrated and stored when the
+    /// count moved 10%; then the relative cut; without `gate` every match passes) ->
     /// Personalized PageRank from the passing hits, weighted by relevance, adding up to
     /// `MAX_NEIGHBOURS` linked neighbours ranked by p/degree -> weight x a Thompson draw of
     /// usefulness -> budgeted selection. Hits come back best first, neighbours after the direct hits;
     /// each is recorded as shown in local state.
+    /// The lexical fallback can let common-word queries through at scale; only the significance gate
+    /// keeps a fixed false-hit rate.
     pub fn retrieve(&mut self, lib: &Library, query: &str, opts: &RetrieveOpts) -> Retrieved {
         self.retrieve_k(lib, query, opts, usize::MAX)
     }
@@ -806,14 +808,21 @@ impl Memory {
                 }
             };
             let qlen = gate::query_len(&tokens);
-            let passed: Vec<Cand> = match cal.filter(|c| c.p_value(qlen, 0.0).is_some()) {
-                Some(c) => matches
-                    .iter()
-                    .filter(|m| c.p_value(qlen, m.1).is_some_and(|p| p < gate::GATE_P))
-                    .map(|m| (m.0, m.1, m.2, "lexical".to_string()))
-                    .collect(),
-                None => Self::lexical(idx, &tokens, &matches, min_match),
+            // a hit passes the lexical gate or, when a fit exists, the significance gate
+            let lexical: HashSet<usize> = Self::lexical(idx, &tokens, &matches, min_match)
+                .into_iter()
+                .map(|c| c.0)
+                .collect();
+            let significant = |score: f64| {
+                cal.as_ref()
+                    .and_then(|c| c.p_value(qlen, score))
+                    .is_some_and(|p| p < gate::GATE_P)
             };
+            let passed: Vec<Cand> = matches
+                .iter()
+                .filter(|m| lexical.contains(&m.0) || significant(m.1))
+                .map(|m| (m.0, m.1, m.2, "lexical".to_string()))
+                .collect();
             let passed = Self::filter(&st, idx, passed, opts.session_id.as_deref(), exclude);
             Self::rank(idx, &usage, passed, k)
         } else {

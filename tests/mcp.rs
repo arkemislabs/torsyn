@@ -362,7 +362,7 @@ fn search_reports_hidden_count() {
     assert!(!err && text.starts_with("- r_cache"), "{text}");
     assert!(!text.contains("r_root"), "{text}");
     assert!(
-        text.ends_with("1 weaker matches hidden; pass all=true"),
+        text.ends_with("1 weaker match hidden; pass all=true"),
         "{text}"
     );
     let (text, err) = call(

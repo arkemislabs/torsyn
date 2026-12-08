@@ -434,10 +434,9 @@ impl Server {
         }
         let mut lines: Vec<String> = hits.iter().map(|h| rule_line(&h.rule)).collect();
         if found.hidden > 0 && !all {
-            lines.push(format!(
-                "{} weaker matches hidden; pass all=true",
-                found.hidden
-            ));
+            let n = found.hidden;
+            let what = if n == 1 { "match" } else { "matches" };
+            lines.push(format!("{n} weaker {what} hidden; pass all=true"));
         }
         Ok((lines.join("\n"), false))
     }

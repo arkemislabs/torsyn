@@ -5,7 +5,7 @@
 //! Gumbel distribution, and a hit counts only when its p-value is below `GATE_P`. A query's top
 //! score depends heavily on its length, so there is one fit per length bucket.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::f64::consts::{EULER_GAMMA, PI};
 
 use crate::memory::{tokenize, Index};
@@ -55,9 +55,6 @@ pub fn fit(samples: &[f64]) -> Option<Gumbel> {
 pub const BUCKETS: [usize; 4] = [2, 5, 10, usize::MAX];
 /// Pseudo-queries per bucket (4 × 50 = 200 searches per calibration).
 const PER_BUCKET: usize = 50;
-/// Random hot items tried per bucket before giving up (items too short for a bucket are skipped
-/// without a search).
-const DRAWS_PER_BUCKET: usize = 4 * PER_BUCKET;
 
 /// Distinct tokens of a query: what picks its bucket.
 pub fn query_len(query_tokens: &[String]) -> usize {
@@ -93,11 +90,12 @@ impl Calibration {
     }
 }
 
-/// Fit the null for the hot set, one Gumbel per length bucket. Each bucket gets up to 50
-/// pseudo-queries: a random hot item, a random subset of the distinct tokens of its text
-/// (requirement and rationale) sized within the bucket, scored against the hot set without that
-/// item; the samples are their top BM25 scores (0 when nothing else matches). At most 200 searches
-/// in all. `None` when no bucket fits.
+/// Fit the null for the hot set, one Gumbel per length bucket. The null is a query nobody wrote for
+/// any item: distinct words drawn at random, by frequency, from the hot set's own word distribution
+/// (token counts over every hot item's requirement and rationale). Each bucket gets 50 such queries,
+/// sized uniformly within the bucket (the last bucket up to the longest hot item's distinct-token
+/// count); the samples are their top BM25 scores over the hot set (0 when nothing matches). At most
+/// 200 searches in all. `None` when no bucket fits.
 pub fn calibrate(idx: &Index, hot_ids: &[usize], rng: &mut XorShift) -> Option<Calibration> {
     let hot: HashSet<usize> = hot_ids
         .iter()
@@ -106,38 +104,67 @@ pub fn calibrate(idx: &Index, hot_ids: &[usize], rng: &mut XorShift) -> Option<C
         .collect();
     let mut ids: Vec<usize> = hot.iter().copied().collect();
     ids.sort_unstable();
-    if ids.is_empty() {
+    // the library's word distribution, in first-seen order so draws are reproducible
+    let mut words: Vec<String> = Vec::new();
+    let mut counts: Vec<f64> = Vec::new();
+    let mut pos: HashMap<String, usize> = HashMap::new();
+    let mut longest = 0;
+    for &i in &ids {
+        let rule = &idx.rules[i];
+        let toks = tokenize(&format!("{} {}", rule.requirement, rule.rationale));
+        longest = longest.max(query_len(&toks));
+        for t in toks {
+            match pos.get(&t) {
+                Some(&p) => counts[p] += 1.0,
+                None => {
+                    pos.insert(t.clone(), words.len());
+                    words.push(t);
+                    counts.push(1.0);
+                }
+            }
+        }
+    }
+    if words.is_empty() {
         return None;
     }
-    // uniform in 0..n
-    let mut pick = |n: usize| ((rng.next_f64() * n as f64) as usize).min(n - 1);
+    let total: f64 = counts.iter().sum();
+    let mut acc = 0.0;
+    let cdf: Vec<f64> = counts
+        .iter()
+        .map(|c| {
+            acc += c / total;
+            acc
+        })
+        .collect();
     let mut buckets = Vec::new();
     let mut lo = 1;
     for max in BUCKETS {
+        let hi = max.min(longest).min(words.len());
+        if hi < lo {
+            break;
+        }
         let mut samples = Vec::with_capacity(PER_BUCKET);
-        for _ in 0..DRAWS_PER_BUCKET {
-            if samples.len() == PER_BUCKET {
-                break;
+        for _ in 0..PER_BUCKET {
+            let k = lo + below(rng, hi - lo + 1);
+            // k distinct words; at most 4k draws, so a tiny vocabulary cannot spin
+            let mut q: Vec<String> = Vec::with_capacity(k);
+            for _ in 0..4 * k {
+                if q.len() == k {
+                    break;
+                }
+                let u = rng.next_f64();
+                let w = &words[cdf.partition_point(|c| *c < u).min(words.len() - 1)];
+                if !q.contains(w) {
+                    q.push(w.clone());
+                }
             }
-            let item = ids[pick(ids.len())];
-            let rule = &idx.rules[item];
-            let mut toks = tokenize(&format!("{} {}", rule.requirement, rule.rationale));
-            let mut seen = HashSet::new();
-            toks.retain(|t| seen.insert(t.clone()));
-            if toks.len() < lo {
+            if q.len() < lo {
                 continue;
             }
-            let k = lo + pick(max.min(toks.len()) - lo + 1);
-            // partial Fisher-Yates: the first k tokens become a uniform subset
-            for i in 0..k {
-                let j = i + pick(toks.len() - i);
-                toks.swap(i, j);
-            }
-            toks.truncate(k);
             let top = idx
-                .search(&toks)
+                .search(&q)
                 .into_iter()
-                .filter(|r| r.0 != item && hot.contains(&r.0))
+                .filter(|r| hot.contains(&r.0))
                 .map(|r| r.1)
                 .fold(0.0, f64::max);
             samples.push(top);
@@ -148,6 +175,11 @@ pub fn calibrate(idx: &Index, hot_ids: &[usize], rng: &mut XorShift) -> Option<C
         lo = max.saturating_add(1);
     }
     (!buckets.is_empty()).then_some(Calibration { buckets })
+}
+
+/// Uniform in 0..n (n > 0).
+fn below(rng: &mut XorShift, n: usize) -> usize {
+    ((rng.next_f64() * n as f64) as usize).min(n - 1)
 }
 
 #[cfg(test)]

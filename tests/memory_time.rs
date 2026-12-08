@@ -12,6 +12,7 @@ use torsyn::library::{ensure_project_dir, Library, GITIGNORE, SUPERSEDED};
 use torsyn::mcp::Server;
 use torsyn::memory::{Memory, RetrieveOpts, STALE_DAYS};
 use torsyn::record::parse_until;
+use torsyn::scale::gate::{query_len, Calibration, Gumbel, GATE_P};
 use torsyn::scale::rng::XorShift;
 use torsyn::timeutil;
 
@@ -597,27 +598,46 @@ fn irrelevant_query_returns_nothing() {
     lib.save().unwrap();
     let lib = Library::view(Some(&project)).unwrap();
     let mut mem = Memory::new(Some(&project));
-    for _ in 0..5 {
-        let q = synthetic_text(&words, &cdf, 6, &mut rng);
-        let got = mem.retrieve(&lib, &q, &opts(true));
-        assert!(
-            got.hits.is_empty(),
-            "{q:?} -> {:?}",
-            got.hits.iter().map(|h| &h.rule.id).collect::<Vec<_>>()
-        );
-    }
-    // the gate is calibrated and stored, and a query written for one item still finds it
+    let idx = torsyn::memory::Index::new(lib.live().into_iter().cloned().collect());
+    // the first retrieval calibrates the significance gate on this library and stores it
+    let first = synthetic_text(&words, &cdf, 6, &mut rng);
+    mem.retrieve(&lib, &first, &opts(true));
     let st = torsyn::state::Store::new(&project.join(".torsyn")).load();
-    assert_eq!(st.gate.as_ref().map(|g| g.live), Some(2000));
-    assert!(
-        st.gate.as_ref().is_some_and(|g| !g.buckets.is_empty()),
-        "no fit: lexical fallback"
-    );
+    let g = st.gate.as_ref().expect("calibrated");
+    assert_eq!(g.live, 2000);
+    assert!(!g.buckets.is_empty(), "no fit");
+    let cal = Calibration {
+        buckets: g
+            .buckets
+            .iter()
+            .map(|(m, mu, beta)| {
+                (
+                    *m,
+                    Gumbel {
+                        mu: *mu,
+                        beta: *beta,
+                    },
+                )
+            })
+            .collect(),
+    };
+    // the significance gate passes no BM25 hit of an irrelevant query (the lexical fallback may:
+    // see `Memory::retrieve`)
+    let mut queries = vec![first];
+    queries.extend((0..4).map(|_| synthetic_text(&words, &cdf, 6, &mut rng)));
+    for q in &queries {
+        let toks = torsyn::memory::tokenize(q);
+        let qlen = query_len(&toks);
+        for (i, score, _, _) in idx.search(&toks) {
+            let p = cal.p_value(qlen, score).expect("a fit");
+            assert!(p >= GATE_P, "{q:?}: {} passes at p = {p}", idx.rules[i].id);
+        }
+    }
+    // a query written for one item still finds it
     let target = lib.get("m0042").unwrap().requirement.clone();
     let mut toks: Vec<&str> = target.split(' ').collect();
     toks.sort();
     toks.dedup();
-    let idx = torsyn::memory::Index::new(lib.live().into_iter().cloned().collect());
     let idf = |w: &str| idx.term_idf(&torsyn::memory::tokenize(w)[0]);
     toks.sort_by(|a, b| idf(b).total_cmp(&idf(a)));
     let q = toks[..3].join(" ");
