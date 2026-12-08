@@ -160,8 +160,8 @@ fn setup_installs_crew_agents_and_leaves_the_users_own_alone() {
         })
         .count();
     assert_eq!(
-        managed, 7,
-        "eight personas, one name taken by the user's own file"
+        managed, 8,
+        "nine personas, one name taken by the user's own file"
     );
 
     let data = read_json(&home.join(".claude").join("settings.json"));
@@ -422,4 +422,19 @@ fn the_hook_binary_runs_post_tool_use() {
         .as_str()
         .unwrap()
         .contains("[torsyn: kept"));
+}
+
+#[test]
+fn research_playbook_and_researcher_persona_ship() {
+    let pb = torsyn::crew::text("research", None).unwrap();
+    assert!(pb.contains("attempt") && pb.contains("not possible this way"));
+    let names: Vec<_> = torsyn::crew::installable_personas()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert!(names.contains(&"researcher".to_string()));
+    assert!(torsyn::hooks::CREW_REMINDER.contains("research"));
+    assert!(torsyn::crew::text("debug", None)
+        .unwrap()
+        .contains("research"));
 }

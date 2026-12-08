@@ -521,9 +521,7 @@ preference or fact), record it with the torsyn_record tool after handling it.";
 
 /// The reminder when the crew is on: sizing first (hooks beat prose: a per-prompt hint got skills loaded
 /// in 58 of 60 sessions against 0 of 60 without it).
-pub const CREW_REMINDER: &str = "Torsyn: size this request (crew 0-3) and work at that size. If it corrects you or \
-teaches something lasting (a rule, convention, preference or fact), record it with the torsyn_record tool after \
-handling it.";
+pub const CREW_REMINDER: &str = "Torsyn: size this request (crew 0-3) and work at that size; try before calling anything impossible (research playbook). If it corrects you or teaches something lasting, record it with torsyn_record after handling it.";
 
 /// The agent judges whether the message is a lesson; this only keeps the habit alive in long sessions.
 pub fn user_prompt_submit(payload: &Value, root: Option<&Path>) -> Result<Option<Value>> {

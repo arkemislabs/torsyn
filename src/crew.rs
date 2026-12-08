@@ -22,6 +22,7 @@ pub const PLAYBOOKS: &[(&str, &str)] = &[
     ("react", include_str!("../crew/playbooks/react.md")),
     ("backend", include_str!("../crew/playbooks/backend.md")),
     ("debug", include_str!("../crew/playbooks/debug.md")),
+    ("research", include_str!("../crew/playbooks/research.md")),
     ("tests", include_str!("../crew/playbooks/tests.md")),
     ("review", include_str!("../crew/playbooks/review.md")),
     ("qa", include_str!("../crew/playbooks/qa.md")),
@@ -45,6 +46,7 @@ pub const PERSONAS: &[(&str, &str)] = &[
     ("maintainer", include_str!("../crew/personas/maintainer.md")),
     ("design", include_str!("../crew/personas/design.md")),
     ("qa", include_str!("../crew/personas/qa.md")),
+    ("researcher", include_str!("../crew/personas/researcher.md")),
 ];
 
 /// How every reviewer persona works and reports (appended to personas with `reports: findings`).
@@ -216,7 +218,7 @@ APIs. think, plan (architect and skeptic), build, review (full panel at once), q
 Playbooks (torsyn_playbook with a name): {names}.\n\
 Personas run as torsyn-<name> subagents where your tool has them (start a panel's reviewers in parallel); \
 otherwise take each role in its own pass (torsyn_playbook with the persona's name).\n\
-Always lean: search before reading, read only what you need, answer first. torsyn_search before rediscovering \
+Try before calling anything impossible (research playbook). Always lean: search before reading, read only what you need, answer first. torsyn_search before rediscovering \
 a fact; record facts the next session will need."
     )
 }

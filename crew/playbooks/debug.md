@@ -29,6 +29,7 @@ personas: correctness
 - Search for the same mistake elsewhere and fix it or list it. Remove temporary logging.
 
 ## When stuck
+- Two failed fixes, or a problem nobody here has solved: switch to the `research` playbook.
 - Three disproved hypotheses: stop. Write what you know and what you ruled out.
 - Get a fresh look without your theory: give the correctness persona the symptom and the code only, or
   ask the user the one thing only they know.
