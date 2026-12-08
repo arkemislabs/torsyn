@@ -27,7 +27,8 @@ use crate::timeutil;
 
 pub const DECISIONS: [&str; 2] = ["add", "supersede"];
 pub const RELATED_K: usize = 3;
-/// Two lessons this similar (Jaccard over word 3-shingles) are flagged as possible duplicates.
+/// Two lessons this similar are flagged as possible duplicates: candidates come from the 3-shingle LSH,
+/// confirmed by Jaccard over token sets.
 pub const DUPLICATE_JACCARD: f64 = 0.9;
 pub const CHECK_TOOLS: [&str; 4] = ["Bash", "Write", "Edit", "MultiEdit"];
 
@@ -517,7 +518,7 @@ pub fn related_note(start: Option<&Path>, view: &Library, added: &[Rule]) -> Vec
     for rule in added {
         for (id, _) in near_duplicates(&before, &lsh::rule_text(rule), DUPLICATE_JACCARD) {
             let line = format!(
-                "possible duplicate of {id}: {} is nearly word for word the same as {id}. If it adds nothing, call                  torsyn_retire on the new one (or on {id}).",
+                "possible duplicate of {id}: {} is nearly word for word the same as {id}. If it adds nothing, call torsyn_retire on the new one (or on {id}).",
                 rule.id
             );
             if !dupes.contains(&line) {

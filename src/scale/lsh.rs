@@ -240,9 +240,9 @@ mod tests {
 
     #[test]
     fn short_lessons_are_confirmed_on_token_sets() {
-        let base = "Always run database migrations inside a transaction, verify the rollback script locally,                     snapshot production tables beforehand, notify the release manager, and archive migration logs afterwards.";
+        let base = "Always run database migrations inside a transaction, verify the rollback script locally, snapshot production tables beforehand, notify the release manager, and archive migration logs afterwards.";
         let edited = base.replace("snapshot", "backup");
-        let other = "Always run frontend linting inside a container, verify the screenshot baseline,                      rotate staging credentials monthly, and archive dashboards.";
+        let other = "Always run frontend linting inside a container, verify the screenshot baseline, rotate staging credentials monthly, and archive dashboards.";
         let lib = lib_with(&[base, other]);
         assert!(tokenize(base).len() >= 20, "{}", tokenize(base).len());
         let found = near_duplicates(&lib, &edited, 0.9);

@@ -795,7 +795,7 @@ fn record_reports_possible_duplicate() {
     let project = e.project();
     let long = |tail: &str| {
         format!(
-            "Always run database migrations inside a transaction, verify the rollback script locally,              {tail} production tables beforehand, notify the release manager, and archive migration logs afterwards."
+            "Always run database migrations inside a transaction, verify the rollback script locally, {tail} production tables beforehand, notify the release manager, and archive migration logs afterwards."
         )
     };
     let first = torsyn::record::record(
@@ -818,4 +818,9 @@ fn record_reports_possible_duplicate() {
         text.contains(&format!("possible duplicate of {old}")) && old.starts_with("r_"),
         "{text}"
     );
+    let note = text
+        .lines()
+        .find(|l| l.starts_with("possible duplicate"))
+        .unwrap();
+    assert!(!note.contains("  "), "{note}");
 }
