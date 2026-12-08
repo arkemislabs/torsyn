@@ -836,6 +836,7 @@ fn scaling_curves_stay_flat() {
         "{small} {big}"
     );
     for r in [&small, &big] {
+        assert!(r["recall_at_5_stale"].as_f64().is_some(), "{r}");
         assert!(f(r, "false_injection_rate") <= 0.02, "{r}");
         assert!(f(r, "tokens_injected_max") <= f(r, "token_budget"), "{r}");
     }

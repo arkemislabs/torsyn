@@ -356,6 +356,13 @@ pub fn memory(dir: &Path, a: &MemoryArgs, out: &mut dyn Write) -> Result<i32> {
 }
 
 // ---------------------------------------------------------------- bench scale
+//
+// Needles (a unique fact plus a query of two of its rare words and one same-area word it lacks):
+// * `recall_at_5`: needles a day or two old, through the prompt pipeline (hot set, gate, 4,000
+//   characters, recorded); at large sizes their freshness keeps them in the hot set.
+// * `recall_at_5_archive`: those same needles with the archive searched too (no recording).
+// * `recall_at_5_stale`: a second set of needles aged 0-180 days like the rest of the library, through
+//   the prompt pipeline without recording; it shows whether an old memory is still found.
 
 const AREAS: usize = 40;
 const AREA_WORDS: usize = 60;
@@ -477,6 +484,8 @@ struct ScaleData {
     rules: Vec<Rule>,
     /// (query, id of the item it should find)
     needles: Vec<(String, String)>,
+    /// the same kind of needles, aged like the rest of the library
+    stale: Vec<(String, String)>,
     nothing: Vec<String>,
     common: Vec<String>,
     long: Vec<String>,
@@ -487,12 +496,15 @@ fn scale_data(size: usize) -> ScaleData {
     let n_needles = (size / 2).min(100);
     let area_word = |a: usize, j: usize| synth(a * AREA_WORDS + j);
     let rare_base = AREAS * AREA_WORDS;
-    let free_base = rare_base + 2 * 100 + 10;
+    let free_base = rare_base + 6 * 100 + 10;
     let ids: Vec<String> = (0..size).map(|i| format!("b_{i:06x}")).collect();
     let mut area_members: Vec<Vec<usize>> = vec![Vec::new(); AREAS];
     let mut rules: Vec<Rule> = Vec::with_capacity(size);
     let mut needles: Vec<(String, String)> = Vec::new();
-    let needle_at: HashSet<usize> = (0..n_needles).map(|n| n * (size / n_needles)).collect();
+    let step = size / n_needles;
+    let needle_at: HashSet<usize> = (0..n_needles).map(|n| n * step).collect();
+    let stale_at: HashSet<usize> = (0..n_needles).map(|n| n * step + step / 2).collect();
+    let mut stale: Vec<(String, String)> = Vec::new();
     let day = |d: f64| {
         crate::timeutil::isoformat(
             &(crate::timeutil::now() - chrono::Duration::seconds((d * 86400.0) as i64)),
@@ -509,15 +521,25 @@ fn scale_data(size: usize) -> ScaleData {
             COMMON[pick(&mut rng, COMMON.len())],
         );
         let is_needle = needle_at.contains(&i);
-        let (kind, text, outcome) = if is_needle {
-            let k = needles.len();
+        let is_stale = stale_at.contains(&i);
+        let (kind, text, outcome) = if is_needle || is_stale {
+            let k = if is_needle {
+                needles.len()
+            } else {
+                200 + stale.len()
+            };
             let (r1, r2) = (synth(rare_base + 2 * k), synth(rare_base + 2 * k + 1));
             // the query: two rare words and one word of the same area that the item does not use
             let para = (0..AREA_WORDS)
                 .map(|j| area_word(a, j))
                 .find(|x| !w.contains(x))
                 .unwrap_or_default();
-            needles.push((format!("{r1} {r2} {para}"), id.clone()));
+            let q = (format!("{r1} {r2} {para}"), id.clone());
+            if is_needle {
+                needles.push(q);
+            } else {
+                stale.push(q);
+            }
             (
                 "fact",
                 format!("The {} {r1} {c1} uses {} for {r2} {}.", w[0], w[1], w[2]),
@@ -555,7 +577,7 @@ fn scale_data(size: usize) -> ScaleData {
         r.kind = kind.into();
         r.outcome = outcome;
         r.importance = serde_json::json!(0.5);
-        // needles are fresh (a day or two old); the rest are up to half a year old
+        // fresh needles are a day or two old; stale needles and the rest are up to half a year old
         let age = if is_needle {
             rng.next_f64() * 2.0
         } else {
@@ -616,6 +638,7 @@ fn scale_data(size: usize) -> ScaleData {
     ScaleData {
         rules,
         needles,
+        stale,
         nothing,
         common,
         long,
@@ -647,6 +670,7 @@ pub fn scale_row(size: usize) -> Result<Value> {
     };
     let archive = RetrieveOpts {
         include_archive: true,
+        record: false,
         ..opts.clone()
     };
     // the first query pays for the one-time gate calibration; the rest are measured warm
@@ -657,6 +681,21 @@ pub fn scale_row(size: usize) -> Result<Value> {
     let t0 = Instant::now();
     mem.retrieve_k(&lib, first, &opts, 5);
     let first_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    // old memories: the stale needles go through the same pipeline without recording anything, and
+    // before the fresh pass records its queries
+    let stale_found = data
+        .stale
+        .iter()
+        .filter(|(q, gold)| {
+            let no_record = RetrieveOpts {
+                record: false,
+                ..opts.clone()
+            };
+            let got = mem.retrieve_k(&lib, q, &no_record, 5);
+            got.hits.iter().any(|h| h.rule.id == *gold)
+        })
+        .count();
 
     let (mut lat, mut toks) = (Vec::new(), Vec::new());
     let mut needle_toks: Vec<f64> = Vec::new();
@@ -713,6 +752,7 @@ pub fn scale_row(size: usize) -> Result<Value> {
         "needles": data.needles.len(),
         "recall_at_5": rounded(found as f64 / nq, 3),
         "recall_at_5_archive": rounded(found_archive as f64 / nq, 3),
+        "recall_at_5_stale": rounded(stale_found as f64 / data.stale.len().max(1) as f64, 3),
         "precision_injected": rounded(injected_gold as f64 / injected.max(1) as f64, 3),
         "false_injection_rate": rounded(f_nothing, 3),
         "false_injection_common": rounded(f_common, 3),
