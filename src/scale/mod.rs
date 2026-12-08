@@ -2,6 +2,7 @@
 //! rng, ppr, gate, select and consolidate next to `lsh`.
 
 pub mod activation;
+pub mod gate;
 pub mod lsh;
 pub mod ppr;
 pub mod rng;

@@ -351,6 +351,14 @@ impl Index {
         }
     }
 
+    /// IDF of a query term; a term no memory uses gets the IDF of document frequency 0.
+    pub fn term_idf(&self, t: &str) -> f64 {
+        match self.idf.get(t) {
+            Some(v) => *v,
+            None => (1.0 + (self.n_eff as f64 + 0.5) / 0.5).ln() * background_factor(t),
+        }
+    }
+
     /// term -> (weight, evidence factor) for the terms of memory i this query evidences, in order.
     fn matched(&self, i: usize, q: &HashSet<String>) -> Vec<(String, f64, f64)> {
         let mut out = Counter::default();
@@ -569,11 +577,7 @@ impl Memory {
         if q.is_empty() {
             return Vec::new();
         }
-        let unknown_idf = (1.0 + (idx.n_eff as f64 + 0.5) / 0.5).ln();
-        let query_mass = fsum(q.iter().map(|t| match idx.idf.get(*t) {
-            Some(v) => *v,
-            None => unknown_idf * background_factor(t),
-        }));
+        let query_mass = fsum(q.iter().map(|t| idx.term_idf(t)));
         let mut out = Vec::new();
         for (i, s, m, matched_terms) in idx.search(tokens) {
             let units = m / idx.rare;
