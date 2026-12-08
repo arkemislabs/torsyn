@@ -50,6 +50,22 @@ fn redact(text: &str) -> String {
         .join("\n")
 }
 
+fn redact_item(it: &Item) -> Item {
+    match it {
+        Item::User(t) => Item::User(redact(t)),
+        Item::Assistant(t) => Item::Assistant(redact(t)),
+        Item::Call { tool, arg } => Item::Call {
+            tool: redact(tool),
+            arg: redact(arg),
+        },
+        Item::Failed { tool, text } => Item::Failed {
+            tool: redact(tool),
+            text: redact(text),
+        },
+        Item::Edit { path } => Item::Edit { path: redact(path) },
+    }
+}
+
 fn head_tail(s: &str, head: usize, tl: usize) -> String {
     if s.chars().count() <= head + tl {
         s.to_string()
@@ -75,13 +91,15 @@ fn compose(items: &[Item], chars: usize) -> (String, Vec<String>) {
     let mut out: Vec<String> = Vec::new();
     let mut edited: Vec<String> = Vec::new();
     let mut failed_cmds: Vec<String> = Vec::new();
-    let mut last_arg: HashMap<&str, &str> = HashMap::new();
+    let mut last_arg: HashMap<String, String> = HashMap::new();
     for it in items {
-        match it {
+        // redact the raw text first, so every cut below only sees already-redacted lines
+        let it = redact_item(it);
+        match &it {
             Item::User(t) => out.push(format!("User: {}", take(t, 800))),
             Item::Assistant(t) => out.push(format!("Assistant: {}", head_tail(t, 300, 300))),
             Item::Call { tool, arg } => {
-                last_arg.insert(tool, arg);
+                last_arg.insert(tool.clone(), arg.clone());
                 out.push(format!("{tool}: {}", take(&arg.replace('\n', " "), 160)));
             }
             Item::Failed { tool, text } => {

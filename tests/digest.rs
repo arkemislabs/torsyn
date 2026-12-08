@@ -225,3 +225,33 @@ fn digest_command_prints_the_episode_once() {
     let (code, out, _) = cli(&["--root", p.to_str().unwrap(), "digest"]);
     assert!(code == 0 && out.contains("Nothing new to digest."), "{out}");
 }
+
+#[test]
+fn secrets_are_redacted_before_cutting() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    let key = "AKIAIOSFODNN7EXAMPLE";
+    // each cut (user 800, assistant head 300 / tail 300, call arg 160) would fall inside the key
+    let user = format!("{} {key} {}", "u".repeat(794), "v".repeat(50));
+    let long = format!("{} {key} {}", "a".repeat(294), "b".repeat(400));
+    let tailing = format!("{} {key} {}", "c ".repeat(400), "d".repeat(295));
+    let cmd = format!("echo {} {key} {}", "x".repeat(149), "y".repeat(40));
+    let mut body = user_line(&user);
+    for (i, text) in [long, tailing].iter().enumerate() {
+        body += &format!(
+            "{}\n",
+            json!({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "text", "text": text}]}})
+        );
+        let _ = i;
+    }
+    body += &call_lines("t1", &cmd, "boom");
+    std::fs::write(&t, body).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(ep.text.contains("[secret line removed]"));
+    for frag in ["AKIA", "IOSFODNN", "EXAMPLE", "FODNN7"] {
+        assert!(!ep.text.contains(frag), "{frag} leaked: {}", ep.text);
+    }
+}
