@@ -353,3 +353,51 @@ fn home_folder_is_never_a_project_even_with_git() {
     std::fs::create_dir_all(&sub).unwrap();
     assert!(find_project(Some(&sub)).is_none());
 }
+
+#[test]
+fn setup_writes_stop_hook_for_claude_and_codex() {
+    let e = env();
+    let tmp = &e.tmp;
+    std::fs::create_dir_all(tmp.join(".codex")).unwrap();
+    let (s, _) = make_with(tmp, &["claude"], 0);
+    s.claude(false).unwrap();
+    s.codex(false).unwrap();
+    let claude = read_json(&tmp.join(".claude").join("settings.json"));
+    let codex = hooks_of(&tmp.join(".codex").join("hooks.json"));
+    for stop in [&claude["hooks"]["Stop"], &codex["Stop"]] {
+        assert_eq!(
+            stop[0]["hooks"][0]["command"],
+            format!("\"{EXE}\" hook stop")
+        );
+        assert!(stop[0].get("matcher").is_none());
+    }
+}
+
+#[test]
+fn doctor_reports_the_stop_hook() {
+    let e = env();
+    let tmp = &e.tmp;
+    let exe = env!("CARGO_BIN_EXE_torsyn").to_string();
+    let (s, _) = make_with(tmp, &["claude"], 0);
+    s.claude(false).unwrap();
+    let (_, lines) =
+        torsyn::setup::doctor(Some(tmp), Some(tmp.clone()), Some(exe.clone())).unwrap();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("[ok] Claude Code: on for every project, Stop hook on")),
+        "{lines:?}"
+    );
+    let path = tmp.join(".claude").join("settings.json");
+    let mut data = read_json(&path);
+    data["hooks"].as_object_mut().unwrap().remove("Stop");
+    std::fs::write(&path, data.to_string()).unwrap();
+    let (ok, lines) = torsyn::setup::doctor(Some(tmp), Some(tmp.clone()), Some(exe)).unwrap();
+    assert!(!ok);
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.contains("Claude Code: Stop hook missing")),
+        "{lines:?}"
+    );
+}

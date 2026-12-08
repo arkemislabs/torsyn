@@ -27,6 +27,8 @@ use crate::memory::{Hit, Memory};
 use crate::pyjson::{self, get, py_str, truthy};
 use crate::pypath;
 use crate::pytext;
+use crate::state::{Digest, Store};
+use crate::transcript::{self, Item};
 
 pub const CONFIG_FILE: &str = "config.json";
 /// Set for child processes so Torsyn's own hooks stay quiet.
@@ -37,6 +39,8 @@ pub const DISABLE_ENV: &str = "TORSYN_DISABLE";
 pub const PRECEDENCE: &str =
     "If the repo's current state clearly contradicts a lesson, trust the repo and tell the user.";
 
+/// librarian: the Stop hook asks for a librarian run after real work (`librarian_min_tools` tool calls).
+/// digest_chars: most characters of an episode. hot_max: live memories kept in the fast set.
 /// remind: the one-line reminder on every user message. index_chars: budget for the lesson index shown at
 /// session start. tool_inject_k: lessons shown before one tool call. crew: the sizing card and hint.
 /// guard: the destructive-command guard. shrink: shorten long command output (Claude Code).
@@ -49,6 +53,10 @@ pub fn default_config() -> Map<String, Value> {
     m.insert("index_chars".into(), Value::from(4000));
     m.insert("tool_inject_k".into(), Value::from(2));
     m.insert("stale_days".into(), Value::from(180));
+    m.insert("librarian".into(), Value::Bool(true));
+    m.insert("librarian_min_tools".into(), Value::from(8));
+    m.insert("digest_chars".into(), Value::from(12_000));
+    m.insert("hot_max".into(), Value::from(2_000));
     m
 }
 
@@ -599,6 +607,17 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     if cfg.get("crew").map(truthy).unwrap_or(true) {
         out.push(crew::card(root));
     }
+    if let Some(root) = root {
+        let sid = session_id(payload);
+        if let Err(e) = track_session(payload, root, sid.as_deref()) {
+            log_error(
+                &mem.dir,
+                "hook session-start (digest entry)",
+                &e.qualified(),
+            );
+        }
+        out.extend(catch_up_lines(root, sid.as_deref(), &cfg));
+    }
     lean::prune();
     if let Some(wd) = work_dir(payload)? {
         out.push(format!(
@@ -615,6 +634,148 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     )])))
 }
 
+// ---------------------------------------------------------------- Stop and catch-up
+
+/// Most sessions session start asks about.
+const CATCH_UP_MAX: usize = 3;
+/// Tool calls of any kind that always count as real work.
+const ANY_CALL_THRESHOLD: u32 = 30;
+
+fn real_work(d: &Digest, min_tools: i64) -> bool {
+    (i64::from(d.tools) >= min_tools && d.edits + d.failures >= 1) || d.tools >= ANY_CALL_THRESHOLD
+}
+
+fn librarian_request(session: &str) -> String {
+    format!(
+        "start torsyn-librarian for session {session} (in the background where supported), then finish."
+    )
+}
+
+/// Create or refresh the session's digest entry: the transcript path (from the payload, or the Codex
+/// rollout found by session id) and the agent. The offset is never advanced here.
+fn track_session(payload: &Value, root: &Path, sid: Option<&str>) -> Result<Option<Digest>> {
+    let Some(sid) = sid else { return Ok(None) };
+    let given = path_text(get(payload, "transcript_path")).unwrap_or(None);
+    let path = match given {
+        Some(p) => PathBuf::from(p),
+        None => match transcript::codex_rollout(sid) {
+            Some(p) => p,
+            None => return Ok(None),
+        },
+    };
+    let text = pypath::display(&path);
+    let norm = text.replace('\\', "/");
+    let agent = if norm.contains("/.codex/") || norm.contains("/rollout-") {
+        "codex"
+    } else {
+        "claude"
+    };
+    let store = Store::new(&state_dir(Some(root)));
+    let mut out = None;
+    store.update(|s| {
+        let d = s.digests.entry(sid.to_string()).or_default();
+        d.transcript = text;
+        d.agent = agent.into();
+        d.updated = now_iso();
+        out = Some(d.clone());
+    })?;
+    Ok(out)
+}
+
+/// Pending sessions other than `current` that passed the gate, oldest first, at most three; one line each.
+fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) -> Vec<String> {
+    if !cfg.get("librarian").map(truthy).unwrap_or(true) {
+        return Vec::new();
+    }
+    let min_tools = cfg_int(cfg, "librarian_min_tools", 8).unwrap_or(8);
+    let state = Store::new(&state_dir(Some(root))).load();
+    let mut pending: Vec<(&String, &Digest)> = state
+        .digests
+        .iter()
+        .filter(|(sid, d)| {
+            Some(sid.as_str()) != current
+                && real_work(d, min_tools)
+                && std::fs::metadata(&d.transcript).is_ok_and(|m| m.len() != d.offset)
+        })
+        .collect();
+    pending.sort_by(|a, b| a.1.updated.cmp(&b.1.updated).then_with(|| a.0.cmp(b.0)));
+    let mut lines: Vec<String> = pending
+        .iter()
+        .take(CATCH_UP_MAX)
+        .map(|(sid, _)| {
+            format!(
+                "Torsyn: an earlier session was never digested: {}",
+                librarian_request(sid)
+            )
+        })
+        .collect();
+    for c in &state.conflicts {
+        lines.push(format!(
+            "Torsyn: open conflict between memories {}: {} Ask the user which holds.",
+            c.ids.join(", "),
+            c.note
+        ));
+    }
+    lines
+}
+
+/// Stop: after real work, ask once for the librarian. Counters come from the transcript past the digest
+/// offset; the offset itself only moves when the librarian finishes an episode.
+pub fn stop(payload: &Value, root: Option<&Path>) -> Result<Option<Value>> {
+    if get(payload, "stop_hook_active").is_some_and(truthy) {
+        return Ok(None);
+    }
+    let Some(root) = root else { return Ok(None) };
+    let cfg = load_config(Some(root));
+    if !cfg.get("librarian").map(truthy).unwrap_or(true) {
+        return Ok(None);
+    }
+    let sid = session_id(payload);
+    let Some(sid) = sid else { return Ok(None) };
+    let Some(d) = track_session(payload, root, Some(&sid))? else {
+        return Ok(None);
+    };
+    let read = transcript::read_from(
+        Path::new(&d.transcript),
+        d.offset,
+        transcript::MAX_BYTES,
+        &d.agent,
+    )?;
+    let (mut tools, mut edits, mut failures) = (0u32, 0u32, 0u32);
+    for it in &read.items {
+        match it {
+            Item::Call { .. } => tools += 1,
+            Item::Edit { .. } => edits += 1,
+            Item::Failed { .. } => failures += 1,
+            _ => {}
+        }
+    }
+    let mut counted = d.clone();
+    counted.tools = tools;
+    counted.edits = edits;
+    counted.failures = failures;
+    Store::new(&state_dir(Some(root))).update(|s| {
+        if let Some(e) = s.digests.get_mut(&sid) {
+            e.tools = tools;
+            e.edits = edits;
+            e.failures = failures;
+            if read.reset {
+                e.offset = 0;
+            }
+        }
+    })?;
+    if !real_work(&counted, cfg_int(&cfg, "librarian_min_tools", 8)?) {
+        return Ok(None);
+    }
+    Ok(Some(pyjson::obj([
+        ("decision", Value::String("block".into())),
+        (
+            "reason",
+            Value::String(format!("Torsyn: {}", librarian_request(&sid))),
+        ),
+    ])))
+}
+
 // ---------------------------------------------------------------- PostToolUse
 
 /// Shorten long Bash/PowerShell output (Claude Code). The original stays retrievable with torsyn_output.
@@ -622,11 +783,12 @@ pub fn post_tool_use(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     Ok(lean::post_tool_use(payload, &load_config(root)))
 }
 
-pub const EVENTS: [&str; 4] = [
+pub const EVENTS: [&str; 5] = [
     "pre-tool-use",
     "user-prompt-submit",
     "session-start",
     "post-tool-use",
+    "stop",
 ];
 
 /// One hook: the payload and the project root in, the hook's output (None: print nothing) out.
@@ -638,6 +800,7 @@ fn handler(event: &str) -> Option<Handler> {
         "user-prompt-submit" => Some(user_prompt_submit),
         "session-start" => Some(session_start),
         "post-tool-use" => Some(post_tool_use),
+        "stop" => Some(stop),
         _ => None,
     }
 }

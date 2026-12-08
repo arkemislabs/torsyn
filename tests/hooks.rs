@@ -340,3 +340,137 @@ fn just_in_time_lesson_once_per_session() {
     assert!(hook("pre-tool-use", call("s2"), &project).is_some());
     assert!(hook("pre-tool-use", call("s2"), &project).is_none());
 }
+
+// ---------------------------------------------------------------- Stop and catch-up
+
+/// A Claude transcript with `calls` Bash calls and `edits` Edit calls.
+fn transcript_with(path: &Path, calls: usize, edits: usize) {
+    let mut body = String::new();
+    for i in 0..calls {
+        body.push_str(&format!(
+            "{}\n",
+            json!({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": format!("b{i}"), "name": "Bash", "input": {"command": "ls"}}]}})
+        ));
+    }
+    for i in 0..edits {
+        body.push_str(&format!(
+            "{}\n",
+            json!({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": format!("e{i}"), "name": "Edit", "input": {"file_path": "src/a.rs"}}]}})
+        ));
+    }
+    std::fs::write(path, body).unwrap();
+}
+
+fn stop_with(project: &Path, calls: usize, edits: usize, extra: Value) -> Option<Value> {
+    let t = project.join("t.jsonl");
+    transcript_with(&t, calls, edits);
+    let mut p = json!({"session_id": "s1", "transcript_path": s(&t), "stop_hook_active": false});
+    for (k, v) in extra.as_object().unwrap() {
+        p[k] = v.clone();
+    }
+    hook("stop", p, project)
+}
+
+#[test]
+fn stop_quiet_for_small_turn() {
+    let e = env();
+    let p = e.project();
+    assert!(stop_with(&p, 2, 1, json!({})).is_none());
+}
+
+#[test]
+fn stop_asks_after_real_work() {
+    let e = env();
+    let p = e.project();
+    let out = stop_with(&p, 8, 1, json!({})).unwrap();
+    assert_eq!(out["decision"], "block");
+    let reason = out["reason"].as_str().unwrap();
+    assert!(reason.contains("torsyn-librarian") && reason.contains("session s1"));
+    // the digest entry exists and its offset has not moved
+    let d = torsyn::state::Store::new(&p.join(".torsyn")).load().digests["s1"].clone();
+    assert_eq!(
+        (d.offset, d.tools, d.edits, d.agent.as_str()),
+        (0, 9, 1, "claude")
+    );
+}
+
+#[test]
+fn stop_asks_after_30_calls() {
+    let e = env();
+    let p = e.project();
+    assert!(stop_with(&p, 29, 0, json!({})).is_none());
+    assert!(stop_with(&p, 30, 0, json!({})).is_some());
+}
+
+#[test]
+fn stop_never_loops() {
+    let e = env();
+    let p = e.project();
+    assert!(stop_with(&p, 40, 3, json!({"stop_hook_active": true})).is_none());
+}
+
+#[test]
+fn stop_respects_config_off() {
+    let e = env();
+    let p = e.project();
+    std::fs::write(
+        p.join(".torsyn").join("config.json"),
+        r#"{"librarian": false}"#,
+    )
+    .unwrap();
+    assert!(stop_with(&p, 40, 3, json!({})).is_none());
+}
+
+#[test]
+fn session_start_lists_pending_sessions_max_3() {
+    let e = env();
+    let p = e.project();
+    let store = torsyn::state::Store::new(&p.join(".torsyn"));
+    for i in 0..5 {
+        let t = p.join(format!("t{i}.jsonl"));
+        std::fs::write(&t, "{}\n").unwrap();
+        store
+            .update(|st| {
+                st.digests.insert(
+                    format!("old{i}"),
+                    torsyn::state::Digest {
+                        transcript: s(&t),
+                        agent: "claude".into(),
+                        tools: 12,
+                        edits: 2,
+                        updated: format!("2026-01-0{}T00:00:00Z", i + 1),
+                        ..Default::default()
+                    },
+                );
+            })
+            .unwrap();
+    }
+    store
+        .update(|st| {
+            st.conflicts.push(torsyn::state::Conflict {
+                ids: vec!["a".into(), "b".into()],
+                note: "ports differ".into(),
+                at: String::new(),
+            })
+        })
+        .unwrap();
+    let cur = p.join("cur.jsonl");
+    std::fs::write(&cur, "{}\n").unwrap();
+    let text = ctx(hook(
+        "session-start",
+        json!({"session_id": "now", "transcript_path": s(&cur)}),
+        &p,
+    ));
+    let n = text
+        .matches("start torsyn-librarian for session old")
+        .count();
+    assert_eq!(n, 3, "{text}");
+    assert!(text.contains("session old0") && !text.contains("session old3"));
+    assert!(text.contains("ports differ"));
+    // the current session got its own entry, offset untouched
+    let d = store.load().digests["now"].clone();
+    assert_eq!(d.offset, 0);
+    assert!(!text.contains("session now"));
+}

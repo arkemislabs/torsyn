@@ -20,7 +20,7 @@ pub const MARKER: &str = "-m torsyn hook";
 pub const SHARED_PROGRAM: &str = "torsyn";
 
 /// event -> (torsyn hook argument, Claude Code matcher), in settings order.
-pub const EVENTS: [(&str, &str, Option<&str>); 4] = [
+pub const EVENTS: [(&str, &str, Option<&str>); 5] = [
     (
         "PreToolUse",
         "pre-tool-use",
@@ -29,6 +29,7 @@ pub const EVENTS: [(&str, &str, Option<&str>); 4] = [
     ("PostToolUse", "post-tool-use", Some("Bash|PowerShell")),
     ("UserPromptSubmit", "user-prompt-submit", None),
     ("SessionStart", "session-start", None),
+    ("Stop", "stop", None),
 ];
 
 pub const SERVER: &str = "torsyn";

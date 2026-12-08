@@ -42,6 +42,7 @@ fn init_is_idempotent_and_preserves_user_hooks() {
             "PostToolUse",
             "PreToolUse",
             "SessionStart",
+            "Stop",
             "UserPromptSubmit"
         ]
     );

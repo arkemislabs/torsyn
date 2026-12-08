@@ -48,7 +48,7 @@ pub const INSTRUCTIONS_MD: &str = "<!-- torsyn:start -->
 ";
 
 /// event -> (torsyn hook argument, Claude Code matcher, Codex matcher)
-pub const HOOK_EVENTS: [(&str, &str, Option<&str>, Option<&str>); 4] = [
+pub const HOOK_EVENTS: [(&str, &str, Option<&str>, Option<&str>); 5] = [
     ("SessionStart", "session-start", None, None),
     ("UserPromptSubmit", "user-prompt-submit", None, None),
     (
@@ -64,6 +64,7 @@ pub const HOOK_EVENTS: [(&str, &str, Option<&str>, Option<&str>); 4] = [
         Some("Bash|PowerShell"),
         None,
     ),
+    ("Stop", "stop", None, None),
 ];
 
 /// The Claude Code tools the PreToolUse hook sees: commands (guard, lessons) and edits (lessons, freeze).
@@ -969,12 +970,18 @@ pub fn doctor(
     if h.join(".claude").is_dir() || which("claude").is_some() {
         let on = claude_settings.get("hooks").is_some_and(value_has_ours);
         let agents = crew_agent_count(&h.join(".claude").join("agents"), "md");
+        let stop = claude_settings
+            .get("hooks")
+            .and_then(|x| x.get("Stop"))
+            .is_some_and(value_has_ours);
         check(
-            on,
+            on && stop,
             format!(
                 "Claude Code: {}",
-                if on {
-                    format!("on for every project, {agents} crew agents")
+                if on && stop {
+                    format!("on for every project, Stop hook on, {agents} crew agents")
+                } else if on {
+                    "Stop hook missing (run `torsyn setup`)".into()
                 } else {
                     "not set up (run `torsyn setup`)".into()
                 }
@@ -994,14 +1001,19 @@ pub fn doctor(
             .ok()
             .flatten()
             .unwrap_or_default();
+        let stop = hooks.get("Stop").is_some_and(value_has_ours);
         let on = cfg.contains("[mcp_servers.torsyn]") && value_has_ours(&Value::Object(hooks));
         let agents = crew_agent_count(&codex_dir.join("agents"), "toml");
         check(
-            on,
+            on && stop,
             format!(
                 "Codex: {}",
-                if on {
-                    format!("on, {agents} crew agents (trust the hooks once with /hooks)")
+                if on && stop {
+                    format!(
+                        "on, Stop hook on, {agents} crew agents (trust the hooks once with /hooks)"
+                    )
+                } else if on {
+                    "Stop hook missing (run `torsyn setup`)".into()
                 } else {
                     "not set up (run `torsyn setup`)".into()
                 }
