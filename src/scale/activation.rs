@@ -35,8 +35,9 @@ pub fn keep_score(b: f64, alpha: f64, beta: f64) -> f64 {
     }
 }
 
-/// Exempt from archive: enforced rules, personal lessons, importance of 0.9 or more, concepts.
-fn exempt(r: &Rule) -> bool {
+/// Exempt from archive (and from consolidation): enforced rules, personal lessons, importance of 0.9
+/// or more, concepts.
+pub fn exempt(r: &Rule) -> bool {
     r.enforced() || r.scope == PERSONAL || r.importance_f64() >= 0.9 || r.kind == "concept"
 }
 

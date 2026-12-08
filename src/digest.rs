@@ -9,6 +9,7 @@ use crate::checks::{glob_candidates, normalize_path, path_matches_prepared};
 use crate::error::Result;
 use crate::library::{Library, Rule};
 use crate::memory::{Memory, RetrieveOpts};
+use crate::scale::consolidate;
 use crate::scale::lsh::{jaccard, rule_text, shingles, signature, token_set, Lsh};
 use crate::state::Store;
 use crate::timeutil::now_iso;
@@ -27,7 +28,7 @@ pub struct Episode {
     /// "id (kind) line"
     pub candidates: Vec<String>,
     pub duplicates: Vec<(String, String)>,
-    /// groups of similar memories (filled by consolidation)
+    /// groups of 5+ similar memories about one concept, for the librarian to merge
     pub clusters: Vec<Vec<String>>,
     /// transcript offset to store with `finish` once the episode is handled
     pub end: u64,
@@ -273,7 +274,7 @@ pub fn episode(root: &Path, session: Option<&str>, chars: usize) -> Result<Optio
         text,
         candidates: subjects.iter().map(|r| line_of(r)).collect(),
         duplicates: duplicate_pairs(&lib, &subjects),
-        clusters: Vec::new(),
+        clusters: consolidate::clusters(&lib, consolidate::MIN_SIZE, consolidate::MIN_JACCARD),
         end: read.end,
     }))
 }

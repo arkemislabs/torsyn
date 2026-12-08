@@ -19,6 +19,8 @@ use crate::memory::Memory;
 use crate::pyjson::{py_str, truthy};
 use crate::pytext;
 use crate::record::normalize;
+use crate::scale::activation::exempt;
+use crate::scale::consolidate::{description_len, mdl_accept};
 use crate::state::{Conflict, Store, Verdict};
 
 /// The error kind of a batch that failed validation (nothing was written).
@@ -53,6 +55,7 @@ struct Batch {
     changes: Vec<Change>,
     created: Vec<String>,
     superseded: usize,
+    merged: usize,
     linked: usize,
     confirmed: usize,
     verdicts: usize,
@@ -265,7 +268,67 @@ impl Batch {
                 self.changes.push(Change::Verdict(id, v));
                 self.verdicts += 1;
             }
-            "merge" => return Err("merge arrives with consolidation.".into()),
+            "merge" => {
+                let ids: Vec<String> = match op.get("ids") {
+                    Some(Value::Array(a)) => a
+                        .iter()
+                        .map(|v| pytext::strip(&py_str(v)).to_string())
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                let mut distinct = ids.clone();
+                distinct.sort();
+                distinct.dedup();
+                if distinct.len() < 2 || distinct.len() != ids.len() {
+                    return Err("needs \"ids\": two or more different memories to merge.".into());
+                }
+                let mut members = Vec::new();
+                for id in &ids {
+                    let r = self.project_live(id)?;
+                    if exempt(r) {
+                        return Err(format!(
+                            "{id} is exempt from consolidation (an enforced rule, a personal lesson, importance 0.9 or more, or a concept)."
+                        ));
+                    }
+                    members.push(r.clone());
+                }
+                let Some(Value::Object(memory)) = op.get("memory") else {
+                    return Err("needs \"memory\": {\"requirement\": ...}.".into());
+                };
+                let mut memory = memory.clone();
+                let mut links = match memory.get("links") {
+                    None | Some(Value::Null) => Vec::new(),
+                    Some(Value::Array(a)) => a.clone(),
+                    Some(_) => return Err("links must be a list of {\"rel\", \"to\"}.".into()),
+                };
+                links.extend(
+                    ids.iter()
+                        .map(|id| json!({"rel": "derived_from", "to": id})),
+                );
+                memory.insert("links".into(), Value::Array(links));
+                let rule = build(root, &self.view, Some(&Value::Object(memory)))?;
+                let refs: Vec<&Rule> = members.iter().collect();
+                if !mdl_accept(&rule, &refs) {
+                    return Err(format!(
+                        "the merged memory ({} characters) is not shorter than its {} members together ({}); merge only when one general memory says it in less.",
+                        description_len(&rule),
+                        members.len(),
+                        members.iter().map(description_len).sum::<usize>()
+                    ));
+                }
+                let new_id = rule.id.clone();
+                self.changes.push(Change::Made(new_id.clone()));
+                self.created.push(new_id.clone());
+                for lib in [&mut self.lib, &mut self.view] {
+                    lib.add(rule.clone());
+                    for id in &ids {
+                        lib.retire(id, "", Some(&new_id))
+                            .map_err(|e| e.qualified())?;
+                    }
+                }
+                self.merged += 1;
+                self.dirty = true;
+            }
             "" => return Err(format!("needs \"op\": one of {}.", OPS.join(", "))),
             other => {
                 return Err(format!(
@@ -281,9 +344,12 @@ impl Batch {
         let n =
             |k: usize, one: &str, many: &str| format!("{k} {}", if k == 1 { one } else { many });
         let mut parts = Vec::new();
-        let made = self.created.len() - self.superseded;
+        let made = self.created.len() - self.superseded - self.merged;
         if made > 0 {
             parts.push(format!("{made} created"));
+        }
+        if self.merged > 0 {
+            parts.push(format!("{} merged", self.merged));
         }
         if self.superseded > 0 {
             parts.push(format!("{} superseded", self.superseded));
@@ -338,6 +404,7 @@ pub(crate) fn run(
         changes: Vec::new(),
         created: Vec::new(),
         superseded: 0,
+        merged: 0,
         linked: 0,
         confirmed: 0,
         verdicts: 0,

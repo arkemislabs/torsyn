@@ -291,18 +291,145 @@ fn concept_summary_is_capped() {
     assert!(err.contains("op 0") && err.contains("240"), "{err}");
 }
 
+/// A concept and five failed attempts about it that say nearly the same thing.
+fn five_attempts(p: &Path) -> Vec<String> {
+    let mut lib = Library::load(p).unwrap();
+    let mut concept = Rule::new("c_sync", "sync: the retry worker that copies orders");
+    concept.kind = "concept".into();
+    concept.triggers = json!({"paths": ["src/sync/**"]});
+    lib.add(concept);
+    let fixes = [
+        "a mutex",
+        "a semaphore",
+        "a file lock",
+        "a redis lock",
+        "an advisory lock",
+    ];
+    let mut ids = Vec::new();
+    for (i, f) in fixes.iter().enumerate() {
+        let mut r = Rule::new(
+            format!("a_{i}"),
+            format!("Tried guarding the sync retry worker with {f} to stop duplicate jobs"),
+        );
+        r.kind = "attempt".into();
+        r.outcome = Some("failed".into());
+        r.rationale = "jobs still ran twice after a restart".into();
+        r.links = vec![torsyn::library::Link {
+            rel: "about".into(),
+            to: "c_sync".into(),
+        }];
+        ids.push(r.id.clone());
+        lib.add(r);
+    }
+    lib.save().unwrap();
+    ids
+}
+
 #[test]
-fn merge_waits_for_consolidation() {
+fn longer_merge_rejected() {
     let e = env();
     let p = e.project();
+    let ids = five_attempts(&p);
+    let before = files_under(&p.join(".torsyn"));
+    let long = format!(
+        "Locks never helped: {}",
+        "every lock failed again. ".repeat(30)
+    );
     let err = apply(
         &p,
         "sess-1",
-        &[json!({"op": "merge", "ids": ["a", "b"], "memory": {"requirement": "x"}})],
+        &[json!({"op": "merge", "ids": ids, "memory": {
+            "requirement": long, "kind": "attempt", "outcome": "failed"}})],
     )
     .unwrap_err()
     .to_string();
-    assert!(err.contains("merge arrives with consolidation"), "{err}");
+    assert!(err.contains("op 0") && err.contains("not shorter"), "{err}");
+    assert_eq!(files_under(&p.join(".torsyn")), before);
+}
+
+#[test]
+fn accepted_merge_supersedes_members_with_derived_from() {
+    let e = env();
+    let p = e.project();
+    let ids = five_attempts(&p);
+    let out = apply(
+        &p,
+        "sess-1",
+        &[json!({"op": "merge", "ids": ids, "memory": {
+            "requirement": "No lock around the sync retry worker stopped duplicate jobs",
+            "kind": "attempt", "outcome": "failed",
+            "rationale": "jobs ran twice after a restart",
+            "links": [{"rel": "about", "to": "c_sync"}]}})],
+    )
+    .unwrap();
+    assert!(out.contains("1 merged"), "{out}");
+    let lib = Library::load(&p).unwrap();
+    let merged = lib
+        .rules
+        .iter()
+        .find(|r| r.requirement.starts_with("No lock"))
+        .unwrap();
+    assert!(merged.live() && node_path(&p, &merged.id).is_file());
+    let derived: Vec<&str> = merged
+        .links
+        .iter()
+        .filter(|l| l.rel == "derived_from")
+        .map(|l| l.to.as_str())
+        .collect();
+    assert_eq!(derived, ids.iter().map(String::as_str).collect::<Vec<_>>());
+    for id in &ids {
+        let m = lib.get(id).unwrap();
+        assert!(!m.live(), "{id} is history now");
+        assert_eq!(m.superseded_by.as_deref(), Some(merged.id.as_str()));
+    }
+    assert_eq!(store(&p).load().origin[&merged.id], "sess-1");
+}
+
+#[test]
+fn merge_needs_live_non_exempt_members() {
+    let e = env();
+    let p = e.project();
+    let ids = five_attempts(&p);
+    let err = apply(
+        &p,
+        "sess-1",
+        &[json!({"op": "merge", "ids": [ids[0], "c_sync"], "memory": {"requirement": "x"}})],
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(err.contains("c_sync") && err.contains("exempt"), "{err}");
+}
+
+#[test]
+fn episode_lists_clusters() {
+    let e = env();
+    let p = e.project();
+    let ids = five_attempts(&p);
+    let t = p.join("t.jsonl");
+    std::fs::write(
+        &t,
+        format!(
+            "{}
+",
+            json!({"type": "user", "message": {"role": "user", "content": "the retry worker again"}})
+        ),
+    )
+    .unwrap();
+    store(&p)
+        .update(|s| {
+            s.digests.insert(
+                "s1".into(),
+                Digest {
+                    transcript: s_(&t),
+                    agent: "claude".into(),
+                    ..Digest::default()
+                },
+            );
+        })
+        .unwrap();
+    let ep = torsyn::digest::episode(&p, None, 1000).unwrap().unwrap();
+    assert_eq!(ep.clusters, vec![ids.clone()]);
+    assert!(torsyn::digest::render(&ep).contains(&ids.join(", ")));
 }
 
 fn call(s: &Server, name: &str, args: Value) -> (String, bool) {
