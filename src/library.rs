@@ -21,6 +21,8 @@ use crate::timeutil;
 
 pub const TORSYN_DIR: &str = ".torsyn";
 pub const LIBRARY_FILE: &str = "library.json";
+/// Folder under `.torsyn/` holding one file per librarian memory.
+pub const MEMORY_DIR: &str = "memory";
 pub const HOME_ENV: &str = "TORSYN_HOME";
 /// Rule.scope of lessons in the personal library.
 pub const PERSONAL: &str = "personal";
@@ -82,6 +84,21 @@ pub(crate) fn random_u32() -> u32 {
     h.write_u32(std::process::id());
     let x = h.finish();
     (x ^ (x >> 32)) as u32
+}
+
+fn read_node(file: &Path) -> Result<Rule> {
+    let v: Value = serde_json::from_str(&pytext::read_text(file)?)?;
+    if !v.is_object() {
+        return Err(Error::runtime("not a JSON object"));
+    }
+    Rule::from_value(&v)
+}
+
+/// The file of one librarian memory in the project at `root`.
+pub fn node_path(root: &Path, id: &str) -> PathBuf {
+    root.join(TORSYN_DIR)
+        .join(MEMORY_DIR)
+        .join(format!("{id}.json"))
 }
 
 /// Where personal lessons and shared local state live: $TORSYN_HOME or ~/.torsyn.
@@ -477,9 +494,46 @@ impl Library {
         }
     }
 
-    /// The project library of `root`.
+    /// The project library of `root`: `library.json`, then the node files under `memory/` sorted by id.
+    /// A node file that does not hold one rule object is skipped and logged to `errors.log`.
     pub fn load(root: &Path) -> Result<Library> {
-        Self::from_file(&root.join(TORSYN_DIR).join(LIBRARY_FILE))
+        let mut lib = Self::from_file(&root.join(TORSYN_DIR).join(LIBRARY_FILE))?;
+        lib.load_nodes(&root.join(TORSYN_DIR));
+        Ok(lib)
+    }
+
+    fn load_nodes(&mut self, state: &Path) {
+        let Ok(entries) = fs::read_dir(state.join(MEMORY_DIR)) else {
+            return;
+        };
+        let mut nodes = Vec::new();
+        for entry in entries.flatten() {
+            let file = entry.path();
+            if file.extension().and_then(|x| x.to_str()) != Some("json") {
+                continue;
+            }
+            let parsed = read_node(&file);
+            match parsed {
+                Ok(mut r) if !r.id.is_empty() && !self.rules.iter().any(|x| x.id == r.id) => {
+                    r.home = Some(file);
+                    nodes.push(r);
+                }
+                other => crate::hooks::log_error(
+                    state,
+                    "memory node skipped",
+                    &format!(
+                        "{}: {}",
+                        pypath::display(&file),
+                        match other {
+                            Ok(_) => "missing or duplicate id".to_string(),
+                            Err(e) => e.qualified(),
+                        }
+                    ),
+                ),
+            }
+        }
+        nodes.sort_by(|a, b| a.id.cmp(&b.id));
+        self.rules.extend(nodes);
     }
 
     pub fn from_file(path: &Path) -> Result<Library> {
@@ -566,15 +620,33 @@ impl Library {
         })
     }
 
+    /// The `library.json` document: only the rules without a node file.
     pub fn to_value(&self) -> Value {
         pyjson::obj([
             ("torsyn", Value::from(1)),
             ("version", Value::from(self.version)),
             (
                 "rules",
-                Value::Array(self.rules.iter().map(Rule::to_value).collect()),
+                Value::Array(
+                    self.rules
+                        .iter()
+                        .filter(|r| r.home.is_none())
+                        .map(Rule::to_value)
+                        .collect(),
+                ),
             ),
         ])
+    }
+
+    /// True when `library.json` already holds exactly these rules (then a node-only change leaves it alone).
+    fn file_has_same_rules(&self) -> bool {
+        let Ok(text) = pytext::read_text(&self.path) else {
+            return false;
+        };
+        let Ok(old) = serde_json::from_str::<Value>(&text) else {
+            return false;
+        };
+        old.get("rules") == self.to_value().get("rules")
     }
 
     pub fn save(&mut self) -> Result<()> {
@@ -583,13 +655,28 @@ impl Library {
                 "a combined view cannot be saved; save the library the rule lives in",
             ));
         }
-        self.version += 1;
         let dir = self
             .path
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
         fs::create_dir_all(&dir)?;
+        // node files first, each only when its text changed (committed files change with the memory)
+        for r in &self.rules {
+            let Some(file) = &r.home else { continue };
+            let text = pyjson::dumps_opts(&r.to_value(), Some(2), false, false) + "\n";
+            if pytext::read_text(file).is_ok_and(|old| old == text) {
+                continue;
+            }
+            let folder = file.parent().unwrap_or(Path::new("."));
+            fs::create_dir_all(folder)?;
+            atomic_write(folder, ".node.", ".tmp", file, text.as_bytes())?;
+        }
+        // a save that only touched nodes leaves library.json (and its version) alone
+        if self.rules.iter().any(|r| r.home.is_some()) && self.file_has_same_rules() {
+            return Ok(());
+        }
+        self.version += 1;
         let text = pyjson::dumps_opts(&self.to_value(), Some(2), false, false) + "\n";
         // atomic write so a hook never reads a half-written file
         atomic_write(&dir, ".library.", ".tmp", &self.path, text.as_bytes())

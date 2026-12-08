@@ -693,3 +693,98 @@ fn library_without_links_saves_byte_identical() {
     let text = String::from_utf8(before).unwrap();
     assert!(!text.contains("\"links\"") && !text.contains("\"outcome\""));
 }
+
+// ---------------------------------------------------------------- node files (one per librarian memory)
+
+fn node(root: &std::path::Path, id: &str, text: &str) -> Rule {
+    let mut r = Rule::new(id, text);
+    r.home = Some(torsyn::library::node_path(root, id));
+    r
+}
+
+/// A project with r_1 in library.json and m_1, m_2 as node files.
+fn project_with_nodes(e: &Env) -> std::path::PathBuf {
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(Rule::new("r_1", "lesson in the library"));
+    lib.add(node(&project, "m_1", "first memory"));
+    lib.add(node(&project, "m_2", "second memory"));
+    lib.save().unwrap();
+    project
+}
+
+#[test]
+fn nodes_load_with_library() {
+    let e = env();
+    let project = project_with_nodes(&e);
+    assert!(torsyn::library::node_path(&project, "m_1").is_file());
+    let view = Library::view(Some(&project)).unwrap();
+    let ids: Vec<&str> = view.rules.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["r_1", "m_1", "m_2"]);
+    assert!(view.get("r_1").unwrap().home.is_none());
+    assert_eq!(
+        view.get("m_1").unwrap().home,
+        Some(torsyn::library::node_path(&project, "m_1"))
+    );
+    // the library file holds only the lesson without a home
+    let text = std::fs::read_to_string(project.join(".torsyn/library.json")).unwrap();
+    assert!(text.contains("r_1") && !text.contains("m_1"));
+    assert!(Library::owner(Some(&project), "m_2").unwrap().is_some());
+}
+
+#[test]
+fn save_routes_rules_home_and_leaves_unchanged_nodes_alone() {
+    let e = env();
+    let project = project_with_nodes(&e);
+    let lib_file = project.join(".torsyn/library.json");
+    let m1 = torsyn::library::node_path(&project, "m_1");
+    let m2 = torsyn::library::node_path(&project, "m_2");
+    let (lib_before, m1_before, m2_before) = (
+        std::fs::read(&lib_file).unwrap(),
+        std::fs::read(&m1).unwrap(),
+        std::fs::read(&m2).unwrap(),
+    );
+    let m2_time = std::fs::metadata(&m2).unwrap().modified().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    let mut lib = Library::load(&project).unwrap();
+    lib.revise("m_1", |r| r.requirement = "first memory, revised".into())
+        .unwrap();
+    lib.save().unwrap();
+    assert_ne!(std::fs::read(&m1).unwrap(), m1_before);
+    assert!(std::fs::read_to_string(&m1)
+        .unwrap()
+        .contains("first memory, revised"));
+    assert_eq!(std::fs::read(&m2).unwrap(), m2_before);
+    assert_eq!(std::fs::metadata(&m2).unwrap().modified().unwrap(), m2_time);
+    assert_eq!(std::fs::read(&lib_file).unwrap(), lib_before);
+    // retiring a node marks it in its own file
+    let mut lib = Library::load(&project).unwrap();
+    lib.retire("m_2", "no longer true", None).unwrap();
+    lib.save().unwrap();
+    assert_ne!(std::fs::read(&m2).unwrap(), m2_before);
+    assert_eq!(
+        Library::load(&project).unwrap().get("m_2").unwrap().status,
+        "inactive"
+    );
+}
+
+#[test]
+fn broken_node_file_is_skipped_and_logged() {
+    let e = env();
+    let project = project_with_nodes(&e);
+    let dir = project.join(".torsyn/memory");
+    std::fs::write(dir.join("m_bad.json"), "<<<<<<< HEAD\n{").unwrap();
+    std::fs::write(dir.join("m_list.json"), "[1, 2]").unwrap();
+    let lib = Library::load(&project).unwrap();
+    let ids: Vec<&str> = lib.rules.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["r_1", "m_1", "m_2"]);
+    let log = std::fs::read_to_string(project.join(".torsyn/errors.log")).unwrap();
+    assert!(log.contains("m_bad.json") && log.contains("m_list.json"));
+    // saving afterwards leaves the broken files as they are
+    let mut lib = lib;
+    lib.save().unwrap();
+    assert_eq!(
+        std::fs::read_to_string(dir.join("m_bad.json")).unwrap(),
+        "<<<<<<< HEAD\n{"
+    );
+}
