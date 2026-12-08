@@ -179,6 +179,7 @@ What the table does and does not say:
 - **Common words still leak on small libraries.** A query made of common words that match no needle was still injected 32% of the time at 100 memories and 83% at 1,000 (22% at 10,000, never at 100,000). Queries with no word in the library, and long off-topic text, were never injected at any size.
 - **Precision is modest.** Only 20% to 41% of what was injected at 100 to 10,000 memories was the needle (the rest were same-area memories); it reaches 92% at 100,000.
 - Tokens injected per query stayed under the 1,000-token budget (median 20 to 107, largest 133).
+- **Hook latency.** Every Bash or Edit call runs the pre-tool-use hook as a new process. Measured on this machine (release build, Windows, median of 5, process start included): about 10 ms in an empty project, 45 to 60 ms with 2,000 memories (in `library.json` or as node files, which hooks read through the local `.torsyn/memory.cache`), 175 to 190 ms with 10,000 node files, and about 125 ms for a call that shows a lesson when `state.json` holds 50 shown times for each of 2,000 memories. It still grows with the library.
 
 #### What it costs
 

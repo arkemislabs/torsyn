@@ -24,11 +24,11 @@ use crate::error::{Error, Result};
 use crate::immune;
 use crate::lean;
 use crate::library::{find_project, home_dir, now_iso, Library, Rule, PERSONAL, TORSYN_DIR};
-use crate::memory::{Hit, Memory, TOOL_RECALL_TOOLS};
+use crate::memory::{Hit, Memory, HOT_MAX, TOOL_RECALL_TOOLS};
 use crate::pyjson::{self, get, py_str, truthy};
 use crate::pypath;
 use crate::pytext;
-use crate::state::{Digest, Store};
+use crate::state::{Digest, State, Store};
 use crate::transcript::{self, Item};
 
 pub const CONFIG_FILE: &str = "config.json";
@@ -487,25 +487,21 @@ pub fn just_in_time(
     let mut exclude = exclude;
     exclude.extend(lib.enforced().iter().map(|r| r.id.clone()));
     let k = cfg_int(&cfg, "tool_inject_k", 2)?;
-    let mut mem = Memory::new(root);
+    let mem = Memory::new(root);
+    // the state is read at most once, and only when something matches
+    let mut st: Option<State> = None;
     let mut hits: Vec<Hit> = Vec::new();
     for (tool, tool_input) in calls {
         let kk = k.max(0) as usize;
-        for h in mem.recall_for_tool(lib, tool, tool_input, kk, sid.as_deref(), &exclude) {
+        for h in mem.tool_hits(lib, tool, tool_input, kk, sid.as_deref(), &exclude, &mut st) {
             if (hits.len() as i64) < k && !hits.iter().any(|x| x.rule.id == h.rule.id) {
                 hits.push(h);
             }
         }
     }
     let mut parts: Vec<String> = Vec::new();
+    let hit_ids: Vec<String> = hits.iter().map(|h| h.rule.id.clone()).collect();
     if !hits.is_empty() {
-        let ids: Vec<String> = hits.iter().map(|h| h.rule.id.clone()).collect();
-        if let Err(e) = mem.mark_seen(sid.as_deref(), &ids) {
-            log_error(&mem.dir, "hook pre-tool-use (seen marks)", &e.qualified());
-        }
-        if let Err(e) = mem.mark_used(&ids) {
-            log_error(&mem.dir, "hook pre-tool-use (usage)", &e.qualified());
-        }
         let lines: Vec<String> = hits
             .iter()
             .map(|h| format!("- {} ({})", h.rule.requirement, h.why))
@@ -516,37 +512,55 @@ pub fn just_in_time(
             "file"
         };
         parts.push(format!(
-            "Torsyn: lessons for this {what}:\n{}",
-            lines.join("\n")
+            "Torsyn: lessons for this {what}:
+{}",
+            lines.join(
+                "
+"
+            )
         ));
     }
-    parts.extend(area_notes(
+    let (notes, area_ids) = area_notes(
         &mem,
         lib,
         calls,
         sid.as_deref(),
         (k.max(0) as usize).saturating_sub(hits.len()),
-    ));
+        &mut st,
+    );
+    parts.extend(notes);
+    // one state write for everything this call showed
+    if let Err(e) = mem.mark_tool_shown(sid.as_deref(), &hit_ids, &area_ids) {
+        log_error(&mem.dir, "hook pre-tool-use (shown marks)", &e.qualified());
+    }
     if parts.is_empty() {
         return Ok(String::new());
     }
-    Ok(format!("{}\n{PRECEDENCE}", parts.join("\n")))
+    Ok(format!(
+        "{}
+{PRECEDENCE}",
+        parts.join(
+            "
+"
+        )
+    ))
 }
 
 /// What the areas (concepts) the calls' files lie in add, within `left` items: the lesson hits took
 /// their share of `tool_inject_k` first, then failed attempts fill what is left, then concept lines.
-/// Only items shown are marked, so one held back by the cap can come on a later call; a concept line
-/// shows once per session. Only the concepts' globs are matched against the paths (no search, no
-/// graph), and the state is read only when a concept matches.
+/// Returns the notes and the ids they show; the caller marks those seen, so one held back by the cap
+/// can come on a later call, and a concept line shows once per session. Only the concepts' globs are
+/// matched against the paths (no search, no graph), and the state is read only when a concept matches.
 fn area_notes(
     mem: &Memory,
     lib: &Library,
     calls: &[Call],
     sid: Option<&str>,
     left: usize,
-) -> Vec<String> {
+    st: &mut Option<State>,
+) -> (Vec<String>, Vec<String>) {
     if left == 0 {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     let paths: Vec<String> = calls
         .iter()
@@ -559,21 +573,21 @@ fn area_notes(
         })
         .collect();
     if paths.is_empty() {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     let hit: Vec<Area> = Area::all(lib)
         .into_iter()
         .filter(|a| paths.iter().any(|p| a.covers_path(p)))
         .collect();
     if hit.is_empty() {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
-    let st = Store::new(&mem.dir).load();
+    let st: &State = st.get_or_insert_with(|| Store::new(&mem.dir).load());
     let seen = sid.and_then(|s| st.seen.get(s));
     let was_seen = |id: &str| seen.is_some_and(|m| m.contains_key(id));
     let areas: Vec<&Area> = hit.iter().filter(|a| !was_seen(&a.concept.id)).collect();
     if areas.is_empty() {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     let live = lib.live();
     let members: Vec<Vec<&Rule>> = areas
@@ -601,8 +615,12 @@ fn area_notes(
     if !failed.is_empty() {
         let lines: Vec<String> = failed.iter().map(|r| areamap::attempt_line(r)).collect();
         notes.push(format!(
-            "Torsyn: tried before on this file:\n{}",
-            lines.join("\n")
+            "Torsyn: tried before on this file:
+{}",
+            lines.join(
+                "
+"
+            )
         ));
     }
     for (area, m) in areas.iter().zip(&members).take(concepts) {
@@ -612,10 +630,7 @@ fn area_notes(
         ));
         shown.push(area.concept.id.clone());
     }
-    if let Err(e) = mem.mark_seen(sid, &shown) {
-        log_error(&mem.dir, "hook pre-tool-use (area marks)", &e.qualified());
-    }
-    notes
+    (notes, shown)
 }
 
 // ---------------------------------------------------------------- UserPromptSubmit
@@ -669,6 +684,10 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     let mem = Memory::new(root);
     if let Err(e) = mem.reset_session(session_id(payload).as_deref()) {
         log_error(&mem.dir, "hook session-start (seen marks)", &e.qualified());
+    }
+    let hot_max = cfg_int(&cfg, "hot_max", HOT_MAX as i64)?.max(0) as usize;
+    if let Err(e) = mem.prune(&lib, hot_max) {
+        log_error(&mem.dir, "hook session-start (prune)", &e.qualified());
     }
     let index_chars = cfg_int(&cfg, "index_chars", 4000)?;
     let (mut lines, mut omitted) =

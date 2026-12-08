@@ -27,9 +27,10 @@ pub const HOME_ENV: &str = "TORSYN_HOME";
 /// Rule.scope of lessons in the personal library.
 pub const PERSONAL: &str = "personal";
 /// Local files that never belong in git. The first five lines are v0.5's; state.json* and events.jsonl
-/// replace state.sqlite (kept so old checkouts stay clean); freeze.json is one person's edit boundary.
+/// replace state.sqlite (kept so old checkouts stay clean); freeze.json is one person's edit boundary;
+/// memory.cache is the local copy of the node files (see `node_cache`).
 pub const GITIGNORE: &str =
-    "state.sqlite*\nerrors.log\nconfig.json\nproposal*.json\ngraph.html\nstate.json*\nevents.jsonl\nfreeze.json\n";
+    "state.sqlite*\nerrors.log\nconfig.json\nproposal*.json\ngraph.html\nstate.json*\nevents.jsonl\nfreeze.json\nmemory.cache\n";
 
 /// enforced check (and retrievable memory)
 pub const ACTIVE: &str = "active";
@@ -84,14 +85,6 @@ pub(crate) fn random_u32() -> u32 {
     h.write_u32(std::process::id());
     let x = h.finish();
     (x ^ (x >> 32)) as u32
-}
-
-fn read_node(file: &Path) -> Result<Rule> {
-    let v: Value = serde_json::from_str(&pytext::read_text(file)?)?;
-    if !v.is_object() {
-        return Err(Error::runtime("not a JSON object"));
-    }
-    Rule::from_value(&v)
 }
 
 /// The file of one librarian memory in the project at `root`.
@@ -502,19 +495,64 @@ impl Library {
         Ok(lib)
     }
 
+    /// The node files, through the local cache (`memory.cache`): while every file keeps its name, size
+    /// and modification time, the cached copy is used and no node file is opened.
     fn load_nodes(&mut self, state: &Path) {
-        let Ok(entries) = fs::read_dir(state.join(MEMORY_DIR)) else {
+        let folder = state.join(MEMORY_DIR);
+        let Ok(entries) = fs::read_dir(&folder) else {
             return;
         };
-        let mut nodes = Vec::new();
+        let mut listing: Vec<(String, u64, u64)> = Vec::new();
         for entry in entries.flatten() {
-            let file = entry.path();
-            if file.extension().and_then(|x| x.to_str()) != Some("json") {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.ends_with(".json") {
                 continue;
             }
-            let parsed = read_node(&file);
-            match parsed {
-                Ok(mut r) if !r.id.is_empty() && !self.rules.iter().any(|x| x.id == r.id) => {
+            let (size, time) = entry.metadata().map_or((0, 0), |m| {
+                let t = m
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(0, |d| d.as_nanos() as u64);
+                (m.len(), t)
+            });
+            listing.push((name, size, time));
+        }
+        listing.sort();
+        let parsed = match node_cache::read(state, &listing) {
+            Some(cached) => cached,
+            None => {
+                let parsed = listing
+                    .iter()
+                    .map(|(name, _, _)| {
+                        let file = folder.join(name);
+                        let node: std::result::Result<Value, String> =
+                            match pytext::read_text(&file) {
+                                Ok(t) => serde_json::from_str::<Value>(&t)
+                                    .map_err(|e| Error::from(e).qualified()),
+                                Err(e) => Err(Error::from(e).qualified()),
+                            };
+                        (name.clone(), node)
+                    })
+                    .collect();
+                node_cache::write(state, &listing, &parsed);
+                parsed
+            }
+        };
+        let mut have: std::collections::HashSet<String> =
+            self.rules.iter().map(|r| r.id.clone()).collect();
+        let mut nodes = Vec::new();
+        for (name, node) in parsed {
+            let file = folder.join(&name);
+            let rule = node.and_then(|v| {
+                if v.is_object() {
+                    Rule::from_value(&v).map_err(|e| e.qualified())
+                } else {
+                    Err(Error::runtime("not a JSON object").qualified())
+                }
+            });
+            match rule {
+                Ok(mut r) if !r.id.is_empty() && have.insert(r.id.clone()) => {
                     r.home = Some(file);
                     nodes.push(r);
                 }
@@ -526,7 +564,7 @@ impl Library {
                         pypath::display(&file),
                         match other {
                             Ok(_) => "missing or duplicate id".to_string(),
-                            Err(e) => e.qualified(),
+                            Err(e) => e,
                         }
                     ),
                 ),
@@ -779,6 +817,70 @@ impl Library {
 
     pub fn extend(&mut self, rules: impl IntoIterator<Item = Rule>) {
         self.rules.extend(rules);
+    }
+}
+
+/// The local cache of the node files, keyed by the memory folder's listing (name, size, modification
+/// time of every `*.json`). It is written only where `.torsyn/.gitignore` already ignores it.
+mod node_cache {
+    use std::path::Path;
+
+    use serde_json::{json, Value};
+
+    pub const FILE: &str = "memory.cache";
+
+    /// Per file: its name and its JSON, or why it could not be read.
+    pub type Parsed = Vec<(String, std::result::Result<Value, String>)>;
+
+    fn key(listing: &[(String, u64, u64)]) -> Value {
+        listing.iter().map(|(n, s, t)| json!([n, s, t])).collect()
+    }
+
+    pub fn read(state: &Path, listing: &[(String, u64, u64)]) -> Option<Parsed> {
+        let bytes = std::fs::read(state.join(FILE)).ok()?;
+        let mut v: Value = serde_json::from_slice(&bytes).ok()?;
+        if v.get("files")? != &key(listing) {
+            return None;
+        }
+        let Value::Array(nodes) = v.get_mut("nodes")?.take() else {
+            return None;
+        };
+        nodes
+            .into_iter()
+            .map(|mut n| {
+                let name = n.get("name")?.as_str()?.to_string();
+                Some(match n.get_mut("node") {
+                    Some(node) => (name, Ok(node.take())),
+                    None => (name, Err(n.get("error")?.as_str()?.to_string())),
+                })
+            })
+            .collect()
+    }
+
+    pub fn write(state: &Path, listing: &[(String, u64, u64)], parsed: &Parsed) {
+        let ignored = crate::pytext::read_text(&state.join(".gitignore"))
+            .is_ok_and(|t| t.lines().any(|l| l.trim() == FILE));
+        if !ignored {
+            return;
+        }
+        let nodes: Vec<Value> = parsed
+            .iter()
+            .map(|(name, node)| match node {
+                Ok(v) => json!({"name": name, "node": v}),
+                Err(e) => json!({"name": name, "error": e}),
+            })
+            .collect();
+        let doc = json!({"torsyn_cache": 1, "files": key(listing), "nodes": nodes});
+        let Ok(text) = serde_json::to_string(&doc) else {
+            return;
+        };
+        let _ = super::atomic_write(
+            state,
+            ".memory.",
+            ".tmp",
+            &state.join(FILE),
+            text.as_bytes(),
+        );
     }
 }
 

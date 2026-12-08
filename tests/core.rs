@@ -790,6 +790,53 @@ fn broken_node_file_is_skipped_and_logged() {
 }
 
 #[test]
+fn node_cache_serves_unchanged_files_and_sees_changes() {
+    let e = env();
+    let project = e.project();
+    torsyn::library::ensure_project_dir(&project).unwrap();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(node(&project, "m_1", "alpha one"));
+    lib.save().unwrap();
+    let m1 = torsyn::library::node_path(&project, "m_1");
+    let req = |p: &std::path::Path, id: &str| {
+        Library::load(p)
+            .unwrap()
+            .get(id)
+            .map(|r| r.requirement.clone())
+    };
+    assert_eq!(req(&project, "m_1").as_deref(), Some("alpha one"));
+    assert!(project.join(".torsyn/memory.cache").is_file());
+    assert!(std::fs::read_to_string(project.join(".torsyn/.gitignore"))
+        .unwrap()
+        .lines()
+        .any(|l| l == "memory.cache"));
+    // same name, size and time: the cached copy is served, the file is not read again
+    let when = std::fs::metadata(&m1).unwrap().modified().unwrap();
+    let text = std::fs::read_to_string(&m1)
+        .unwrap()
+        .replace("alpha one", "alpha two");
+    std::fs::write(&m1, &text).unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&m1)
+        .unwrap()
+        .set_modified(when)
+        .unwrap();
+    assert_eq!(req(&project, "m_1").as_deref(), Some("alpha one"));
+    // a real change (size or time) is seen
+    std::fs::write(&m1, text.replace("alpha two", "alpha three")).unwrap();
+    assert_eq!(req(&project, "m_1").as_deref(), Some("alpha three"));
+    // a new file and a removed one are seen
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(node(&project, "m_2", "beta"));
+    lib.save().unwrap();
+    assert_eq!(req(&project, "m_2").as_deref(), Some("beta"));
+    std::fs::remove_file(&m1).unwrap();
+    assert_eq!(req(&project, "m_1"), None);
+    assert_eq!(req(&project, "m_2").as_deref(), Some("beta"));
+}
+
+#[test]
 fn record_reports_possible_duplicate() {
     let e = env();
     let project = e.project();

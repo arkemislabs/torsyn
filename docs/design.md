@@ -64,6 +64,8 @@ torsyn (one binary, ~4.5 MB; the pip wheel carries only it)
                                 usefulness counts, digest offsets, archive status (gitignored)
 <repo>/.torsyn/events.jsonl     local: blocks, warnings, guard decisions (gitignored)
 <repo>/.torsyn/freeze.json      local: the edit boundary, if any (gitignored)
+<repo>/.torsyn/memory.cache     local: the parsed node files, reused while no file in memory/ changed
+                                name, size or time; hooks read it instead of every node (gitignored)
 <repo>/.torsyn/playbooks/*.md   optional project playbooks (override built-ins by name)
 ~/.torsyn/library.json          personal lessons; also where lessons go outside any project
 ~/.torsyn/outputs/              originals of shortened output, kept 7 days / 200 MB

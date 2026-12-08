@@ -925,11 +925,29 @@ impl Memory {
         session_id: Option<&str>,
         exclude: &HashSet<String>,
     ) -> Vec<Hit> {
+        let mut st = None;
+        let hits = self.tool_hits(lib, tool, tool_input, k, session_id, exclude, &mut st);
+        self.finish(&hits, None);
+        hits
+    }
+
+    /// `recall_for_tool` without writing anything. The state is read into `st` (once, and only when
+    /// some lesson's trigger matches), and no search index is built: only the triggered lessons are
+    /// ranked.
+    #[allow(clippy::too_many_arguments)]
+    pub fn tool_hits(
+        &self,
+        lib: &Library,
+        tool: &str,
+        tool_input: &Value,
+        k: usize,
+        session_id: Option<&str>,
+        exclude: &HashSet<String>,
+        st: &mut Option<State>,
+    ) -> Vec<Hit> {
         if !TOOL_RECALL_TOOLS.contains(&tool) {
             return Vec::new();
         }
-        let st = self.store.load();
-        let usage: Usage = st.usage.clone().into_iter().collect();
         let first_truthy = |keys: &[&str]| -> String {
             for key in keys {
                 if let Some(v) = crate::pyjson::get_truthy(tool_input, key) {
@@ -940,10 +958,9 @@ impl Memory {
         };
         let path = first_truthy(&["file_path", "path", "notebook_path"]);
         let command = first_truthy(&["command"]);
-        self.get_index(lib);
-        let idx = &self.index;
+        let mut matched: Vec<Rule> = Vec::new();
         let mut cands: Vec<Cand> = Vec::new();
-        for (i, r) in idx.rules.iter().enumerate() {
+        for r in lib.live() {
             // concepts and their failed attempts come through the area notes; worked attempts never
             if !crate::areamap::is_lesson(r) {
                 continue;
@@ -982,15 +999,64 @@ impl Memory {
                 Some(g) => format!("path matches {g}"),
                 None => format!("command uses {}", c_hit[0]),
             };
-            cands.push((i, TRIGGER_BASE + spec, 99.0, why));
+            cands.push((matched.len(), TRIGGER_BASE + spec, 99.0, why));
+            matched.push(r.clone());
         }
-        let cands = Self::filter(&st, idx, cands, session_id, exclude);
-        let hits = Self::rank(idx, &usage, cands, k);
-        // triggers are exact, so no gate or graph walk: only the budget and the shown marks
+        if cands.is_empty() {
+            return Vec::new();
+        }
+        let st: &State = st.get_or_insert_with(|| self.store.load());
+        let usage: Usage = st.usage.clone().into_iter().collect();
+        let idx = Index::new(matched);
+        let cands = Self::filter(st, &idx, cands, session_id, exclude);
+        let hits = Self::rank(&idx, &usage, cands, k);
+        // triggers are exact, so no gate or graph walk: only the budget
         let mut rng = XorShift::new(time_seed());
-        let hits = Self::choose(lib, &st, &[], hits, RECALL_BUDGET, &mut rng);
-        self.finish(&hits, None);
-        hits
+        Self::choose(lib, st, &[], hits, RECALL_BUDGET, &mut rng)
+    }
+
+    /// One state write for what one tool call showed: a seen mark (for the session) on every id in
+    /// `hits` and `others`, and usage and a shown time on the lesson `hits`. Writes nothing when
+    /// nothing was shown.
+    pub fn mark_tool_shown(
+        &self,
+        session_id: Option<&str>,
+        hits: &[String],
+        others: &[String],
+    ) -> Result<()> {
+        let sid = session_id.filter(|s| !s.is_empty());
+        if hits.is_empty() && (others.is_empty() || sid.is_none()) {
+            return Ok(());
+        }
+        let ts = now_iso();
+        self.store.update(|st: &mut State| {
+            if let Some(sid) = sid {
+                let marks = st.seen.entry(sid.to_string()).or_default();
+                for r in hits.iter().chain(others) {
+                    marks.insert(r.clone(), ts.clone());
+                }
+            }
+            for rid in hits {
+                let e = st.usage.entry(rid.clone()).or_insert((String::new(), 0));
+                e.0 = ts.clone();
+                e.1 += 1;
+                st.mark_shown(rid, &ts);
+            }
+        })
+    }
+
+    /// Drop local state about memories that are no longer live, and close the conflicts that have a
+    /// member which is no longer live or (past `hot_max` live memories) has fallen into the archive.
+    pub fn prune(&self, lib: &Library, hot_max: usize) -> Result<()> {
+        let live = lib.live();
+        let ids: HashSet<&str> = live.iter().map(|r| r.id.as_str()).collect();
+        self.store.update(|st: &mut State| {
+            let hot = (live.len() > hot_max)
+                .then(|| activation::hot_set(lib, st, timeutil::now(), hot_max));
+            let open = |id: &str| ids.contains(id) && hot.as_ref().is_none_or(|h| h.contains(id));
+            st.conflicts.retain(|c| c.ids.iter().all(|id| open(id)));
+            st.prune(&ids);
+        })
     }
 
     /// Up to `MAX_NEIGHBOURS` memories linked to the direct `hits`, by local-push Personalized

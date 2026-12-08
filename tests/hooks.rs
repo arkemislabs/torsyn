@@ -341,6 +341,74 @@ fn just_in_time_lesson_once_per_session() {
     assert!(hook("pre-tool-use", call("s2"), &project).is_none());
 }
 
+#[test]
+fn just_in_time_hit_marks_seen_used_and_shown() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    let mut l = rule("l1", "Webhook handlers must be idempotent");
+    l.triggers = json!({"paths": ["src/pay/**"]});
+    lib.add(l);
+    lib.save().unwrap();
+    let store = torsyn::state::Store::new(&project.join(".torsyn"));
+    // a call that shows nothing leaves state.json alone
+    assert!(hook(
+        "pre-tool-use",
+        json!({"session_id": "s1", "tool_name": "Bash", "tool_input": {"command": "ls"}}),
+        &project
+    )
+    .is_none());
+    assert!(!store.state_path().exists());
+    let file = s(&project.join("src").join("pay").join("a.rs"));
+    let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
+    assert!(c.contains("idempotent"), "{c}");
+    let st = store.load();
+    assert!(st.seen["s1"].contains_key("l1"));
+    assert_eq!(st.usage["l1"].1, 1);
+    assert_eq!(st.shown["l1"].len(), 1);
+}
+
+#[test]
+fn session_start_prunes_state_of_ids_no_longer_live() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(rule("keep", "Run the tests before saying done"));
+    lib.add(rule("gone", "Use the old deploy script"));
+    lib.retire("gone", "", None).unwrap();
+    lib.save().unwrap();
+    let store = torsyn::state::Store::new(&project.join(".torsyn"));
+    store
+        .update(|st| {
+            for id in ["keep", "gone", "never"] {
+                st.usage
+                    .insert(id.into(), ("2026-12-01T00:00:00Z".into(), 3));
+                st.shown
+                    .insert(id.into(), vec!["2026-12-01T00:00:00Z".into()]);
+                st.verified.insert(id.into(), "2026-12-01T00:00:00Z".into());
+                st.origin.insert(id.into(), "old".into());
+                st.useful.insert(id.into(), (2.0, 1.0));
+            }
+            st.seen.entry("other".into()).or_default().extend([
+                ("keep".to_string(), torsyn::library::now_iso()),
+                ("gone".to_string(), torsyn::library::now_iso()),
+            ]);
+        })
+        .unwrap();
+    hook("session-start", json!({"session_id": "s1"}), &project);
+    let st = store.load();
+    for m in [
+        st.usage.keys().collect::<Vec<_>>(),
+        st.shown.keys().collect(),
+        st.verified.keys().collect(),
+        st.origin.keys().collect(),
+        st.useful.keys().collect(),
+        st.seen["other"].keys().collect(),
+    ] {
+        assert_eq!(m, ["keep"]);
+    }
+}
+
 // ---------------------------------------------------------------- Stop and catch-up
 
 /// A Claude transcript with `calls` Bash calls and `edits` Edit calls.
@@ -427,6 +495,10 @@ fn stop_respects_config_off() {
 fn session_start_lists_pending_sessions_max_3() {
     let e = env();
     let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    lib.add(rule("a", "The API listens on port 8080"));
+    lib.add(rule("b", "The API listens on port 9090"));
+    lib.save().unwrap();
     let store = torsyn::state::Store::new(&p.join(".torsyn"));
     for i in 0..5 {
         let t = p.join(format!("t{i}.jsonl"));

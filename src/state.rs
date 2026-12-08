@@ -220,6 +220,21 @@ impl State {
         }
     }
 
+    /// Keep only what is about the memories in `live`: usage, seen marks, verification times, origins,
+    /// shown times and usefulness counts of any other id are dropped.
+    pub fn prune(&mut self, live: &std::collections::HashSet<&str>) {
+        let keep = |id: &String| live.contains(id.as_str());
+        self.usage.retain(|id, _| keep(id));
+        self.verified.retain(|id, _| keep(id));
+        self.origin.retain(|id, _| keep(id));
+        self.shown.retain(|id, _| keep(id));
+        self.useful.retain(|id, _| keep(id));
+        for marks in self.seen.values_mut() {
+            marks.retain(|id, _| keep(id));
+        }
+        self.seen.retain(|_, marks| !marks.is_empty());
+    }
+
     /// Fold one outcome into a memory's usefulness counts.
     pub fn verdict(&mut self, id: &str, v: Verdict) {
         let ab = self.useful.entry(id.to_string()).or_insert((1.0, 1.0));
