@@ -176,12 +176,15 @@ Full spec: `docs/superpowers/specs/2026-12-08-graph-memory-design.md`. Summary o
   (teleport 0.15, epsilon 1e-4) -> Thompson-sampled usefulness (Beta posterior from the librarian's
   verdicts) -> budgeted submodular selection with a redundancy penalty. Exempt from archiving: enforced
   rules, personal lessons, importance >= 0.9, concepts.
-- **Writes.** MinHash (64 values over word 3-shingles, 16 bands x 4 rows) finds duplicates (Jaccard >= 0.9)
-  and clusters (>= 0.5). A cluster of 5+ is merged by description length: accepted only when the merged
+- **Writes.** MinHash (64 values over word 3-shingles, 16 bands x 4 rows) finds duplicates (Jaccard >= 0.9,
+  reported as "possible duplicate of X" after every `torsyn_record` and librarian write) and clusters (>= 0.5). A cluster of 5+ is merged by description length: accepted only when the merged
   text is shorter than the members, which become history linked by `derived_from`.
 - **Context.** Small libraries get the flat index. Past `index_chars`, session start shows the area map
-  (enforced and personal rules, one line per concept with counts, other lessons by importance, open
-  conflicts). Before a tool call on a file inside a concept, its failed attempts are shown once per session.
+  (enforced and personal rules, one line per concept with counts, other lessons by importance). The newest
+  three open conflicts are shown inside `index_chars`; a conflict closes when the librarian `resolve`s it or
+  one of its memories is superseded, retired or archived. The librarian never supersedes or merges an
+  enforced rule or a personal lesson. Before a tool call on a file inside a concept, or one a failed
+  attempt's own triggers name, its failed attempts are shown once per session.
 - **Research.** `crew/playbooks/research.md` and `crew/personas/researcher.md`: spike the riskiest unknown,
   record each try as an attempt, change approach after two failures of one idea.
 - **Measured.** `torsyn bench scale` (results in `bench/scale/results.json`, table in the README): recall

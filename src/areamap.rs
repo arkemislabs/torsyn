@@ -2,7 +2,7 @@
 //!
 //! In order, never over the budget: enforced and personal rules in full lines (they matter everywhere),
 //! one line per concept (an area of the code) ordered by the summed activation of the concept and its
-//! memories, the lessons no concept holds by importance, then open conflicts. A concept line counts
+//! memories, the lessons no concept holds by importance, then the newest open conflicts (at most three). A concept line counts
 //! its lessons, failed (or partial) attempts and decisions; `torsyn_show <id>` lists them.
 //!
 //! A concept holds a memory when either links to the other, or when a concept glob matches one of the
@@ -165,6 +165,19 @@ pub fn conflict_line(c: &Conflict) -> String {
     )
 }
 
+/// Most open conflicts session start shows.
+pub const CONFLICTS_SHOWN: usize = 3;
+
+/// The lines for the newest `CONFLICTS_SHOWN` open conflicts, newest first.
+pub fn conflict_lines(st: &State) -> Vec<String> {
+    st.conflicts
+        .iter()
+        .rev()
+        .take(CONFLICTS_SHOWN)
+        .map(conflict_line)
+        .collect()
+}
+
 /// Lines added under a budget: each costs its characters plus a newline.
 struct Out {
     lines: Vec<String>,
@@ -273,8 +286,8 @@ pub fn render(view: &Library, st: &State, budget: usize) -> (Vec<String>, usize)
     for i in out.section(Some("Other lessons:"), &text) {
         covered.insert(rest[i].id.as_str());
     }
-    // 4. open conflicts
-    let text: Vec<String> = st.conflicts.iter().map(conflict_line).collect();
+    // 4. open conflicts, the newest few
+    let text = conflict_lines(st);
     out.section(None, &text);
     let omitted = lessons
         .iter()

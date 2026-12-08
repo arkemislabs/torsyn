@@ -19,6 +19,8 @@ candidate memories, any duplicates and clusters, and ends with an end offset. Wo
 
 For each new memory, ask once against the candidates: is it new, the same as one (`same_as`), a
 replacement for one (`supersede`), or a contradiction the repo cannot settle (`conflict`, with a note)?
+Enforced rules and personal lessons are the user's: file a `conflict`, never a `supersede`. When the
+episode shows the user settling an open conflict, close it with `resolve` and its ids.
 Check a doubtful claim with Read or Grep before you keep it. Give a `verdict` (helped, ignored or wrong) for
 every memory the episode lists as shown. For each listed cluster, propose a `merge` when one general
 memory plus its exceptions is shorter than the cluster.

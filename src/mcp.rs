@@ -258,7 +258,7 @@ fn spec_digest() -> Value {
                 "session": {"type": "string", "description": "The session id (the episode's first line). Without it: the oldest session not yet digested."},
                 "apply": {
                     "type": "array",
-                    "description": "create {memory}, same_as {id}, supersede {id, memory}, link {from, rel, to}, conflict {ids, note}, verdict {id, verdict: helped|ignored|wrong}, merge {ids, memory}. memory is a torsyn_record rule plus outcome (attempts) and links [{rel, to}].",
+                    "description": "create {memory}, same_as {id}, supersede {id, memory}, link {from, rel, to}, conflict {ids, note}, resolve {ids} (an open conflict the user settled), verdict {id, verdict: helped|ignored|wrong}, merge {ids, memory}. memory is a torsyn_record rule plus outcome (attempts) and links [{rel, to}].",
                     "items": {
                         "type": "object",
                         "properties": {"op": {"type": "string", "enum": librarian::OPS}},

@@ -24,7 +24,7 @@ use crate::error::{Error, Result};
 use crate::immune;
 use crate::lean;
 use crate::library::{find_project, home_dir, now_iso, Library, Rule, PERSONAL, TORSYN_DIR};
-use crate::memory::{Hit, Memory, HOT_MAX, TOOL_RECALL_TOOLS};
+use crate::memory::{Hit, Memory, TOOL_RECALL_TOOLS};
 use crate::pyjson::{self, get, py_str, truthy};
 use crate::pypath;
 use crate::pytext;
@@ -686,17 +686,27 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     if let Err(e) = mem.reset_session(session_id(payload).as_deref()) {
         log_error(&mem.dir, "hook session-start (seen marks)", &e.qualified());
     }
-    let hot_max = cfg_int(&cfg, "hot_max", HOT_MAX as i64)?.max(0) as usize;
-    if let Err(e) = mem.prune(&lib, hot_max) {
+    if let Err(e) = mem.prune(&lib, mem.hot_max()) {
         log_error(&mem.dir, "hook session-start (prune)", &e.qualified());
     }
     let index_chars = cfg_int(&cfg, "index_chars", 4000)?;
     let (mut lines, mut omitted) =
         mem.profile(&lib, index_chars, cfg_float(&cfg, "stale_days", 180.0)?);
+    let st = Store::new(&mem.dir).load();
+    let budget = index_chars.max(0) as usize;
     if omitted > 0 {
-        // the flat index does not fit: the area map takes its place
-        let st = Store::new(&mem.dir).load();
-        (lines, omitted) = areamap::render(&lib, &st, index_chars.max(0) as usize);
+        // the flat index does not fit: the area map takes its place (open conflicts included)
+        (lines, omitted) = areamap::render(&lib, &st, budget);
+    } else {
+        // the newest open conflicts, in what the budget has left
+        let mut used: usize = lines.iter().map(|l| pytext::len(l) + 1).sum();
+        for line in areamap::conflict_lines(&st) {
+            let cost = pytext::len(&line) + 1;
+            if used + cost <= budget {
+                lines.push(line);
+                used += cost;
+            }
+        }
     }
     let live = lib.live();
     let n_personal = live.iter().filter(|r| r.scope == PERSONAL).count();
@@ -736,12 +746,7 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
                 &e.qualified(),
             );
         }
-        // the area map may already list the open conflicts
-        for line in catch_up_lines(root, sid.as_deref(), &cfg) {
-            if !out.contains(&line) {
-                out.push(line);
-            }
-        }
+        out.extend(catch_up_lines(root, sid.as_deref(), &cfg));
     }
     lean::prune();
     if let Some(wd) = work_dir(payload)? {
@@ -824,7 +829,7 @@ fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) 
         })
         .collect();
     pending.sort_by(|a, b| a.1.updated.cmp(&b.1.updated).then_with(|| a.0.cmp(b.0)));
-    let mut lines: Vec<String> = pending
+    pending
         .iter()
         .take(CATCH_UP_MAX)
         .map(|(sid, _)| {
@@ -833,9 +838,7 @@ fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) 
                 librarian_request(sid)
             )
         })
-        .collect();
-    lines.extend(state.conflicts.iter().map(areamap::conflict_line));
-    lines
+        .collect()
 }
 
 /// Stop: after real work, ask once for the librarian. Counters come from the transcript past the digest

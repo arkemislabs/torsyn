@@ -852,3 +852,71 @@ fn tool_inject_k_bounds_everything_one_call_injects() {
         .all(|l| l.starts_with("Torsyn: this file is in a known area")));
     assert!(hook("pre-tool-use", edit_call("s1", &file), &project).is_none());
 }
+
+#[test]
+fn session_start_shows_at_most_3_conflicts_within_index_chars() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    for i in 0..6 {
+        lib.add(rule(&format!("k{i}"), &format!("Setting number {i} is on")));
+    }
+    lib.save().unwrap();
+    let store = torsyn::state::Store::new(&p.join(".torsyn"));
+    store
+        .update(|st| {
+            for i in 0..5 {
+                st.conflicts.push(torsyn::state::Conflict {
+                    ids: vec![format!("k{i}"), format!("k{}", i + 1)],
+                    note: format!("note number {i}."),
+                    at: String::new(),
+                });
+            }
+        })
+        .unwrap();
+    let text = ctx(hook("session-start", json!({"session_id": "s1"}), &p));
+    assert_eq!(text.matches("open conflict").count(), 3, "{text}");
+    for i in [4, 3, 2] {
+        assert!(text.contains(&format!("note number {i}.")), "{text}");
+    }
+    // the conflicts share the index budget with the lessons
+    write(
+        &p.join(".torsyn").join("config.json"),
+        r#"{"index_chars": 450}"#,
+    );
+    let text = ctx(hook("session-start", json!({"session_id": "s2"}), &p));
+    let index: Vec<&str> = text
+        .lines()
+        .skip(2)
+        .take_while(|l| !l.starts_with("When the user corrects you"))
+        .collect();
+    let used: usize = index.iter().map(|l| l.chars().count() + 1).sum();
+    assert!(used <= 450, "{used}: {text}");
+    assert!(text.matches("open conflict").count() < 3, "{text}");
+}
+
+#[test]
+fn retiring_a_member_closes_its_conflict() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    lib.add(rule("r_a", "Deploy on Fridays"));
+    lib.add(rule("r_b", "Never deploy on Fridays"));
+    lib.save().unwrap();
+    let store = torsyn::state::Store::new(&p.join(".torsyn"));
+    store
+        .update(|st| {
+            st.conflicts.push(torsyn::state::Conflict {
+                ids: vec!["r_a".into(), "r_b".into()],
+                note: "which day?".into(),
+                at: String::new(),
+            })
+        })
+        .unwrap();
+    assert!(ctx(hook("session-start", json!({"session_id": "s1"}), &p)).contains("which day?"));
+    let out =
+        torsyn::record::retire(Some(&p), &json!("r_a"), "user: never on Fridays", "").unwrap();
+    assert!(out.ok, "{:?}", out.lines);
+    assert!(!ctx(hook("session-start", json!({"session_id": "s2"}), &p)).contains("which day?"));
+    assert!(store.load().conflicts.is_empty());
+}

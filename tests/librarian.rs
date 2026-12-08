@@ -647,3 +647,118 @@ fn bad_done_is_refused_before_apply_writes() {
     );
     assert_eq!(store(&p).load().digests["s1"].offset, len);
 }
+
+#[test]
+fn supersede_refuses_enforced_rules_and_personal_lessons() {
+    let e = env();
+    let p = e.project();
+    let saved = torsyn::record::record(
+        Some(&p),
+        &json!({"rules": [{
+        "requirement": "Use pnpm, never npm install.",
+        "check": {"tools": ["Bash"],
+                  "match": [{"field": "command", "regex": r"\bnpm\s+(i|install)\b"}]},
+        "cases": [
+            {"tool": "Bash", "command": "npm install dayjs", "expect": "violate"},
+            {"tool": "Bash", "command": "npm i", "expect": "violate"},
+            {"tool": "Bash", "command": "pnpm add dayjs", "expect": "comply"},
+            {"tool": "Bash", "command": "ls", "expect": "comply"},
+        ]}]}),
+        false,
+    )
+    .unwrap();
+    assert!(saved.ok, "{:?}", saved.lines);
+    let enforced = saved.saved_ids[0].clone();
+    let mut mine = Library::personal().unwrap();
+    mine.add(Rule::new("r_me", "Answer in short sentences"));
+    mine.save().unwrap();
+    let before = files_under(&p.join(".torsyn"));
+    for id in [enforced.as_str(), "r_me"] {
+        let err = apply(
+            &p,
+            "sess-1",
+            &[json!({"op": "supersede", "id": id, "memory": {
+                "requirement": "npm install is fine for the web folder", "kind": "fact"}})],
+        )
+        .unwrap_err()
+        .to_string();
+        let want = if id == "r_me" { "personal" } else { "enforced" };
+        assert!(err.contains(want), "{err}");
+    }
+    assert_eq!(files_under(&p.join(".torsyn")), before);
+    let out = run_hook(
+        "pre-tool-use",
+        &json!({"cwd": s(&p), "tool_name": "Bash", "tool_input": {"command": "npm install left-pad"}}),
+    )
+    .unwrap();
+    assert!(out.to_string().contains("\"deny\""), "{out}");
+}
+
+#[test]
+fn resolve_closes_a_conflict_and_supersede_closes_its_conflicts() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    lib.add(Rule::new("r_a", "Deploy on Fridays"));
+    lib.add(Rule::new("r_b", "Never deploy on Fridays"));
+    lib.add(Rule::new("r_c", "The API listens on port 8080"));
+    lib.add(Rule::new("r_d", "The API listens on port 9090"));
+    lib.save().unwrap();
+    apply(
+        &p,
+        "sess-1",
+        &[
+            json!({"op": "conflict", "ids": ["r_a", "r_b"], "note": "which day?"}),
+            json!({"op": "conflict", "ids": ["r_c", "r_d"], "note": "which port?"}),
+        ],
+    )
+    .unwrap();
+    let err = apply(
+        &p,
+        "sess-1",
+        &[json!({"op": "resolve", "ids": ["r_a", "r_c"]})],
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(err.contains("no open conflict"), "{err}");
+    let out = apply(
+        &p,
+        "sess-1",
+        &[json!({"op": "resolve", "ids": ["r_b", "r_a"]})],
+    )
+    .unwrap();
+    assert!(out.contains("1 resolved"), "{out}");
+    let st = store(&p).load();
+    assert_eq!(st.conflicts.len(), 1);
+    assert_eq!(st.conflicts[0].note, "which port?");
+    // the user settled it: one side is replaced, so the conflict closes by itself
+    apply(
+        &p,
+        "sess-1",
+        &[json!({"op": "supersede", "id": "r_d", "memory": {
+            "requirement": "The API listens on port 8080 everywhere", "kind": "fact"}})],
+    )
+    .unwrap();
+    assert!(store(&p).load().conflicts.is_empty());
+}
+
+#[test]
+fn create_reports_a_possible_duplicate() {
+    let e = env();
+    let p = e.project();
+    let long = |tail: &str| {
+        format!(
+            "Always run database migrations inside a transaction, verify the rollback script locally, {tail} production tables beforehand, notify the release manager, and archive migration logs afterwards."
+        )
+    };
+    let first = apply(&p, "sess-1", &[fact(&long("snapshot"))]).unwrap();
+    assert!(!first.contains("possible duplicate"), "{first}");
+    let old = created_id(&p, &long("snapshot"));
+    let out = apply(&p, "sess-1", &[fact(&long("backup"))]).unwrap();
+    let new = created_id(&p, &long("backup"));
+    assert!(out.contains("1 created"), "{out}");
+    assert!(
+        out.contains(&format!("possible duplicate of {old}: {new}")),
+        "{out}"
+    );
+}

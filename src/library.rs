@@ -687,19 +687,14 @@ impl Library {
         old.get("rules") == self.to_value().get("rules")
     }
 
-    pub fn save(&mut self) -> Result<()> {
+    /// Write the node files whose text changed (committed files change only with the memory); never
+    /// `library.json`.
+    pub fn save_nodes(&self) -> Result<()> {
         if self.readonly {
             return Err(Error::runtime(
                 "a combined view cannot be saved; save the library the rule lives in",
             ));
         }
-        let dir = self
-            .path
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from("."));
-        fs::create_dir_all(&dir)?;
-        // node files first, each only when its text changed (committed files change with the memory)
         for r in &self.rules {
             let Some(file) = &r.home else { continue };
             let text = pyjson::dumps_opts(&r.to_value(), Some(2), false, false) + "\n";
@@ -710,6 +705,17 @@ impl Library {
             fs::create_dir_all(folder)?;
             atomic_write(folder, ".node.", ".tmp", file, text.as_bytes())?;
         }
+        Ok(())
+    }
+
+    pub fn save(&mut self) -> Result<()> {
+        self.save_nodes()?;
+        let dir = self
+            .path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
+        fs::create_dir_all(&dir)?;
         // a save that only touched nodes leaves library.json (and its version) alone
         if self.rules.iter().any(|r| r.home.is_some()) && self.file_has_same_rules() {
             return Ok(());

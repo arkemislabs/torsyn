@@ -18,21 +18,23 @@ use crate::library::{
 use crate::memory::Memory;
 use crate::pyjson::{py_str, truthy};
 use crate::pytext;
-use crate::record::normalize;
+use crate::record::{normalize, DUPLICATE_JACCARD};
 use crate::scale::activation::exempt;
 use crate::scale::consolidate::{description_len, mdl_accept};
+use crate::scale::lsh::{near_duplicates, rule_text};
 use crate::state::{Conflict, Store, Verdict};
 
 /// The error kind of a batch that failed validation (nothing was written).
 pub const INVALID: &str = "InvalidOps";
 /// Most characters of a concept's one-line summary.
 pub const CONCEPT_MAX: usize = 240;
-pub const OPS: [&str; 7] = [
+pub const OPS: [&str; 8] = [
     "create",
     "same_as",
     "supersede",
     "link",
     "conflict",
+    "resolve",
     "verdict",
     "merge",
 ];
@@ -44,14 +46,19 @@ enum Change {
     Verified(String),
     Verdict(String, Verdict),
     Conflict(Vec<String>, String),
+    Resolve(Vec<String>),
 }
 
 struct Batch {
+    /// the `library.json` rules as loaded (to tell which ones this batch changed)
+    before: Vec<Rule>,
     /// the project library (what gets saved)
     lib: Library,
     /// the project and personal memories, kept in step with `lib` (what ops are validated against)
     view: Library,
     dirty: bool,
+    /// the open conflicts (each as its sorted ids), less those resolved in this batch
+    open: Vec<Vec<String>>,
     changes: Vec<Change>,
     created: Vec<String>,
     superseded: usize,
@@ -60,6 +67,7 @@ struct Batch {
     confirmed: usize,
     verdicts: usize,
     conflicts: usize,
+    resolved: usize,
 }
 
 fn text_of(op: &Value, key: &str) -> String {
@@ -201,7 +209,11 @@ impl Batch {
             }
             "supersede" => {
                 let id = need(op, "id")?;
-                self.project_live(&id)?;
+                if self.project_live(&id)?.enforced() {
+                    return Err(format!(
+                        "{id} is an enforced rule; only the user changes it. File a conflict with a note instead."
+                    ));
+                }
                 let rule = build(root, &self.view, op.get("memory"))?;
                 if rule.links.iter().any(|l| l.to == id) {
                     return Err(format!(
@@ -249,8 +261,30 @@ impl Batch {
                     self.known(id)?;
                 }
                 let note = need(op, "note")?;
+                let mut key = ids.clone();
+                key.sort();
+                self.open.push(key);
                 self.changes.push(Change::Conflict(ids, note));
                 self.conflicts += 1;
+            }
+            "resolve" => {
+                let mut ids: Vec<String> = match op.get("ids") {
+                    Some(Value::Array(a)) if !a.is_empty() => a
+                        .iter()
+                        .map(|v| pytext::strip(&py_str(v)).to_string())
+                        .collect(),
+                    _ => return Err("needs \"ids\": the memories of the open conflict.".into()),
+                };
+                ids.sort();
+                let Some(at) = self.open.iter().position(|c| *c == ids) else {
+                    return Err(format!(
+                        "there is no open conflict between {}.",
+                        ids.join(", ")
+                    ));
+                };
+                self.open.remove(at);
+                self.changes.push(Change::Resolve(ids));
+                self.resolved += 1;
             }
             "verdict" => {
                 let id = need(op, "id")?;
@@ -366,6 +400,9 @@ impl Batch {
         if self.conflicts > 0 {
             parts.push(n(self.conflicts, "conflict", "conflicts"));
         }
+        if self.resolved > 0 {
+            parts.push(format!("{} resolved", self.resolved));
+        }
         let head = if dry_run {
             "Valid (nothing written)"
         } else {
@@ -397,10 +434,38 @@ pub(crate) fn run(
     ops: &[Value],
     dry_run: bool,
 ) -> Result<(String, Vec<String>)> {
+    let b = prepare(root, ops)?;
+    if dry_run {
+        return Ok((b.summary(true), Vec::new()));
+    }
+    commit(root, session, b)
+}
+
+/// Every op checked against the libraries and the open conflicts as they are now; nothing written.
+fn prepare(root: &Path, ops: &[Value]) -> Result<Batch> {
+    let open = Store::new(&Memory::new(Some(root)).dir)
+        .load()
+        .conflicts
+        .into_iter()
+        .map(|c| {
+            let mut ids = c.ids;
+            ids.sort();
+            ids
+        })
+        .collect();
+    let lib = Library::load(root)?;
+    let before = lib
+        .rules
+        .iter()
+        .filter(|r| r.home.is_none())
+        .cloned()
+        .collect();
     let mut b = Batch {
-        lib: Library::load(root)?,
+        before,
+        lib,
         view: Library::view(Some(root))?,
         dirty: false,
+        open,
         changes: Vec::new(),
         created: Vec::new(),
         superseded: 0,
@@ -409,6 +474,7 @@ pub(crate) fn run(
         confirmed: 0,
         verdicts: 0,
         conflicts: 0,
+        resolved: 0,
     };
     let mut problems = Vec::new();
     for (i, op) in ops.iter().enumerate() {
@@ -427,18 +493,50 @@ pub(crate) fn run(
             ),
         ));
     }
-    let text = b.summary(dry_run);
-    if dry_run {
-        return Ok((text, Vec::new()));
+    Ok(b)
+}
+
+/// Write a valid batch: node files, then `library.json` only when one of its own rules changed (read
+/// again right before the write, so a lesson recorded meanwhile is kept), then the state in one update.
+/// The summary notes each new memory nearly word for word the same as a live one.
+fn commit(root: &Path, session: &str, mut b: Batch) -> Result<(String, Vec<String>)> {
+    let mut text = b.summary(false);
+    for id in &b.created {
+        let Some(rule) = b.view.get(id) else { continue };
+        for (dup, _) in near_duplicates(&b.view, &rule_text(rule), DUPLICATE_JACCARD) {
+            if dup != *id {
+                text.push_str(&format!(
+                    "\npossible duplicate of {dup}: {id} is nearly word for word the same; if it adds nothing, merge the two."
+                ));
+            }
+        }
     }
     if b.dirty {
         ensure_project_dir(root)?;
-        b.lib.save()?;
+        b.lib.save_nodes()?;
+        let changed: Vec<Rule> = b
+            .lib
+            .rules
+            .iter()
+            .filter(|r| r.home.is_none() && !b.before.contains(r))
+            .cloned()
+            .collect();
+        if !changed.is_empty() {
+            let mut fresh = Library::from_file(&b.lib.path)?;
+            for r in changed {
+                match fresh.get_mut(&r.id) {
+                    Some(x) => *x = r,
+                    None => fresh.rules.push(r),
+                }
+            }
+            fresh.save()?;
+        }
     }
+    let mem = Memory::new(Some(root));
     if !b.changes.is_empty() {
         let at = now_iso();
         let changes = std::mem::take(&mut b.changes);
-        Store::new(&Memory::new(Some(root)).dir).update(|s| {
+        Store::new(&mem.dir).update(|s| {
             for c in changes {
                 match c {
                     Change::Made(id) => {
@@ -454,9 +552,61 @@ pub(crate) fn run(
                         note,
                         at: at.clone(),
                     }),
+                    Change::Resolve(ids) => {
+                        if let Some(i) = s.conflicts.iter().position(|c| {
+                            let mut k = c.ids.clone();
+                            k.sort();
+                            k == ids
+                        }) {
+                            s.conflicts.remove(i);
+                        }
+                    }
                 }
             }
         })?;
     }
+    if b.dirty {
+        // what was superseded or merged away leaves the state, and closes its conflicts
+        mem.prune(&b.view, mem.hot_max())?;
+    }
     Ok((text, b.created))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apply_keeps_a_lesson_recorded_while_it_ran() {
+        let base =
+            std::env::temp_dir().join(format!("torsyn-librarian-race-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let root = base.join("project");
+        std::fs::create_dir_all(root.join(".torsyn")).unwrap();
+        std::env::set_var(crate::library::HOME_ENV, base.join("home"));
+        let mut lib = Library::load(&root).unwrap();
+        lib.add(Rule::new("r_old", "The sync job runs hourly"));
+        lib.save().unwrap();
+        for ops in [
+            vec![
+                json!({"op": "create", "memory": {"requirement": "The sync job reads from Redis", "kind": "fact"}}),
+            ],
+            vec![
+                json!({"op": "supersede", "id": "r_old", "memory": {"requirement": "The sync job runs every five minutes", "kind": "fact"}}),
+            ],
+        ] {
+            let b = prepare(&root, &ops).unwrap();
+            // the main agent records a lesson between the librarian's read and its write
+            let mut other = Library::load(&root).unwrap();
+            let id = format!("r_new{}", other.rules.len());
+            other.add(Rule::new(id.clone(), "Use pnpm, never npm install."));
+            other.save().unwrap();
+            commit(&root, "sess-1", b).unwrap();
+            let after = Library::load(&root).unwrap();
+            assert!(after.get(&id).is_some(), "{id} was lost");
+        }
+        let after = Library::load(&root).unwrap();
+        assert!(!after.get("r_old").unwrap().live());
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }

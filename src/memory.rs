@@ -552,6 +552,7 @@ pub struct Memory {
     store: Store,
     index_key: Option<Vec<(String, String, String)>>,
     index: Index,
+    hot_max: std::cell::OnceCell<usize>,
 }
 
 /// rule id -> (last used, hits)
@@ -571,7 +572,17 @@ impl Memory {
             dir,
             index_key: None,
             index: Index::new(Vec::new()),
+            hot_max: std::cell::OnceCell::new(),
         }
+    }
+
+    /// Most live memories in the hot set: the `hot_max` config key, `HOT_MAX` by default (read once).
+    pub fn hot_max(&self) -> usize {
+        *self.hot_max.get_or_init(|| {
+            let cfg = crate::hooks::load_config(self.root.as_deref());
+            crate::hooks::cfg_int(&cfg, "hot_max", HOT_MAX as i64)
+                .map_or(HOT_MAX, |n| n.max(0) as usize)
+        })
     }
 
     /// Kept for API compatibility with v0.5 (there is no connection to close).
@@ -770,11 +781,12 @@ impl Memory {
         }
         let st = self.store.load();
         let usage: Usage = st.usage.clone().into_iter().collect();
+        let hot_max = self.hot_max();
         self.get_index(lib);
         let idx = &self.index;
         // 1. hot set: only computed when the library is larger than it
-        let hot: Option<HashSet<String>> = (!opts.include_archive && idx.rules.len() > HOT_MAX)
-            .then(|| activation::hot_set(lib, &st, timeutil::now(), HOT_MAX));
+        let hot: Option<HashSet<String>> = (!opts.include_archive && idx.rules.len() > hot_max)
+            .then(|| activation::hot_set(lib, &st, timeutil::now(), hot_max));
         let in_hot = |i: usize| hot.as_ref().is_none_or(|h| h.contains(&idx.rules[i].id));
         // 2. BM25
         let matches: Vec<(usize, f64, f64, usize)> = idx
@@ -1515,14 +1527,15 @@ impl Memory {
     /// One line per live rule (attempts and concepts left out), most important and most used first,
     /// within a character budget.
     /// Returns (lines, how many rules did not fit).
-    /// Past `HOT_MAX` live rules only the hot set is listed (the rest is the archive).
+    /// Past `hot_max` live rules only the hot set is listed (the rest is the archive).
     pub fn index_lines(&self, lib: &Library, max_chars: i64) -> (Vec<String>, usize) {
         let st = self.store.load();
         let usage: Usage = st.usage.clone().into_iter().collect();
         let hits_of = |r: &Rule| usage.get(&r.id).map(|u| u.1).unwrap_or(0);
         let mut live = lib.live();
-        if live.len() > HOT_MAX {
-            let hot = activation::hot_set(lib, &st, timeutil::now(), HOT_MAX);
+        let hot_max = self.hot_max();
+        if live.len() > hot_max {
+            let hot = activation::hot_set(lib, &st, timeutil::now(), hot_max);
             live.retain(|r| hot.contains(&r.id));
         }
         live.retain(|r| crate::areamap::is_lesson(r));
