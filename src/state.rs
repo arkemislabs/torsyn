@@ -75,8 +75,8 @@ pub struct Conflict {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GateCal {
-    pub mu: f64,
-    pub beta: f64,
+    /// one Gumbel fit per query-length bucket: (upper end in distinct tokens, mu, beta)
+    pub buckets: Vec<(usize, f64, f64)>,
     pub live: usize,
     pub at: String,
 }
@@ -187,10 +187,22 @@ impl State {
                 });
             }
         }
-        if let Some(g @ Value::Object(_)) = v.get("gate") {
+        // a calibration without `buckets` (the older single-fit shape) is dropped: it is refit
+        if let Some(Value::Array(b)) = v.get("gate").and_then(|g| g.get("buckets")) {
+            let g = &v["gate"];
+            let buckets = b
+                .iter()
+                .filter_map(|e| match e.as_array().map(Vec::as_slice) {
+                    Some([max, mu, beta]) => Some((
+                        usize::try_from(max.as_u64()?).unwrap_or(usize::MAX),
+                        mu.as_f64()?,
+                        beta.as_f64()?,
+                    )),
+                    _ => None,
+                })
+                .collect();
             st.gate = Some(GateCal {
-                mu: g.get("mu").and_then(Value::as_f64).unwrap_or(0.0),
-                beta: g.get("beta").and_then(Value::as_f64).unwrap_or(0.0),
+                buckets,
                 live: g.get("live").and_then(Value::as_u64).unwrap_or(0) as usize,
                 at: str_of(g, "at"),
             });
@@ -302,8 +314,19 @@ impl State {
             pairs.push((
                 "gate",
                 crate::pyjson::obj([
-                    ("mu", Value::from(g.mu)),
-                    ("beta", Value::from(g.beta)),
+                    (
+                        "buckets",
+                        g.buckets
+                            .iter()
+                            .map(|(max, mu, beta)| {
+                                Value::from(vec![
+                                    Value::from(*max as u64),
+                                    Value::from(*mu),
+                                    Value::from(*beta),
+                                ])
+                            })
+                            .collect(),
+                    ),
                     ("live", Value::from(g.live as u64)),
                     ("at", Value::String(g.at.clone())),
                 ]),
@@ -444,8 +467,7 @@ mod tests {
             at: "2026-12-08T10:00:00Z".into(),
         });
         st.gate = Some(GateCal {
-            mu: 0.5,
-            beta: 3.0,
+            buckets: vec![(2, 0.5, 3.0), (usize::MAX, 0.25, 0.125)],
             live: 120,
             at: "2026-12-08T10:00:00Z".into(),
         });
@@ -470,6 +492,19 @@ mod tests {
         assert!(st.verified.is_empty() && st.origin.is_empty() && st.shown.is_empty());
         assert!(st.useful.is_empty() && st.digests.is_empty() && st.conflicts.is_empty());
         assert_eq!(st.gate, None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn gate_of_the_single_fit_shape_is_dropped() {
+        let dir = tmp("oldgate");
+        let store = Store::new(&dir);
+        fs::write(
+            store.state_path(),
+            r#"{"torsyn_state":1,"gate":{"mu":0.5,"beta":3.0,"live":120,"at":"x"}}"#,
+        )
+        .unwrap();
+        assert_eq!(store.load().gate, None);
         let _ = fs::remove_dir_all(&dir);
     }
 
