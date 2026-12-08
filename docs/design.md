@@ -183,7 +183,9 @@ Full spec: `docs/superpowers/specs/2026-12-08-graph-memory-design.md`. Summary o
 - **Research.** `crew/playbooks/research.md` and `crew/personas/researcher.md`: spike the riskiest unknown,
   record each try as an attempt, change approach after two failures of one idea.
 - **Measured.** `torsyn bench scale` (results in `bench/scale/results.json`, table in the README): recall
-  stays at 1.0 on the synthetic set, but retrieval latency and write time grow roughly linearly with size,
+  stays at 1.0 on fresh needles and in the archive, but recall of old memories at prompt time falls to 0.21
+  at 10,000 and 0.02 at 100,000 items (it searches the 2,000 most active; `torsyn_search` with `all=true`
+  reaches the rest), retrieval latency and write time grow roughly linearly with size,
   the first query on a library pays a one-time calibration, and common-word irrelevant queries are still
   injected on small libraries. The episode is at least 10x smaller than the transcript on the padded test
   input in `tests/digest.rs` only; no rate is claimed for real sessions. The librarian's token cost is an

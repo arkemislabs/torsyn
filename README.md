@@ -163,21 +163,22 @@ The lessons above are the part you teach. The librarian is the part Torsyn learn
 
 `torsyn bench scale` builds a synthetic library of each size (made-up code areas, shared common words, random links), plants needle memories, and measures retrieval and writes on this machine (release build, Windows). The raw numbers are in `bench/scale/results.json`.
 
-| Library size | recall@5 | recall@5 (full archive) | share of injected hits that were the needle | false injection, unrelated query | false injection, common-word query | retrieval p50 / p95 | first query | librarian write p50 |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 1.00 | 1.00 | 0.33 | 0.00 | 0.87 | 0.59 / 13.7 ms | 35 ms | 21.7 ms |
-| 1,000 | 1.00 | 1.00 | 0.20 | 0.00 | 0.48 | 2.2 / 14.5 ms | 230 ms | 59.5 ms |
-| 10,000 | 1.00 | 1.00 | 0.32 | 0.00 | 0.26 | 61 / 114 ms | 2.2 s | 579 ms |
-| 100,000 | 1.00 | 1.00 | 0.88 | 0.00 | 0.00 | 281 / 873 ms | 23 s | 6.4 s |
+| Library size | recall@5 | recall@5, old memories | recall@5 (full archive) | share of injected hits that were the needle | false injection, unrelated query | false injection, common-word query | retrieval p50 / p95 | first query | librarian write p50 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 1.00 | 1.00 | 1.00 | 0.31 | 0.00 | 0.32 | 0.36 / 7.3 ms | 19 ms | 23 ms |
+| 1,000 | 1.00 | 1.00 | 1.00 | 0.20 | 0.00 | 0.83 | 2.2 / 11.3 ms | 176 ms | 63 ms |
+| 10,000 | 1.00 | 0.21 | 1.00 | 0.41 | 0.00 | 0.22 | 27 / 33 ms | 1.9 s | 494 ms |
+| 100,000 | 1.00 | 0.02 | 1.00 | 0.92 | 0.00 | 0.00 | 260 / 302 ms | 21 s | 5.4 s |
 
 What the table does and does not say:
 
-- **Cost grows with size.** Retrieval latency and the time to write one memory both grow roughly linearly with library size: at 100,000 memories the median retrieval takes 281 ms and a librarian write 6.4 s, because every write reloads the library. Query time is not flat.
-- **The first query pays for calibration.** The first query on a library builds the index and calibrates the gate once: 35 ms at 100 memories, 23 s at 100,000.
-- **Recall was measured on fresh needles.** The needles are recent, so they sit in the hot set; `recall@5 (full archive)` repeats the measurement scanning everything, and is also 1.00. The 1.00 is for this synthetic set (needles of two rare words), not a promise for real libraries.
-- **Common words still leak on small libraries.** A query made of common words that match no needle was still injected 87% of the time at 100 memories and 48% at 1,000. Queries with no word in the library, and long off-topic text, were never injected at any size.
-- **Precision is modest.** Only 20% to 33% of what was injected at 100 to 10,000 memories was the needle (the rest were same-area memories); it reaches 88% at 100,000.
-- Tokens injected per query stayed under the 1,000-token budget (median 20 to 109, largest 133).
+- **Old memories fall out of prompt-time recall in big libraries.** Prompt-time recall searches the 2,000 most active memories. In the "old memories" column the needles are old ones: recall@5 is 1.00 at 100 and 1,000 memories, but 0.21 at 10,000 and 0.02 at 100,000. Above about 2,000 live memories, old ones are mostly reached only through `torsyn_search` with `all=true`, which searches the archive and found every needle (1.00 at every size).
+- **Cost grows with size.** Retrieval latency and the time to write one memory both grow roughly linearly with library size: at 100,000 memories the median retrieval takes 260 ms and a librarian write 5.4 s, because every write reloads the library. Query time is not flat.
+- **The first query pays for calibration.** The first query on a library builds the index and calibrates the gate once: 19 ms at 100 memories, 21 s at 100,000.
+- **The main recall column used fresh needles.** They are recent, so they sit in the hot set, which is why it is 1.00 everywhere. The numbers are for this synthetic set (needles of two rare words), not a promise for real libraries.
+- **Common words still leak on small libraries.** A query made of common words that match no needle was still injected 32% of the time at 100 memories and 83% at 1,000 (22% at 10,000, never at 100,000). Queries with no word in the library, and long off-topic text, were never injected at any size.
+- **Precision is modest.** Only 20% to 41% of what was injected at 100 to 10,000 memories was the needle (the rest were same-area memories); it reaches 92% at 100,000.
+- Tokens injected per query stayed under the 1,000-token budget (median 20 to 107, largest 133).
 
 #### What it costs
 

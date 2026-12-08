@@ -637,7 +637,7 @@ impl Setup {
             rep.done
                 .push(format!("note for the agent: {}", pypath::display(&agents)));
             rep.todo.push(
-                "In Codex, run /hooks once and trust Torsyn's three hooks (Codex asks before running new hooks). \
+                "In Codex, run /hooks once and trust Torsyn's four hooks (Codex asks before running new hooks). \
                  Then start a new session."
                     .into(),
             );
