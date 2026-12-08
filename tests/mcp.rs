@@ -337,6 +337,47 @@ fn search_list_show() {
 }
 
 #[test]
+fn search_reports_hidden_count() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    let mut strong = rule(
+        "r_cache",
+        "Docker compose builds use the shared cache volume",
+    );
+    strong.keywords = vec!["docker compose".into(), "build cache".into()];
+    lib.add(strong);
+    lib.add(rule(
+        "r_root",
+        "Containers in production run as a non-root user, docker or not, on servers and laptops alike",
+    ));
+    lib.add(rule("r_ui", "Components use Tailwind classes"));
+    lib.save().unwrap();
+    let s = Server::new(Some(project));
+    let (text, err) = call(
+        &s,
+        "torsyn_search",
+        json!({"query": "docker compose build cache"}),
+    );
+    assert!(!err && text.starts_with("- r_cache"), "{text}");
+    assert!(!text.contains("r_root"), "{text}");
+    assert!(
+        text.ends_with("1 weaker matches hidden; pass all=true"),
+        "{text}"
+    );
+    let (text, err) = call(
+        &s,
+        "torsyn_search",
+        json!({"query": "docker compose build cache", "all": true}),
+    );
+    assert!(
+        !err && text.contains("r_cache") && text.contains("r_root"),
+        "{text}"
+    );
+    assert!(!text.contains("hidden"), "{text}");
+}
+
+#[test]
 fn outside_any_project_lessons_are_personal() {
     let e = env();
     e.chdir(&e.tmp); // no git repo, no .torsyn

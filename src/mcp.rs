@@ -17,7 +17,7 @@ use serde_json::{json, Map, Value};
 use crate::error::{Error, Result};
 use crate::hooks::{load_config, log_error, PRECEDENCE};
 use crate::library::{find_project, home_dir, Library};
-use crate::memory::{rule_line, Memory};
+use crate::memory::{rule_line, Memory, RetrieveOpts};
 use crate::pyjson::{self, py_str, repr, truthy};
 use crate::pypath;
 use crate::pytext;
@@ -172,7 +172,7 @@ fn spec_search() -> Value {
         "inputSchema": {
             "type": "object",
             "properties": {"query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 30},
-                           "project_dir": project_dir_schema()},
+                           "all": {"type": "boolean"}, "project_dir": project_dir_schema()},
             "required": ["query"],
         },
         "annotations": {"readOnlyHint": true},
@@ -411,9 +411,18 @@ impl Server {
         };
         let root = self.project(args);
         let lib = Library::view(root.as_deref())?;
+        let all = args.get("all").map(truthy).unwrap_or(false);
+        let opts = RetrieveOpts {
+            budget_chars: 4000,
+            include_archive: all,
+            gate: !all,
+            session_id: None,
+            seed: None,
+        };
         let mut mem = Memory::new(root.as_deref());
-        let hits = mem.search(&lib, &query, k as usize);
-        if hits.is_empty() {
+        let found = mem.retrieve_k(&lib, &query, &opts, k as usize);
+        let hits = found.hits;
+        if hits.is_empty() && found.hidden == 0 {
             return Ok((
                 format!(
                     "No lesson mentions any of those words ({} lessons in total). Try synonyms, or torsyn_list to \
@@ -423,13 +432,14 @@ impl Server {
                 false,
             ));
         }
-        Ok((
-            hits.iter()
-                .map(|h| rule_line(&h.rule))
-                .collect::<Vec<_>>()
-                .join("\n"),
-            false,
-        ))
+        let mut lines: Vec<String> = hits.iter().map(|h| rule_line(&h.rule)).collect();
+        if found.hidden > 0 && !all {
+            lines.push(format!(
+                "{} weaker matches hidden; pass all=true",
+                found.hidden
+            ));
+        }
+        Ok((lines.join("\n"), false))
     }
 
     pub fn tool_list(&self, args: &Map<String, Value>) -> Result<(String, bool)> {

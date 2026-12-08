@@ -3,8 +3,9 @@
 //! Torsyn is agent-native: the chat agent decides what is a lesson, records it, and judges which lessons
 //! apply (it sees an index of all of them at session start). This module only does what the agent cannot:
 //!
-//! * `search`: BM25F over the library for the torsyn_search tool, when the library is larger than the
-//!   index the agent is shown. Fields: requirement (1.0), keywords (0.7), rationale and tags (0.4);
+//! * `retrieve`: the one retrieval pipeline (hot set, BM25F, significance gate, link expansion by
+//!   Personalized PageRank, budgeted selection) behind `recall` and the torsyn_search tool.
+//! * `search`: plain BM25F over the library, best first, no gate. Fields: requirement (1.0), keywords (0.7), rationale and tags (0.4);
 //!   code-aware tokens, light stemmer, and a background prior from general prose.
 //! * `recall_for_tool`: right before a tool call, the lessons whose triggers match, once per session.
 //! * `recall`: the gated lexical recall kept for the benchmarks and `torsyn recall`.
@@ -24,7 +25,10 @@ use crate::error::Result;
 use crate::library::{home_dir, now_iso, Library, Rule, PERSONAL, TORSYN_DIR};
 use crate::pyjson::{fsum, py_str};
 use crate::pytext;
-use crate::state::{Event, State, Store};
+use crate::scale::gate::{self, Calibration, Gumbel};
+use crate::scale::rng::{sample_beta, XorShift};
+use crate::scale::{activation, lsh, ppr, select};
+use crate::state::{Event, GateCal, State, Store};
 use crate::timeutil::{self, parse_ts, Time};
 
 pub const W_RELEVANCE: f64 = 0.6;
@@ -465,6 +469,79 @@ pub fn command_triggered(command: &str, trigger: &str) -> bool {
 
 type Cand = (usize, f64, f64, String);
 
+/// Most memories kept in the fast path; the rest is the archive, reached only by explicit search.
+pub const HOT_MAX: usize = 2000;
+/// Below this many searched items there is no meaningful null distribution: the lexical gate decides.
+pub const GATE_MIN_ITEMS: usize = 20;
+/// Personalized PageRank teleport probability and push threshold.
+pub const PPR_ALPHA: f64 = 0.15;
+pub const PPR_EPS: f64 = 1e-4;
+/// Linked neighbours that may join the direct hits, at most.
+pub const MAX_NEIGHBOURS: usize = 5;
+/// A neighbour's relevance is at most this (a direct hit's best is 1.0).
+pub const NEIGHBOUR_REL: f64 = 0.5;
+/// `Hit::why` of a memory that joined through a link rather than a match.
+pub const LINKED: &str = "linked";
+/// Character budget of `recall` and `recall_for_tool` (the default `index_chars`).
+pub const RECALL_BUDGET: usize = 4000;
+/// Selection features: concept ids and duplicate groups live above the query-token ids.
+const CONCEPT_FEATURE: u32 = 1 << 20;
+const GROUP_FEATURE: u32 = 1 << 30;
+/// Items whose word sets are this similar are one memory for selection (the duplicate threshold).
+const SAME_ITEM_JACCARD: f64 = 0.9;
+
+/// How a retrieval runs (see `Memory::retrieve`).
+#[derive(Debug, Clone, Default)]
+pub struct RetrieveOpts {
+    /// most characters of memory lines returned
+    pub budget_chars: usize,
+    /// search the archive too (skip the hot set)
+    pub include_archive: bool,
+    /// apply the significance gate (else every BM25 match passes)
+    pub gate: bool,
+    /// skip what this session was already shown
+    pub session_id: Option<String>,
+    /// fixes the random draws (calibration and Thompson sampling)
+    pub seed: Option<u64>,
+}
+
+/// What a retrieval found: the hits to show and how many direct matches were held back.
+#[derive(Debug, Clone, Default)]
+pub struct Retrieved {
+    pub hits: Vec<Hit>,
+    pub hidden: usize,
+}
+
+fn time_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(1)
+}
+
+fn calibration_of(g: &GateCal) -> Calibration {
+    Calibration {
+        buckets: g
+            .buckets
+            .iter()
+            .map(|(max, mu, beta)| {
+                (
+                    *max,
+                    Gumbel {
+                        mu: *mu,
+                        beta: *beta,
+                    },
+                )
+            })
+            .collect(),
+    }
+}
+
+/// A stored calibration is reused while the searched count stays within 10% of the one it was fit on.
+fn calibration_fresh(g: &GateCal, live: usize) -> bool {
+    g.live > 0 && g.live.abs_diff(live) * 10 < g.live
+}
+
 // ---------------------------------------------------------------- store
 
 pub struct Memory {
@@ -521,6 +598,17 @@ impl Memory {
     }
 
     fn rank(idx: &Index, usage: &Usage, cands: Vec<Cand>, k: usize) -> Vec<Hit> {
+        // relative cut on RELEVANCE, so importance can reorder relevant memories but never drag in weak ones
+        Self::score(idx, usage, cands)
+            .into_iter()
+            .filter(|h| h.relevance >= RELATIVE_CUT)
+            .take(k)
+            .collect()
+    }
+
+    /// Relevance (score over the best), importance and usage folded into one score; best first,
+    /// ties kept in candidate order.
+    fn score(idx: &Index, usage: &Usage, cands: Vec<Cand>) -> Vec<Hit> {
         if cands.is_empty() {
             return Vec::new();
         }
@@ -531,21 +619,7 @@ impl Memory {
         for (i, score, _mass, why) in cands {
             let rule = &idx.rules[i];
             let rel = score / best;
-            let signal = if rule.kind == "fact" {
-                // facts can go stale: recency matters
-                let ts = usage
-                    .get(&rule.id)
-                    .and_then(|(t, _)| parse_ts(t))
-                    .or_else(|| parse_ts(&rule.updated_at))
-                    .unwrap_or(now);
-                let age = (timeutil::total_seconds(&now, &ts) / 86400.0).max(0.0);
-                0.5f64.powf(age / RECENCY_HALF_LIFE_DAYS)
-            } else {
-                // rules don't fade with time; use how often they mattered
-                let hits = usage.get(&rule.id).map(|u| u.1).unwrap_or(0) as f64;
-                (hits.ln_1p() / 20f64.ln_1p()).min(1.0)
-            };
-            let total = W_RELEVANCE * rel + W_IMPORTANCE * rule.importance_f64() + W_USAGE * signal;
+            let total = Self::total(rule, usage, rel, now);
             hits.push(Hit {
                 rule: rule.clone(),
                 score: total,
@@ -558,16 +632,36 @@ impl Memory {
                 .partial_cmp(&a.score)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        // relative cut on RELEVANCE, so importance can reorder relevant memories but never drag in weak ones
-        hits.into_iter()
-            .filter(|h| h.relevance >= RELATIVE_CUT)
-            .take(k)
-            .collect()
+        hits
+    }
+
+    /// 0.6 relevance + 0.25 importance + 0.15 usage (recency for facts).
+    fn total(rule: &Rule, usage: &Usage, rel: f64, now: Time) -> f64 {
+        let signal = if rule.kind == "fact" {
+            // facts can go stale: recency matters
+            let ts = usage
+                .get(&rule.id)
+                .and_then(|(t, _)| parse_ts(t))
+                .or_else(|| parse_ts(&rule.updated_at))
+                .unwrap_or(now);
+            let age = (timeutil::total_seconds(&now, &ts) / 86400.0).max(0.0);
+            0.5f64.powf(age / RECENCY_HALF_LIFE_DAYS)
+        } else {
+            // rules don't fade with time; use how often they mattered
+            let hits = usage.get(&rule.id).map(|u| u.1).unwrap_or(0) as f64;
+            (hits.ln_1p() / 20f64.ln_1p()).min(1.0)
+        };
+        W_RELEVANCE * rel + W_IMPORTANCE * rule.importance_f64() + W_USAGE * signal
     }
 
     /// Every candidate must clear the gate on its own: enough specific (high-IDF) mass, and evidence
     /// from at least two distinct query terms unless the query itself is short.
-    fn lexical(idx: &Index, tokens: &[String], min_mass: f64) -> Vec<Cand> {
+    fn lexical(
+        idx: &Index,
+        tokens: &[String],
+        matches: &[(usize, f64, f64, usize)],
+        min_mass: f64,
+    ) -> Vec<Cand> {
         let mut q: Vec<&String> = Vec::new();
         for t in tokens {
             if !q.contains(&t) {
@@ -579,7 +673,7 @@ impl Memory {
         }
         let query_mass = fsum(q.iter().map(|t| idx.term_idf(t)));
         let mut out = Vec::new();
-        for (i, s, m, matched_terms) in idx.search(tokens) {
+        for &(i, s, m, matched_terms) in matches {
             let units = m / idx.rare;
             if units < min_mass {
                 continue;
@@ -594,7 +688,7 @@ impl Memory {
     }
 
     fn filter(
-        &self,
+        st: &State,
         idx: &Index,
         cands: Vec<Cand>,
         session_id: Option<&str>,
@@ -602,7 +696,7 @@ impl Memory {
     ) -> Vec<Cand> {
         let mut skip: HashSet<String> = exclude.clone();
         if let Some(sid) = session_id.filter(|s| !s.is_empty()) {
-            if let Some(marks) = self.store.load().seen.get(sid) {
+            if let Some(marks) = st.seen.get(sid) {
                 skip.extend(marks.keys().cloned());
             }
         }
@@ -623,13 +717,128 @@ impl Memory {
         exclude: &HashSet<String>,
         min_match: f64,
     ) -> Vec<Hit> {
-        let usage = self.usage();
+        let opts = RetrieveOpts {
+            budget_chars: RECALL_BUDGET,
+            include_archive: false,
+            gate: true,
+            session_id: session_id.map(str::to_string),
+            seed: None,
+        };
+        self.pipeline(lib, query, &opts, k, exclude, min_match).hits
+    }
+
+    /// The one retrieval pipeline, in order: the hot set (skipped with `include_archive`) -> BM25 ->
+    /// the gate (with `gate`: the significance gate when the searched set has at least
+    /// `GATE_MIN_ITEMS` items and a calibration fits, recalibrated and stored when the count moved
+    /// 10%, else the lexical gate; then the relative cut; without `gate` every match passes) ->
+    /// Personalized PageRank from the passing hits, weighted by relevance, adding up to
+    /// `MAX_NEIGHBOURS` linked neighbours ranked by p/degree -> weight x a Thompson draw of
+    /// usefulness -> budgeted selection. Hits come back best first, neighbours after the direct hits;
+    /// each is recorded as shown in local state.
+    pub fn retrieve(&mut self, lib: &Library, query: &str, opts: &RetrieveOpts) -> Retrieved {
+        self.retrieve_k(lib, query, opts, usize::MAX)
+    }
+
+    /// `retrieve` returning at most `k` hits (the rest count as hidden).
+    pub fn retrieve_k(
+        &mut self,
+        lib: &Library,
+        query: &str,
+        opts: &RetrieveOpts,
+        k: usize,
+    ) -> Retrieved {
+        self.pipeline(lib, query, opts, k, &HashSet::new(), MIN_MATCH)
+    }
+
+    fn pipeline(
+        &mut self,
+        lib: &Library,
+        query: &str,
+        opts: &RetrieveOpts,
+        k: usize,
+        exclude: &HashSet<String>,
+        min_match: f64,
+    ) -> Retrieved {
         let tokens = tokenize(query);
+        if tokens.is_empty() || k == 0 {
+            return Retrieved::default();
+        }
+        let st = self.store.load();
+        let usage: Usage = st.usage.clone().into_iter().collect();
         self.get_index(lib);
         let idx = &self.index;
-        let cands = Self::lexical(idx, &tokens, min_match);
-        let cands = self.filter(idx, cands, session_id, exclude);
-        Self::rank(idx, &usage, cands, k)
+        // 1. hot set: only computed when the library is larger than it
+        let hot: Option<HashSet<String>> = (!opts.include_archive && idx.rules.len() > HOT_MAX)
+            .then(|| activation::hot_set(lib, &st, timeutil::now(), HOT_MAX));
+        let in_hot = |i: usize| hot.as_ref().is_none_or(|h| h.contains(&idx.rules[i].id));
+        // 2. BM25
+        let matches: Vec<(usize, f64, f64, usize)> = idx
+            .search(&tokens)
+            .into_iter()
+            .filter(|m| in_hot(m.0))
+            .collect();
+        if matches.is_empty() {
+            return Retrieved::default();
+        }
+        // 3. gate
+        let mut new_cal: Option<GateCal> = None;
+        let direct: Vec<Hit> = if opts.gate {
+            let searched = hot.as_ref().map_or(idx.rules.len(), HashSet::len);
+            let cal = if searched < GATE_MIN_ITEMS {
+                None
+            } else {
+                match st.gate.as_ref().filter(|g| calibration_fresh(g, searched)) {
+                    Some(g) => Some(calibration_of(g)),
+                    None => {
+                        let ids: Vec<usize> = (0..idx.rules.len()).filter(|i| in_hot(*i)).collect();
+                        // seeded by the count so a calibration is reproducible
+                        let mut rng = XorShift::new(opts.seed.unwrap_or(searched as u64));
+                        let fit = gate::calibrate(idx, &ids, &mut rng);
+                        new_cal = Some(GateCal {
+                            buckets: fit.as_ref().map_or(Vec::new(), |c| {
+                                c.buckets.iter().map(|(m, g)| (*m, g.mu, g.beta)).collect()
+                            }),
+                            live: searched,
+                            at: now_iso(),
+                        });
+                        fit
+                    }
+                }
+            };
+            let qlen = gate::query_len(&tokens);
+            let passed: Vec<Cand> = match cal.filter(|c| c.p_value(qlen, 0.0).is_some()) {
+                Some(c) => matches
+                    .iter()
+                    .filter(|m| c.p_value(qlen, m.1).is_some_and(|p| p < gate::GATE_P))
+                    .map(|m| (m.0, m.1, m.2, "lexical".to_string()))
+                    .collect(),
+                None => Self::lexical(idx, &tokens, &matches, min_match),
+            };
+            let passed = Self::filter(&st, idx, passed, opts.session_id.as_deref(), exclude);
+            Self::rank(idx, &usage, passed, k)
+        } else {
+            let all: Vec<Cand> = matches
+                .iter()
+                .map(|m| (m.0, m.1, m.2, "lexical".to_string()))
+                .collect();
+            let all = Self::filter(&st, idx, all, opts.session_id.as_deref(), exclude);
+            Self::score(idx, &usage, all).into_iter().take(k).collect()
+        };
+        // 4. Personalized PageRank from the passing hits
+        let mut hits = direct;
+        if !hits.is_empty() && hits.len() < k {
+            let sid = opts.session_id.as_deref();
+            let neighbours =
+                Self::neighbours(lib, idx, &st, &hits, hot.as_ref(), &usage, sid, exclude);
+            hits.extend(neighbours.into_iter().take(k - hits.len()));
+        }
+        // 5-6. Thompson-weighted, budgeted selection; the order shown stays the ranked order
+        let mut rng = XorShift::new(opts.seed.unwrap_or_else(time_seed));
+        let hits = Self::choose(lib, &st, &tokens, hits, opts.budget_chars, &mut rng);
+        let shown_direct = hits.iter().filter(|h| h.why != LINKED).count();
+        let hidden = matches.len() - shown_direct.min(matches.len());
+        self.finish(&hits, new_cal);
+        Retrieved { hits, hidden }
     }
 
     /// `recall(lib, query, k)` with the default gate.
@@ -637,7 +846,7 @@ impl Memory {
         self.recall(lib, query, k, None, &HashSet::new(), MIN_MATCH)
     }
 
-    /// Agent-initiated search (the torsyn_search tool): no precision gate; the agent judges.
+    /// Plain BM25 matches, best first, no gate (torsyn_search goes through `retrieve`).
     pub fn search(&mut self, lib: &Library, query: &str, k: usize) -> Vec<Hit> {
         let tokens = tokenize(query);
         let idx = self.get_index(lib);
@@ -678,7 +887,8 @@ impl Memory {
         if !TOOL_RECALL_TOOLS.contains(&tool) {
             return Vec::new();
         }
-        let usage = self.usage();
+        let st = self.store.load();
+        let usage: Usage = st.usage.clone().into_iter().collect();
         let first_truthy = |keys: &[&str]| -> String {
             for key in keys {
                 if let Some(v) = crate::pyjson::get_truthy(tool_input, key) {
@@ -729,8 +939,192 @@ impl Memory {
             };
             cands.push((i, TRIGGER_BASE + spec, 99.0, why));
         }
-        let cands = self.filter(idx, cands, session_id, exclude);
-        Self::rank(idx, &usage, cands, k)
+        let cands = Self::filter(&st, idx, cands, session_id, exclude);
+        let hits = Self::rank(idx, &usage, cands, k);
+        // triggers are exact, so no gate or graph walk: only the budget and the shown marks
+        let mut rng = XorShift::new(time_seed());
+        let hits = Self::choose(lib, &st, &[], hits, RECALL_BUDGET, &mut rng);
+        self.finish(&hits, None);
+        hits
+    }
+
+    /// Up to `MAX_NEIGHBOURS` memories linked to the direct `hits`, by local-push Personalized
+    /// PageRank seeded with their relevance. Ranked by p / degree so a hub cannot flood the results;
+    /// relevance is `NEIGHBOUR_REL` x that over the largest p / degree. The graph is built only when
+    /// some live memory has a link or is a concept.
+    #[allow(clippy::too_many_arguments)]
+    fn neighbours(
+        lib: &Library,
+        idx: &Index,
+        st: &State,
+        hits: &[Hit],
+        hot: Option<&HashSet<String>>,
+        usage: &Usage,
+        session_id: Option<&str>,
+        exclude: &HashSet<String>,
+    ) -> Vec<Hit> {
+        let live = lib.live();
+        if !live
+            .iter()
+            .any(|r| !r.links.is_empty() || r.kind == "concept")
+        {
+            return Vec::new();
+        }
+        let every: HashSet<String>;
+        let hot = match hot {
+            Some(h) => h,
+            None => {
+                every = live.iter().map(|r| r.id.clone()).collect();
+                &every
+            }
+        };
+        let g = ppr::graph(lib, hot);
+        let node: HashMap<&str, usize> = g
+            .ids
+            .iter()
+            .enumerate()
+            .map(|(n, id)| (id.as_str(), n))
+            .collect();
+        let seeds: Vec<(usize, f64)> = hits
+            .iter()
+            .filter_map(|h| node.get(h.rule.id.as_str()).map(|n| (*n, h.relevance)))
+            .collect();
+        let flow: Vec<(usize, f64)> = ppr::local_push(&g, &seeds, PPR_ALPHA, PPR_EPS)
+            .into_iter()
+            .map(|(n, p)| (n, p / g.adj[n].len().max(1) as f64))
+            .collect();
+        let top = flow.iter().map(|f| f.1).fold(0.0, f64::max);
+        if top <= 0.0 {
+            return Vec::new();
+        }
+        let direct: HashSet<&str> = hits.iter().map(|h| h.rule.id.as_str()).collect();
+        let pos: HashMap<&str, usize> = idx
+            .rules
+            .iter()
+            .enumerate()
+            .map(|(i, r)| (r.id.as_str(), i))
+            .collect();
+        let cands: Vec<Cand> = flow
+            .iter()
+            .filter(|(n, _)| !direct.contains(g.ids[*n].as_str()))
+            .filter_map(|(n, q)| {
+                pos.get(g.ids[*n].as_str())
+                    .map(|i| (*i, NEIGHBOUR_REL * q / top, 0.0, LINKED.to_string()))
+            })
+            .collect();
+        let mut cands = Self::filter(st, idx, cands, session_id, exclude);
+        cands.sort_by(|a, b| b.1.total_cmp(&a.1));
+        cands.truncate(MAX_NEIGHBOURS);
+        let now = timeutil::now();
+        cands
+            .into_iter()
+            .map(|(i, rel, _, why)| {
+                let rule = &idx.rules[i];
+                Hit {
+                    rule: rule.clone(),
+                    score: Self::total(rule, usage, rel, now),
+                    relevance: rel,
+                    why,
+                }
+            })
+            .collect()
+    }
+
+    /// Budgeted selection over `hits` (best first): weight = score x a Thompson draw from the
+    /// memory's Beta usefulness; covers = the query tokens it contains, the concepts it links and its
+    /// duplicate group (word-set Jaccard >= 0.9 counts as one memory); cost = its line plus a newline.
+    /// The hits kept stay in their given order.
+    fn choose(
+        lib: &Library,
+        st: &State,
+        tokens: &[String],
+        hits: Vec<Hit>,
+        budget: usize,
+        rng: &mut XorShift,
+    ) -> Vec<Hit> {
+        if hits.is_empty() {
+            return hits;
+        }
+        let mut query: Vec<&String> = Vec::new();
+        for t in tokens {
+            if !query.contains(&t) {
+                query.push(t);
+            }
+        }
+        let words: Vec<HashSet<u64>> = hits
+            .iter()
+            .map(|h| lsh::token_set(&lsh::rule_text(&h.rule)))
+            .collect();
+        let mut group: Vec<usize> = Vec::with_capacity(hits.len());
+        for j in 0..hits.len() {
+            let rep = (0..j)
+                .find(|&i| group[i] == i && lsh::jaccard(&words[i], &words[j]) >= SAME_ITEM_JACCARD)
+                .unwrap_or(j);
+            group.push(rep);
+        }
+        let mut concepts: HashMap<&str, u32> = HashMap::new();
+        let cands: Vec<select::Cand> = hits
+            .iter()
+            .enumerate()
+            .map(|(j, h)| {
+                let r = &h.rule;
+                let mine: HashSet<String> = tokenize(&format!(
+                    "{} {} {} {}",
+                    r.requirement,
+                    r.rationale,
+                    r.tags.join(" "),
+                    r.keywords.join(" ")
+                ))
+                .into_iter()
+                .collect();
+                let mut covers: Vec<u32> = (0..query.len() as u32)
+                    .filter(|q| mine.contains(query[*q as usize]))
+                    .collect();
+                for l in &r.links {
+                    if lib.get(&l.to).is_some_and(|t| t.kind == "concept") {
+                        let next = concepts.len() as u32;
+                        covers
+                            .push(CONCEPT_FEATURE + *concepts.entry(l.to.as_str()).or_insert(next));
+                    }
+                }
+                covers.push(GROUP_FEATURE + group[j] as u32);
+                let (a, b) = st.useful.get(&r.id).copied().unwrap_or((1.0, 1.0));
+                select::Cand {
+                    idx: j,
+                    cost: pytext::len(&rule_line(r)) + 1,
+                    weight: h.score * sample_beta(a, b, rng),
+                    covers,
+                    shingles: lsh::shingles(&lsh::rule_text(r)),
+                }
+            })
+            .collect();
+        let chosen: HashSet<usize> = select::select(&cands, budget, select::LAMBDA)
+            .into_iter()
+            .collect();
+        hits.into_iter()
+            .enumerate()
+            .filter(|(j, _)| chosen.contains(j))
+            .map(|(_, h)| h)
+            .collect()
+    }
+
+    /// Record the hits as shown and store a fresh gate calibration, in one state write.
+    fn finish(&self, hits: &[Hit], cal: Option<GateCal>) {
+        if hits.is_empty() && cal.is_none() {
+            return;
+        }
+        let at = now_iso();
+        let res = self.store.update(|st: &mut State| {
+            for h in hits {
+                st.mark_shown(&h.rule.id, &at);
+            }
+            if let Some(c) = cal {
+                st.gate = Some(c);
+            }
+        });
+        if let Err(e) = res {
+            crate::hooks::log_error(&self.dir, "retrieve (shown marks)", &e.qualified());
+        }
     }
 
     // ---------- session state
@@ -1004,10 +1398,16 @@ impl Memory {
     // ---------- the index the agent sees
     /// One line per live rule, most important and most used first, within a character budget.
     /// Returns (lines, how many rules did not fit).
+    /// Past `HOT_MAX` live rules only the hot set is listed (the rest is the archive).
     pub fn index_lines(&self, lib: &Library, max_chars: i64) -> (Vec<String>, usize) {
-        let usage = self.usage();
+        let st = self.store.load();
+        let usage: Usage = st.usage.clone().into_iter().collect();
         let hits_of = |r: &Rule| usage.get(&r.id).map(|u| u.1).unwrap_or(0);
         let mut live = lib.live();
+        if live.len() > HOT_MAX {
+            let hot = activation::hot_set(lib, &st, timeutil::now(), HOT_MAX);
+            live.retain(|r| hot.contains(&r.id));
+        }
         live.sort_by(|a, b| {
             (-a.importance_f64())
                 .partial_cmp(&-b.importance_f64())

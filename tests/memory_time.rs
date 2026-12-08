@@ -10,8 +10,9 @@ use torsyn::graph::write_graph;
 use torsyn::hooks::pre_tool_use;
 use torsyn::library::{ensure_project_dir, Library, GITIGNORE, SUPERSEDED};
 use torsyn::mcp::Server;
-use torsyn::memory::{Memory, STALE_DAYS};
+use torsyn::memory::{Memory, RetrieveOpts, STALE_DAYS};
 use torsyn::record::parse_until;
+use torsyn::scale::rng::XorShift;
 use torsyn::timeutil;
 
 fn days(n: i64) -> String {
@@ -415,4 +416,211 @@ fn existing_projects_get_new_gitignore_lines() {
     ensure_project_dir(&tmp).unwrap();
     let text = read(&tmp.join(".torsyn").join(".gitignore"));
     assert!(text.contains("mine.txt") && GITIGNORE.lines().all(|l| text.contains(l)));
+}
+
+// ---------------------------------------------------------------- retrieval pipeline
+
+/// The existing recall fixtures (tests/core.rs) as one 10-lesson library, no links.
+fn tiny_library(project: &std::path::Path) -> Library {
+    let mut lib = Library::load(project).unwrap();
+    let mut add = |id: &str, req: &str, imp: Option<f64>, kw: &[&str]| {
+        let mut r = rule_(id, req);
+        if let Some(i) = imp {
+            r.importance = torsyn::pyjson::float_value(i);
+        }
+        r.keywords = kw.iter().map(|s| s.to_string()).collect();
+        lib.add(r);
+    };
+    add(
+        "r1",
+        "Run database migrations with alembic, never edit schema by hand",
+        None,
+        &[],
+    );
+    add("r2", "Frontend components use Tailwind classes", None, &[]);
+    add("r4", "Use pnpm for packages", None, &[]);
+    add("lo", "deploy scripts live in ops folder", Some(0.1), &[]);
+    add("hi", "deploy scripts need approval", Some(1.0), &[]);
+    add("a", "telemetry goes to honeycomb", None, &[]);
+    add("b", "telemetry goes to datadog agents", None, &[]);
+    add("c", "caching uses redis", None, &[]);
+    add(
+        "mig",
+        "Run alembic for schema changes",
+        None,
+        &["database migration"],
+    );
+    add("ui", "Components use Tailwind classes", Some(0.9), &[]);
+    lib.save().unwrap();
+    lib
+}
+
+const TINY_QUERIES: [&str; 10] = [
+    "add a migration to the database schema",
+    "install packages",
+    "deploy scripts",
+    "telemetry",
+    "redis",
+    "tailwind components",
+    "alembic",
+    "fix the typo in the about page heading",
+    "database schema migration",
+    "kubernetes",
+];
+
+fn opts(gate: bool) -> RetrieveOpts {
+    RetrieveOpts {
+        budget_chars: 4000,
+        include_archive: false,
+        gate,
+        session_id: None,
+        seed: Some(7),
+    }
+}
+
+fn retrieved_ids(mem: &mut Memory, lib: &Library, q: &str, gate: bool) -> Vec<String> {
+    mem.retrieve(lib, q, &opts(gate))
+        .hits
+        .into_iter()
+        .map(|h| h.rule.id)
+        .collect()
+}
+
+#[test]
+fn tiny_library_behaves_as_before() {
+    // what v1.0 `recall_simple(lib, q, 5)` returned for each of TINY_QUERIES
+    let gold: [&[&str]; 10] = [
+        &["r1", "mig"],
+        &["r4"],
+        &["hi", "lo"],
+        &["a", "b"],
+        &["c"],
+        &["ui", "r2"],
+        &["mig", "r1"],
+        &[],
+        &["r1", "mig"],
+        &[],
+    ];
+    let e = env();
+    let project = e.project();
+    let lib = tiny_library(&project);
+    let mut mem = Memory::new(Some(&project));
+    for (q, want) in TINY_QUERIES.iter().zip(gold) {
+        assert_eq!(retrieved_ids(&mut mem, &lib, q, true), want, "query {q:?}");
+        let simple: Vec<String> = mem
+            .recall_simple(&lib, q, 5)
+            .into_iter()
+            .map(|h| h.rule.id)
+            .collect();
+        assert_eq!(simple, want, "recall_simple {q:?}");
+    }
+    // every hit shown is recorded in local state
+    let st = torsyn::state::Store::new(&project.join(".torsyn")).load();
+    // r1 is a hit of three queries, each run through `retrieve` and `recall_simple`
+    assert_eq!(st.shown.get("r1").map(Vec::len), Some(6));
+    assert_eq!(st.shown.len(), 10, "{:?}", st.shown.keys());
+}
+
+#[test]
+fn linked_neighbour_is_found() {
+    let e = env();
+    let project = e.project();
+    let mut lib = tiny_library(&project);
+    let mut fact = rule_(
+        "f_shared",
+        "The staging database is shared with the QA team",
+    );
+    fact.kind = "fact".into();
+    fact.links = vec![torsyn::library::Link {
+        rel: "caused_by".into(),
+        to: "r1".into(),
+    }];
+    lib.add(fact);
+    lib.save().unwrap();
+    let mut mem = Memory::new(Some(&project));
+    let got = retrieved_ids(&mut mem, &lib, "edit the schema by hand with alembic", true);
+    assert_eq!(got.first().map(String::as_str), Some("r1"), "{got:?}");
+    assert!(got.contains(&"f_shared".to_string()), "{got:?}");
+    // the neighbour joins below the direct hits
+    let pos = |id: &str| got.iter().position(|g| g == id).unwrap();
+    assert!(pos("f_shared") > pos("r1"));
+}
+
+/// Made-up single-token words (consonant-vowel syllables) with Zipf frequencies.
+fn synthetic_text(words: &[String], cdf: &[f64], len: usize, rng: &mut XorShift) -> String {
+    (0..len)
+        .map(|_| {
+            let u = rng.next_f64();
+            words[cdf.partition_point(|c| *c < u).min(words.len() - 1)].as_str()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[test]
+fn irrelevant_query_returns_nothing() {
+    let cons: Vec<char> = "bdfgklmnprstvz".chars().collect();
+    let vows: Vec<char> = "aeiou".chars().collect();
+    let per = cons.len() * vows.len();
+    let syl = |k: usize| format!("{}{}", cons[k % cons.len()], vows[k / cons.len()]);
+    let words: Vec<String> = (0..3000)
+        .map(|i| {
+            format!(
+                "{}{}{}",
+                syl(i % per),
+                syl((i / per) % per),
+                syl(i / (per * per))
+            )
+        })
+        .collect();
+    let w: Vec<f64> = (1..=words.len()).map(|r| 1.0 / r as f64).collect();
+    let total: f64 = w.iter().sum();
+    let mut acc = 0.0;
+    let cdf: Vec<f64> = w
+        .iter()
+        .map(|x| {
+            acc += x / total;
+            acc
+        })
+        .collect();
+    let mut rng = XorShift::new(2026);
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    for i in 0..2000 {
+        let len = 10 + (rng.next_f64() * 21.0) as usize;
+        lib.add(rule_(
+            &format!("m{i:04}"),
+            &synthetic_text(&words, &cdf, len, &mut rng),
+        ));
+    }
+    lib.save().unwrap();
+    let lib = Library::view(Some(&project)).unwrap();
+    let mut mem = Memory::new(Some(&project));
+    for _ in 0..5 {
+        let q = synthetic_text(&words, &cdf, 6, &mut rng);
+        let got = mem.retrieve(&lib, &q, &opts(true));
+        assert!(
+            got.hits.is_empty(),
+            "{q:?} -> {:?}",
+            got.hits.iter().map(|h| &h.rule.id).collect::<Vec<_>>()
+        );
+    }
+    // the gate is calibrated and stored, and a query written for one item still finds it
+    let st = torsyn::state::Store::new(&project.join(".torsyn")).load();
+    assert_eq!(st.gate.as_ref().map(|g| g.live), Some(2000));
+    assert!(
+        st.gate.as_ref().is_some_and(|g| !g.buckets.is_empty()),
+        "no fit: lexical fallback"
+    );
+    let target = lib.get("m0042").unwrap().requirement.clone();
+    let mut toks: Vec<&str> = target.split(' ').collect();
+    toks.sort();
+    toks.dedup();
+    let idx = torsyn::memory::Index::new(lib.live().into_iter().cloned().collect());
+    let idf = |w: &str| idx.term_idf(&torsyn::memory::tokenize(w)[0]);
+    toks.sort_by(|a, b| idf(b).total_cmp(&idf(a)));
+    let q = toks[..3].join(" ");
+    let got = retrieved_ids(&mut mem, &lib, &q, true);
+    assert!(got.contains(&"m0042".to_string()), "{q:?} -> {got:?}");
 }
