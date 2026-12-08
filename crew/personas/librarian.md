@@ -30,4 +30,5 @@ Ops in one `apply` cannot refer to memories created in that same apply, because 
 Create first; then send a second `apply` with the `link` ops, using the ids the first returned.
 
 Finish with `torsyn_digest` and `done: true`, passing the `end` offset the episode named (exactly that
-value). Reply with one line of counts: created, linked, superseded, merged, conflicts.
+value). If the episode said more of the session follows, call `torsyn_digest` again for that session
+and handle the next part the same way. Reply with one line of counts: created, linked, superseded, merged, conflicts.

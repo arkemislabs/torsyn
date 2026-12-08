@@ -24,6 +24,8 @@ pub enum Item {
 #[derive(Debug, Clone, Default)]
 pub struct Read {
     pub items: Vec<Item>,
+    /// per item: the byte offset just past the line it came from
+    pub ends: Vec<u64>,
     /// byte offset just past the last complete line read
     pub end: u64,
     /// the file was shorter than the offset, so reading started over from 0
@@ -47,11 +49,14 @@ pub fn read_from(path: &Path, offset: u64, max_bytes: u64, agent: &str) -> Resul
         None if limit_hit => buf.len(),
         None => 0,
     };
-    let text = String::from_utf8_lossy(&buf[..used]);
     let mut items = Vec::new();
+    let mut ends = Vec::new();
     let mut calls: Vec<(String, String)> = Vec::new();
-    for line in text.lines() {
-        let Ok(v) = serde_json::from_str::<Value>(line) else {
+    let mut pos = 0usize;
+    for raw in buf[..used].split_inclusive(|&b| b == b'\n') {
+        pos += raw.len();
+        let line = String::from_utf8_lossy(raw);
+        let Ok(v) = serde_json::from_str::<Value>(line.trim_end()) else {
             continue;
         };
         if agent == "codex" {
@@ -59,9 +64,11 @@ pub fn read_from(path: &Path, offset: u64, max_bytes: u64, agent: &str) -> Resul
         } else {
             claude_line(&v, &mut items, &mut calls);
         }
+        ends.resize(items.len(), start + pos as u64);
     }
     Ok(Read {
         items,
+        ends,
         end: start + used as u64,
         reset,
     })

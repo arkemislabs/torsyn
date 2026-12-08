@@ -512,12 +512,8 @@ pub fn just_in_time(
             "file"
         };
         parts.push(format!(
-            "Torsyn: lessons for this {what}:
-{}",
-            lines.join(
-                "
-"
-            )
+            "Torsyn: lessons for this {what}:\n{}",
+            lines.join("\n")
         ));
     }
     let (notes, area_ids) = area_notes(
@@ -536,14 +532,7 @@ pub fn just_in_time(
     if parts.is_empty() {
         return Ok(String::new());
     }
-    Ok(format!(
-        "{}
-{PRECEDENCE}",
-        parts.join(
-            "
-"
-        )
-    ))
+    Ok(format!("{}\n{PRECEDENCE}", parts.join("\n")))
 }
 
 /// What the areas (concepts) the calls' files lie in add, within `left` items: the lesson hits took
@@ -615,12 +604,8 @@ fn area_notes(
     if !failed.is_empty() {
         let lines: Vec<String> = failed.iter().map(|r| areamap::attempt_line(r)).collect();
         notes.push(format!(
-            "Torsyn: tried before on this file:
-{}",
-            lines.join(
-                "
-"
-            )
+            "Torsyn: tried before on this file:\n{}",
+            lines.join("\n")
         ));
     }
     for (area, m) in areas.iter().zip(&members).take(concepts) {

@@ -69,10 +69,15 @@ fn episode_is_within_budget_and_redacted() {
     assert!(ep.text.chars().count() <= 12_000);
     assert!(!ep.text.contains("AKIA"));
     assert!(ep.text.contains("[secret line removed]"));
-    // a small budget keeps the last part
+    // a small budget serves the start; the rest stays pending
     let small = episode(&p, Some("s1"), 300).unwrap().unwrap();
     assert!(small.text.chars().count() <= 300);
-    assert!(small.text.contains("Failed commands:"));
+    assert!(
+        small.text.starts_with("User: [secret line removed]"),
+        "{}",
+        small.text
+    );
+    assert!(small.end < ep.end);
     // elision of long failed output
     assert!(ep.text.contains("lines elided]"));
 }
@@ -198,6 +203,65 @@ fn finish_advances_and_next_episode_is_empty() {
     std::fs::write(&t, more).unwrap();
     let again = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
     assert!(again.text.contains("one more thing") && !again.text.contains("sync job"));
+}
+
+fn prose_line(text: &str) -> String {
+    format!(
+        "{}\n",
+        json!({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "text", "text": text}]}})
+    )
+}
+
+fn bash_line(id: &str, cmd: &str) -> String {
+    format!(
+        "{}\n",
+        json!({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": id, "name": "Bash", "input": {"command": cmd}}]}})
+    )
+}
+
+#[test]
+fn long_episode_keeps_the_users_words_and_continues() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    let mut body =
+        user_line("Never use the staging DB for tests; use the local container. Remember that.");
+    for i in 0..30 {
+        body += &prose_line(&format!(
+            "Step {i}: {}",
+            "checking the build output carefully before the next call ".repeat(12)
+        ));
+        body += &bash_line(&format!("b{i}"), &format!("cargo test --package part{i}"));
+    }
+    std::fs::write(&t, &body).unwrap();
+    let len = std::fs::metadata(&t).unwrap().len();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(ep.text.chars().count() <= DIGEST_CHARS);
+    assert!(
+        ep.text
+            .starts_with("User: Never use the staging DB for tests"),
+        "{}",
+        ep.text
+    );
+    assert!(ep.end < len, "{} of {len}", ep.end);
+    assert!(ep.more);
+    assert!(torsyn::digest::render(&ep).contains(torsyn::digest::MORE));
+    // what was served is marked; the next episode starts right after it
+    finish(&p, "s1", ep.end).unwrap();
+    let next = episode(&p, Some("s1"), DIGEST_CHARS).unwrap().unwrap();
+    assert!(!next.text.contains("staging DB"), "{}", next.text);
+    assert_eq!(next.end, len);
+    assert!(!next.more);
+    // nothing fell between the two
+    for i in 0..30 {
+        let call = format!("Bash: cargo test --package part{i}\n");
+        let seen =
+            format!("{}\n", ep.text).contains(&call) || format!("{}\n", next.text).contains(&call);
+        assert!(seen, "call {i} missing");
+    }
 }
 
 #[test]

@@ -32,6 +32,8 @@ pub struct Episode {
     pub clusters: Vec<Vec<String>>,
     /// transcript offset to store with `finish` once the episode is handled
     pub end: u64,
+    /// more of the session was read than fit: it comes in the next episode
+    pub more: bool,
 }
 
 fn take(s: &str, n: usize) -> String {
@@ -88,35 +90,85 @@ fn first_last_lines(s: &str) -> String {
     )
 }
 
-fn compose(items: &[Item], chars: usize) -> (String, Vec<String>) {
+/// The condensed text of the oldest items that fit in `chars`, served whole transcript lines at a time
+/// (`ends[i]` is the offset after item i's line). Returns the text, the files edited in it and the
+/// offset after the last line served (None when every item fit). A first line too long on its own
+/// is served cut, so the reader always moves on.
+fn compose(items: &[Item], ends: &[u64], chars: usize) -> (String, Vec<String>, Option<u64>) {
+    let len = |s: &str| s.chars().count();
     let mut out: Vec<String> = Vec::new();
+    let mut out_chars = 0usize;
     let mut edited: Vec<String> = Vec::new();
     let mut failed_cmds: Vec<String> = Vec::new();
     let mut last_arg: HashMap<String, String> = HashMap::new();
-    for it in items {
-        // redact the raw text first, so every cut below only sees already-redacted lines
-        let it = redact_item(it);
-        match &it {
-            Item::User(t) => out.push(format!("User: {}", take(t, 800))),
-            Item::Assistant(t) => out.push(format!("Assistant: {}", head_tail(t, 300, 300))),
-            Item::Call { tool, arg } => {
-                last_arg.insert(tool.clone(), arg.clone());
-                out.push(format!("{tool}: {}", take(&arg.replace('\n', " "), 160)));
-            }
-            Item::Failed { tool, text } => {
-                out.push(format!("Failed {tool}:\n{}", first_last_lines(text)));
-                if let Some(a) = last_arg.get(tool.as_str()) {
-                    let c = take(&a.replace('\n', " "), 160);
-                    if !failed_cmds.contains(&c) {
-                        failed_cmds.push(c);
+    // the length of the text as joined: the lines, then each list under its heading
+    let total = |out_chars: usize, n_out: usize, edited: &[String], failed: &[String]| {
+        let list = |head: usize, xs: &[String]| {
+            (!xs.is_empty()).then(|| head + xs.iter().map(|x| len(x)).sum::<usize>() + xs.len() - 1)
+        };
+        let parts: Vec<usize> = (0..n_out.min(1))
+            .map(|_| out_chars + n_out - 1)
+            .chain(list(len("Files edited:\n"), edited))
+            .chain(list(len("Failed commands:\n"), failed))
+            .collect();
+        parts.iter().sum::<usize>() + parts.len().saturating_sub(1)
+    };
+    let mut stop: Option<u64> = None;
+    let mut i = 0;
+    while i < items.len() {
+        // one transcript line's items go in together, or not at all
+        let mut j = i;
+        while j < items.len() && ends.get(j) == ends.get(i) {
+            j += 1;
+        }
+        let mut lines: Vec<String> = Vec::new();
+        let mut new_edits = edited.clone();
+        let mut new_failed = failed_cmds.clone();
+        for it in &items[i..j] {
+            // redact the raw text first, so every cut below only sees already-redacted lines
+            let it = redact_item(it);
+            match &it {
+                Item::User(t) => lines.push(format!("User: {}", take(t, 800))),
+                Item::Assistant(t) => lines.push(format!("Assistant: {}", head_tail(t, 300, 300))),
+                Item::Call { tool, arg } => {
+                    last_arg.insert(tool.clone(), arg.clone());
+                    lines.push(format!("{tool}: {}", take(&arg.replace('\n', " "), 160)));
+                }
+                Item::Failed { tool, text } => {
+                    lines.push(format!("Failed {tool}:\n{}", first_last_lines(text)));
+                    if let Some(a) = last_arg.get(tool.as_str()) {
+                        let c = take(&a.replace('\n', " "), 160);
+                        if !new_failed.contains(&c) {
+                            new_failed.push(c);
+                        }
+                    }
+                }
+                Item::Edit { path } => {
+                    if !new_edits.contains(path) {
+                        new_edits.push(path.clone());
                     }
                 }
             }
-            Item::Edit { path } => {
-                if !edited.contains(path) {
-                    edited.push(path.clone());
-                }
-            }
+        }
+        let add: usize = lines.iter().map(|l| len(l)).sum();
+        let fits = total(
+            out_chars + add,
+            out.len() + lines.len(),
+            &new_edits,
+            &new_failed,
+        ) <= chars;
+        if !fits && i > 0 {
+            stop = ends.get(i - 1).copied();
+            break;
+        }
+        out_chars += add;
+        out.extend(lines);
+        (edited, failed_cmds) = (new_edits, new_failed);
+        i = j;
+        if !fits {
+            // a first line too long on its own: served cut
+            stop = ends.get(i - 1).copied().filter(|_| i < items.len());
+            break;
         }
     }
     if !edited.is_empty() {
@@ -126,12 +178,12 @@ fn compose(items: &[Item], chars: usize) -> (String, Vec<String>) {
         out.push(format!("Failed commands:\n{}", failed_cmds.join("\n")));
     }
     let text = redact(&out.join("\n"));
-    let text = if text.chars().count() > chars {
-        tail(&text, chars)
+    let text = if len(&text) > chars {
+        take(&text, chars)
     } else {
         text
     };
-    (text, edited)
+    (text, edited, stop)
 }
 
 fn line_of(r: &Rule) -> String {
@@ -244,7 +296,7 @@ pub fn episode(root: &Path, session: Option<&str>, chars: usize) -> Result<Optio
         }
     };
     let read = read_from(Path::new(&dg.transcript), dg.offset, MAX_BYTES, &dg.agent)?;
-    let (text, edited) = compose(&read.items, chars);
+    let (text, edited, stop) = compose(&read.items, &read.ends, chars);
 
     let lib = Library::view(Some(root))?;
     let opts = RetrieveOpts {
@@ -275,18 +327,20 @@ pub fn episode(root: &Path, session: Option<&str>, chars: usize) -> Result<Optio
         candidates: subjects.iter().map(|r| line_of(r)).collect(),
         duplicates: duplicate_pairs(&lib, &subjects),
         clusters: consolidate::clusters(&lib, consolidate::MIN_SIZE, consolidate::MIN_JACCARD),
-        end: read.end,
+        end: stop.unwrap_or(read.end),
+        more: stop.is_some(),
     }))
 }
 
+/// Said when an episode stops before the end of what the session wrote.
+pub const MORE: &str = "More of this session follows: after done, call torsyn_digest again with this session for the next part.";
+
 /// The episode as the librarian reads it: header, text, then candidates, duplicates and clusters.
 pub fn render(ep: &Episode) -> String {
-    let mut out = format!(
-        "Session {} (to byte {})
-
-{}",
-        ep.session, ep.end, ep.text
-    );
+    let mut out = format!("Session {} (to byte {})\n\n{}", ep.session, ep.end, ep.text);
+    if ep.more {
+        out.push_str(&format!("\n\n{MORE}"));
+    }
     if !ep.candidates.is_empty() {
         out.push_str(
             "
