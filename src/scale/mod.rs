@@ -1,0 +1,4 @@
+//! Scaling core: the pieces that keep memory fast and tidy as it grows. Later tasks add activation,
+//! rng, ppr, gate, select and consolidate next to `lsh`.
+
+pub mod lsh;

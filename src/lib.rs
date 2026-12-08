@@ -24,6 +24,7 @@ pub mod pyjson;
 pub mod pypath;
 pub mod pytext;
 pub mod record;
+pub mod scale;
 pub mod setup;
 pub mod state;
 pub mod timeutil;

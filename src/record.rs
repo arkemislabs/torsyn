@@ -22,10 +22,13 @@ use crate::memory::{rule_line, Memory, OVERLAP_MIN_MATCH};
 use crate::pyjson::{self, get, py_str, repr, repr_str, truthy};
 use crate::pypath;
 use crate::pytext;
+use crate::scale::lsh::{self, near_duplicates};
 use crate::timeutil;
 
 pub const DECISIONS: [&str; 2] = ["add", "supersede"];
 pub const RELATED_K: usize = 3;
+/// Two lessons this similar (Jaccard over word 3-shingles) are flagged as possible duplicates.
+pub const DUPLICATE_JACCARD: f64 = 0.9;
 pub const CHECK_TOOLS: [&str; 4] = ["Bash", "Write", "Edit", "MultiEdit"];
 
 fn relative_re() -> Option<&'static Regex> {
@@ -510,6 +513,18 @@ pub fn related_note(start: Option<&Path>, view: &Library, added: &[Rule]) -> Vec
     if before.rules.is_empty() {
         return Vec::new();
     }
+    let mut dupes: Vec<String> = Vec::new();
+    for rule in added {
+        for (id, _) in near_duplicates(&before, &lsh::rule_text(rule), DUPLICATE_JACCARD) {
+            let line = format!(
+                "possible duplicate of {id}: {} is nearly word for word the same as {id}. If it adds nothing, call                  torsyn_retire on the new one (or on {id}).",
+                rule.id
+            );
+            if !dupes.contains(&line) {
+                dupes.push(line);
+            }
+        }
+    }
     let mut mem = Memory::new(find_project(start).as_deref());
     let mut found: Vec<Rule> = Vec::new();
     for rule in added {
@@ -531,12 +546,13 @@ pub fn related_note(start: Option<&Path>, view: &Library, added: &[Rule]) -> Vec
         }
     }
     if found.is_empty() {
-        return Vec::new();
+        return dupes;
     }
     let new = &added[0].id;
-    let mut lines = vec![
+    let mut lines = dupes;
+    lines.push(
         "Already saved and about the same thing (you judge; nothing was changed):".to_string(),
-    ];
+    );
     lines.extend(found.iter().take(RELATED_K).map(rule_line));
     lines.push(format!(
         "If the new lesson replaces one, call torsyn_retire with its id and replaced_by \"{new}\". If they \

@@ -788,3 +788,37 @@ fn broken_node_file_is_skipped_and_logged() {
         "<<<<<<< HEAD\n{"
     );
 }
+
+#[test]
+fn record_reports_possible_duplicate() {
+    let e = env();
+    let project = e.project();
+    let long = |tail: &str| {
+        format!(
+            "When the staging deployment pipeline reports a flaky integration suite, rerun only the failed \
+             shards, collect the container logs, compare the migration checksum against the release branch, \
+             confirm the queue workers drained, and then notify the release manager before promoting {tail} \
+             to production traffic. Afterwards archive the failed shard output, attach the checksum report to the              ticket, record which workers were restarted, watch the error dashboard for fifteen minutes, keep the              rollback script ready, and update the deployment calendar with the final promotion time."
+        )
+    };
+    let first = torsyn::record::record(
+        Some(&project),
+        &json!({"rules": [{"requirement": long("the candidate build"), "rationale": "avoids half-promoted releases"}]}),
+        false,
+    )
+    .unwrap();
+    assert!(first.ok, "{:?}", first.lines);
+    assert!(!first.lines.join("\n").contains("possible duplicate"));
+    let old = first.saved_ids[0].clone();
+    let second = torsyn::record::record(
+        Some(&project),
+        &json!({"rules": [{"requirement": long("the release build"), "rationale": "avoids half-promoted releases"}]}),
+        false,
+    )
+    .unwrap();
+    let text = second.lines.join("\n");
+    assert!(
+        text.contains(&format!("possible duplicate of {old}")) && old.starts_with("r_"),
+        "{text}"
+    );
+}
