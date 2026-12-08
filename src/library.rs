@@ -452,18 +452,45 @@ impl Rule {
         }
         r.outcome = opt_text_field(d.get("outcome"));
         if let Some(Value::Array(items)) = d.get("links") {
-            r.links = items
-                .iter()
-                .filter_map(|i| {
-                    let o = i.as_object()?;
-                    Some(Link {
-                        rel: text_field(o.get("rel"), ""),
-                        to: text_field(o.get("to"), ""),
-                    })
-                })
-                .collect();
+            r.links = items.iter().filter_map(link_of).collect();
         }
         Ok(r)
+    }
+
+    /// How many entries of the stored `links` are not a {"rel", "to"} pair of names (dropped on load).
+    pub fn malformed_links(v: &Value) -> usize {
+        match v.get("links") {
+            Some(Value::Array(items)) => items.iter().filter(|i| link_of(i).is_none()).count(),
+            _ => 0,
+        }
+    }
+}
+
+fn link_of(item: &Value) -> Option<Link> {
+    let o = item.as_object()?;
+    let name = |k: &str| match o.get(k) {
+        Some(Value::String(s)) if !s.trim().is_empty() => Some(s.clone()),
+        _ => None,
+    };
+    Some(Link {
+        rel: name("rel")?,
+        to: name("to")?,
+    })
+}
+
+/// Malformed links are dropped, not fatal: say so in `errors.log` next to the library.
+fn log_malformed_links(dir: &Path, file: &Path, v: &Value) {
+    let n = Rule::malformed_links(v);
+    if n > 0 {
+        let id = v.get("id").and_then(Value::as_str).unwrap_or("?");
+        crate::hooks::log_error(
+            dir,
+            "malformed links dropped",
+            &format!(
+                "{}: {id}: {n} link(s) without a \"rel\" and \"to\"",
+                pypath::display(file)
+            ),
+        );
     }
 }
 
@@ -546,6 +573,7 @@ impl Library {
             let file = folder.join(&name);
             let rule = node.and_then(|v| {
                 if v.is_object() {
+                    log_malformed_links(state, &file, &v);
                     Rule::from_value(&v).map_err(|e| e.qualified())
                 } else {
                     Err(Error::runtime("not a JSON object").qualified())
@@ -594,10 +622,17 @@ impl Library {
             None => 0,
         };
         let rules = match obj.get("rules") {
-            Some(v) => pyjson::py_list(v)?
-                .iter()
-                .map(Rule::from_value)
-                .collect::<Result<Vec<_>>>()?,
+            Some(v) => {
+                let items = pyjson::py_list(v)?;
+                let dir = path.parent().unwrap_or(Path::new("."));
+                for item in &items {
+                    log_malformed_links(dir, path, item);
+                }
+                items
+                    .iter()
+                    .map(Rule::from_value)
+                    .collect::<Result<Vec<_>>>()?
+            }
             None => Vec::new(),
         };
         Ok(Library {

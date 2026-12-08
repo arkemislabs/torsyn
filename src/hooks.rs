@@ -708,7 +708,12 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
             }
         }
     }
-    let live = lib.live();
+    // attempts and concepts are graph nodes, not lessons: they never count here
+    let live: Vec<_> = lib
+        .live()
+        .into_iter()
+        .filter(|r| r.kind != "attempt" && r.kind != "concept")
+        .collect();
     let n_personal = live.iter().filter(|r| r.scope == PERSONAL).count();
     let mut out = vec![format!(
         "Torsyn is on: {} project lessons, {n_personal} personal, {} enforced (a tool call that breaks an enforced \

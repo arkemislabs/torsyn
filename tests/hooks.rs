@@ -614,6 +614,26 @@ fn attempt(id: &str, text: &str, outcome: &str, why: &str, about: &str) -> torsy
 }
 
 #[test]
+fn session_start_header_counts_lessons_not_attempts_or_concepts() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(rule("r1", "Run tests with pytest -q before saying done"));
+    lib.add(concept("c1", "Payments", "src/pay/**"));
+    lib.add(attempt(
+        "a1",
+        "Tried retries",
+        "failed",
+        "double charge",
+        "c1",
+    ));
+    lib.add(attempt("a2", "Tried locks", "worked", "one writer", "c1"));
+    lib.save().unwrap();
+    let text = ctx(hook("session-start", json!({}), &project));
+    assert!(text.contains("Torsyn is on: 1 project lessons,"), "{text}");
+}
+
+#[test]
 fn map_used_only_on_overflow() {
     let e = env();
     let project = e.project();

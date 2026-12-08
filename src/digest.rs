@@ -317,15 +317,19 @@ pub fn episode(root: &Path, session: Option<&str>, chars: usize) -> Result<Optio
         record: false,
     };
     let hits = mem.retrieve_k(&lib, &text, &opts, CANDIDATES).hits;
+    // at most CANDIDATES in all: memories about an edited area keep up to half the places, the
+    // keyword hits come next, and what is left goes to the rest of the area's memories
+    let linked = concept_memories(&lib, root, &edited);
+    let half = linked.len().min(CANDIDATES.div_ceil(2));
     let mut subjects: Vec<&Rule> = Vec::new();
     let mut seen: HashSet<&str> = HashSet::new();
-    for h in &hits {
-        if seen.insert(h.rule.id.as_str()) {
-            subjects.push(&h.rule);
-        }
-    }
-    for r in concept_memories(&lib, root, &edited) {
-        if seen.insert(r.id.as_str()) {
+    let order = linked[..half]
+        .iter()
+        .copied()
+        .chain(hits.iter().map(|h| &h.rule))
+        .chain(linked[half..].iter().copied());
+    for r in order {
+        if subjects.len() < CANDIDATES && seen.insert(r.id.as_str()) {
             subjects.push(r);
         }
     }

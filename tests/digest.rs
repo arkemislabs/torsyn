@@ -182,6 +182,42 @@ fn memories_about_a_concept_covering_an_edited_file_are_candidates() {
 }
 
 #[test]
+fn candidates_stay_at_15_with_both_kinds_in() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    let mut concept = Rule::new("con-sync", "The sync subsystem");
+    concept.kind = "concept".into();
+    concept.triggers = json!({"paths": ["src/**"]});
+    lib.add(concept);
+    for i in 0..20 {
+        // keyword hits on the episode text
+        lib.add(Rule::new(
+            format!("kw-{i:02}"),
+            format!("Retry the sync job carefully, variant {i}"),
+        ));
+        // linked to the concept that covers the edited file, no shared words
+        let mut linked = Rule::new(
+            format!("cl-{i:02}"),
+            format!("Zebras graze on quiet plains {i}"),
+        );
+        linked.links = vec![Link {
+            rel: "about".into(),
+            to: "con-sync".into(),
+        }];
+        lib.add(linked);
+    }
+    lib.save().unwrap();
+    let t = p.join("t.jsonl");
+    std::fs::copy(fixture("claude.jsonl"), &t).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert_eq!(ep.candidates.len(), 15, "{:?}", ep.candidates);
+    assert!(ep.candidates.iter().any(|c| c.starts_with("kw-")));
+    assert!(ep.candidates.iter().any(|c| c.starts_with("cl-")));
+}
+
+#[test]
 fn finish_advances_and_next_episode_is_empty() {
     let e = env();
     let p = e.project();

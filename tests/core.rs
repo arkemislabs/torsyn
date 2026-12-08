@@ -888,3 +888,28 @@ fn scaling_curves_stay_flat() {
         assert!(f(r, "tokens_injected_max") <= f(r, "token_budget"), "{r}");
     }
 }
+
+#[test]
+fn malformed_links_are_dropped_and_logged() {
+    let e = env();
+    let project = e.project();
+    torsyn::library::ensure_project_dir(&project).unwrap();
+    let links = json!([{"rel": "about", "to": "c1"}, "junk", {"rel": "about"}]);
+    let lib_json = json!({"version": 1, "rules": [
+        {"id": "r1", "requirement": "Run tests", "links": links}]});
+    std::fs::write(
+        project.join(".torsyn/library.json"),
+        serde_json::to_string(&lib_json).unwrap(),
+    )
+    .unwrap();
+    let dir = project.join(".torsyn/memory");
+    std::fs::create_dir_all(&dir).unwrap();
+    let node = json!({"id": "m_1", "requirement": "Use locks", "links": [{"to": "c1"}]});
+    std::fs::write(dir.join("m_1.json"), serde_json::to_string(&node).unwrap()).unwrap();
+    let lib = Library::load(&project).unwrap();
+    assert_eq!(lib.get("r1").unwrap().links.len(), 1);
+    assert!(lib.get("m_1").unwrap().links.is_empty());
+    let log = std::fs::read_to_string(project.join(".torsyn/errors.log")).unwrap_or_default();
+    assert!(log.contains("r1: 2 link(s)"), "{log}");
+    assert!(log.contains("m_1: 1 link(s)"), "{log}");
+}

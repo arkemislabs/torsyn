@@ -163,7 +163,7 @@ The lessons above are the part you teach. The librarian is the part Torsyn learn
 
 `torsyn bench scale` builds a synthetic library of each size (made-up code areas, shared common words, random links), plants needle memories, and measures retrieval and writes on this machine (release build, Windows). The raw numbers are in `bench/scale/results.json`.
 
-| Library size | recall@5 | recall@5, old memories | recall@5 (full archive) | share of injected hits that were the needle | false injection, unrelated query | false injection, common-word query | retrieval p50 / p95 | first query | librarian write p50 |
+| Library size | recall@5 | recall@5, old memories | recall@5 (full archive) | share of injected hits that were the needle | false injection, unrelated query | false injection, common-word query | retrieval p50 / p95 (per query, needle and irrelevant pooled) | first query | librarian write p50 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 100 | 1.00 | 1.00 | 1.00 | 0.31 | 0.00 | 0.32 | 0.36 / 7.3 ms | 19 ms | 23 ms |
 | 1,000 | 1.00 | 1.00 | 1.00 | 0.20 | 0.00 | 0.83 | 2.2 / 11.3 ms | 176 ms | 63 ms |

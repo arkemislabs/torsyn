@@ -645,3 +645,27 @@ fn irrelevant_query_returns_nothing() {
     let got = retrieved_ids(&mut mem, &lib, &q, true);
     assert!(got.contains(&"m0042".to_string()), "{q:?} -> {got:?}");
 }
+
+#[test]
+fn gate_recalibrates_when_the_live_count_moves_10_percent() {
+    let e = env();
+    let project = e.project();
+    let text = |i: usize| format!("alpha{i} beta{} gamma{} shared words here", i % 7, i % 11);
+    let live_of_gate = |n: usize| {
+        let mut lib = Library::load(&project).unwrap();
+        for i in lib.rules.len()..n {
+            lib.add(rule_(&format!("m{i:03}"), &text(i)));
+        }
+        lib.save().unwrap();
+        let lib = Library::view(Some(&project)).unwrap();
+        let mut mem = Memory::new(Some(&project));
+        mem.retrieve(&lib, "alpha3 beta3 shared", &opts(true));
+        let st = torsyn::state::Store::new(&project.join(".torsyn")).load();
+        st.gate.expect("calibrated").live
+    };
+    assert_eq!(live_of_gate(100), 100);
+    // 9% more: the stored calibration is kept
+    assert_eq!(live_of_gate(109), 100);
+    // 10% more than the count it was fit on: fit again
+    assert_eq!(live_of_gate(110), 110);
+}
