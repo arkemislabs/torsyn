@@ -944,6 +944,10 @@ impl Memory {
         let idx = &self.index;
         let mut cands: Vec<Cand> = Vec::new();
         for (i, r) in idx.rules.iter().enumerate() {
+            // concepts and their failed attempts come through the area notes; worked attempts never
+            if !crate::areamap::is_lesson(r) {
+                continue;
+            }
             let globs: Vec<String> = r
                 .trigger_list("paths")
                 .iter()
@@ -1290,6 +1294,7 @@ impl Memory {
     // ---------- the profile the agent sees at the start of a chat
     /// What the agent should know before it starts: lessons about the user, the project's rules, its facts
     /// and decisions, then what changed recently, what ends soon and what may be out of date.
+    /// Attempts and concepts are left out (the area map and `torsyn_list all=true` show them).
     /// Returns (lines, how many lessons did not fit).
     pub fn profile(&self, lib: &Library, max_chars: i64, stale_days: f64) -> (Vec<String>, usize) {
         let usage = self.usage();
@@ -1300,6 +1305,7 @@ impl Memory {
             .collect();
         let hits_of = |r: &Rule| usage.get(&r.id).map(|u| u.1).unwrap_or(0);
         let mut live = lib.live();
+        live.retain(|r| crate::areamap::is_lesson(r));
         live.sort_by(|a, b| {
             (old.contains_key(&a.id))
                 .cmp(&old.contains_key(&b.id))
@@ -1440,7 +1446,8 @@ impl Memory {
     }
 
     // ---------- the index the agent sees
-    /// One line per live rule, most important and most used first, within a character budget.
+    /// One line per live rule (attempts and concepts left out), most important and most used first,
+    /// within a character budget.
     /// Returns (lines, how many rules did not fit).
     /// Past `HOT_MAX` live rules only the hot set is listed (the rest is the archive).
     pub fn index_lines(&self, lib: &Library, max_chars: i64) -> (Vec<String>, usize) {
@@ -1452,6 +1459,7 @@ impl Memory {
             let hot = activation::hot_set(lib, &st, timeutil::now(), HOT_MAX);
             live.retain(|r| hot.contains(&r.id));
         }
+        live.retain(|r| crate::areamap::is_lesson(r));
         live.sort_by(|a, b| {
             (-a.importance_f64())
                 .partial_cmp(&-b.importance_f64())
@@ -1482,8 +1490,13 @@ pub fn rule_tag(rule: &Rule) -> String {
             "warns"
         })
         .to_string()
-    } else if rule.kind == "fact" || rule.kind == "decision" {
+    } else if rule.kind == "fact" || rule.kind == "decision" || rule.kind == "concept" {
         rule.kind.clone()
+    } else if rule.kind == "attempt" {
+        match rule.outcome.as_deref() {
+            Some(o) => format!("attempt, {o}"),
+            None => "attempt".to_string(),
+        }
     } else {
         "lesson".to_string()
     };

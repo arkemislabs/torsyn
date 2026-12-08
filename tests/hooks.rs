@@ -474,3 +474,238 @@ fn session_start_lists_pending_sessions_max_3() {
     assert_eq!(d.offset, 0);
     assert!(!text.contains("session now"));
 }
+
+// ---------------------------------------------------------------- area map and just-in-time attempts
+
+fn concept(id: &str, text: &str, glob: &str) -> torsyn::library::Rule {
+    let mut c = rule(id, text);
+    c.kind = "concept".into();
+    c.triggers = json!({"paths": [glob]});
+    c
+}
+
+fn attempt(id: &str, text: &str, outcome: &str, why: &str, about: &str) -> torsyn::library::Rule {
+    let mut a = rule(id, text);
+    a.kind = "attempt".into();
+    a.outcome = Some(outcome.into());
+    a.rationale = why.into();
+    a.links = vec![torsyn::library::Link {
+        rel: "about".into(),
+        to: about.into(),
+    }];
+    a
+}
+
+#[test]
+fn map_used_only_on_overflow() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    let mut r1 = rule("r1", "Run tests with pytest -q before saying done");
+    r1.importance = torsyn::pyjson::float_value(0.9);
+    let mut r2 = rule("r2", "Staging runs Postgres 14");
+    r2.kind = "fact".into();
+    let mut r3 = rule("r3", "Webhook handlers must be idempotent");
+    r3.triggers = json!({"paths": ["src/pay/**"]});
+    lib.add(r1);
+    lib.add(r2);
+    lib.add(r3);
+    lib.save().unwrap();
+    // today's flat index, byte for byte
+    let index = format!(
+        "Follow these; judge for yourself which apply to the task. {}\n\
+         This project's rules:\n\
+         - r1 (lesson) Run tests with pytest -q before saying done\n\
+         - r3 (lesson) Webhook handlers must be idempotent\n\
+         This project's facts and decisions:\n\
+         - r2 (fact) Staging runs Postgres 14\n\
+         Recently:\n\
+         - saved in the last two weeks: r1, r2, r3\n\
+         When the user corrects you",
+        torsyn::hooks::PRECEDENCE
+    );
+    let text = ctx(hook("session-start", json!({}), &project));
+    assert!(text.contains(&index), "{text}");
+    // concepts and attempts never enter the flat index
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(concept("c_pay", "payments: Stripe webhooks", "src/pay/**"));
+    lib.add(attempt(
+        "a1",
+        "Retry webhooks with a fixed delay",
+        "failed",
+        "duplicates kept coming",
+        "c_pay",
+    ));
+    lib.save().unwrap();
+    let text = ctx(hook("session-start", json!({}), &project));
+    assert!(text.contains(&index), "{text}");
+    assert!(!text.contains("c_pay") && !text.contains("a1"), "{text}");
+    // the flat index no longer fits: the area map replaces it
+    let mut lib = Library::load(&project).unwrap();
+    for i in 0..30 {
+        lib.add(rule(
+            &format!("x{i}"),
+            &format!("Lesson {i}: {}", "word ".repeat(30)),
+        ));
+    }
+    lib.save().unwrap();
+    write(
+        &project.join(".torsyn").join("config.json"),
+        r#"{"index_chars": 1000}"#,
+    );
+    let text = ctx(hook("session-start", json!({}), &project));
+    assert!(
+        text.contains(
+            "payments (src/pay/**): 1 lesson, 1 failed attempt, 0 decisions — torsyn_show c_pay"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("more lessons are not listed"), "{text}");
+}
+
+#[test]
+fn map_fits_budget_at_10k_items() {
+    use torsyn::library::{ACTIVE, PERSONAL};
+    let mut rules = Vec::new();
+    for c in 0..40 {
+        rules.push(concept(
+            &format!("c{c:02}"),
+            &format!("area{c}: part {c} of the code"),
+            &format!("src/a{c}/**"),
+        ));
+    }
+    for i in 0..10_000 {
+        let c = i % 50; // ten in fifty point at no concept
+        let mut r = if i % 7 == 0 {
+            attempt(
+                &format!("t{i:05}"),
+                &format!("tried thing {i}"),
+                "failed",
+                "it broke",
+                &format!("c{c:02}"),
+            )
+        } else {
+            let mut r = rule(
+                &format!("n{i:05}"),
+                &format!("lesson number {i} about part {c}"),
+            );
+            r.triggers = json!({"paths": [format!("src/a{c}/f{i}.rs")]});
+            r
+        };
+        if i % 3 == 0 && r.kind != "attempt" {
+            r.kind = "decision".into();
+        }
+        rules.push(r);
+    }
+    let mut enf = rule("enf", "Never force-push");
+    enf.status = ACTIVE.into();
+    enf.check = Some(json!({"tools": ["Bash"], "match": [{"field": "command", "regex": "x"}]}));
+    let mut me = rule("me", "Answer in short sentences");
+    me.scope = PERSONAL.into();
+    rules.extend([enf, me]);
+    let view = Library {
+        path: std::path::PathBuf::new(),
+        version: 0,
+        rules,
+        readonly: true,
+    };
+    let st = torsyn::state::State::default();
+    let (lines, omitted) = torsyn::areamap::render(&view, &st, 4000);
+    let used: usize = lines.iter().map(|l| l.chars().count() + 1).sum();
+    assert!(used <= 4000, "{used}");
+    assert!(omitted > 0);
+    let text = lines.join("\n");
+    assert!(text.contains("- enf (enforced) Never force-push"), "{text}");
+    assert!(text.contains("- me (lesson, personal) Answer"), "{text}");
+    assert!(text.contains("— torsyn_show c"), "{text}");
+    // enforced and personal lines come before any area
+    let first_area = lines
+        .iter()
+        .position(|l| l.contains("torsyn_show"))
+        .unwrap();
+    let personal = lines.iter().position(|l| l.starts_with("- me ")).unwrap();
+    assert!(personal < first_area);
+    // nothing over budget, even a tiny one
+    for budget in [0, 10, 100, 500] {
+        let (lines, _) = torsyn::areamap::render(&view, &st, budget);
+        assert!(lines.iter().map(|l| l.chars().count() + 1).sum::<usize>() <= budget);
+    }
+}
+
+fn edit_call(sid: &str, file: &str) -> Value {
+    json!({"session_id": sid, "tool_name": "Edit",
+           "tool_input": {"file_path": file, "old_string": "a", "new_string": "b"}})
+}
+
+#[test]
+fn editing_file_in_concept_shows_failed_attempts_once() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(concept("c_pay", "payments: Stripe webhooks", "src/pay/**"));
+    lib.add(attempt(
+        "a1",
+        "Retry webhooks with a fixed delay",
+        "failed",
+        "duplicates kept coming",
+        "c_pay",
+    ));
+    lib.add(attempt(
+        "a2",
+        "Dedupe by event id in memory",
+        "partial",
+        "lost on restart",
+        "c_pay",
+    ));
+    lib.save().unwrap();
+    let file = s(&project.join("src").join("pay").join("hook.rs"));
+    let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
+    assert!(
+        c.contains(
+            "payments (src/pay/**): 0 lessons, 2 failed attempts, 0 decisions — torsyn_show c_pay"
+        ),
+        "{c}"
+    );
+    assert!(
+        c.contains(
+            "tried Retry webhooks with a fixed delay: failed because duplicates kept coming"
+        ),
+        "{c}"
+    );
+    assert!(
+        c.contains("tried Dedupe by event id in memory: partial because lost on restart"),
+        "{c}"
+    );
+    assert!(c.contains(torsyn::hooks::PRECEDENCE));
+    // once per session per concept
+    assert!(hook("pre-tool-use", edit_call("s1", &file), &project).is_none());
+    // a file outside the area shows nothing; a new session shows it again
+    let other = s(&project.join("src").join("ui").join("a.rs"));
+    assert!(hook("pre-tool-use", edit_call("s2", &other), &project).is_none());
+    assert!(hook("pre-tool-use", edit_call("s2", &file), &project).is_some());
+}
+
+#[test]
+fn worked_attempts_never_injected() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(concept("c_pay", "payments: Stripe webhooks", "src/pay/**"));
+    let mut ok = attempt(
+        "a_ok",
+        "Use idempotency keys on every webhook",
+        "worked",
+        "no duplicates since",
+        "c_pay",
+    );
+    ok.triggers = json!({"paths": ["src/pay/**"]});
+    lib.add(ok);
+    lib.save().unwrap();
+    let file = s(&project.join("src").join("pay").join("hook.rs"));
+    let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
+    assert!(
+        !c.contains("idempotency keys") && !c.contains("a_ok"),
+        "{c}"
+    );
+    assert!(c.contains("0 failed attempts"), "{c}");
+}

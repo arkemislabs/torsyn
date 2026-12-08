@@ -41,7 +41,8 @@ pub fn exempt(r: &Rule) -> bool {
     r.enforced() || r.scope == PERSONAL || r.importance_f64() >= 0.9 || r.kind == "concept"
 }
 
-fn score(r: &Rule, st: &State, now: Time) -> f64 {
+/// An item's keep score: ACT-R activation of its shown times (and creation) plus log usefulness.
+pub fn score(r: &Rule, st: &State, now: Time) -> f64 {
     let ages: Vec<f64> = st
         .shown
         .get(&r.id)

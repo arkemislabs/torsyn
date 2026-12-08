@@ -4,6 +4,7 @@
 //! show them at the right moment and block tool calls that repeat a corrected mistake. No model, no
 //! network, no API key.
 
+pub mod areamap;
 pub mod background;
 pub mod bench;
 pub mod checks;

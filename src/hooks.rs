@@ -17,13 +17,14 @@ use std::path::{Path, PathBuf};
 use fancy_regex::Regex;
 use serde_json::{Map, Value};
 
+use crate::areamap::{self, Area};
 use crate::checks;
 use crate::crew;
 use crate::error::{Error, Result};
 use crate::immune;
 use crate::lean;
-use crate::library::{find_project, home_dir, now_iso, Library, PERSONAL, TORSYN_DIR};
-use crate::memory::{Hit, Memory};
+use crate::library::{find_project, home_dir, now_iso, Library, Rule, PERSONAL, TORSYN_DIR};
+use crate::memory::{Hit, Memory, TOOL_RECALL_TOOLS};
 use crate::pyjson::{self, get, py_str, truthy};
 use crate::pypath;
 use crate::pytext;
@@ -496,29 +497,110 @@ pub fn just_in_time(
             }
         }
     }
-    if hits.is_empty() {
+    let mut parts: Vec<String> = Vec::new();
+    if !hits.is_empty() {
+        let ids: Vec<String> = hits.iter().map(|h| h.rule.id.clone()).collect();
+        if let Err(e) = mem.mark_seen(sid.as_deref(), &ids) {
+            log_error(&mem.dir, "hook pre-tool-use (seen marks)", &e.qualified());
+        }
+        if let Err(e) = mem.mark_used(&ids) {
+            log_error(&mem.dir, "hook pre-tool-use (usage)", &e.qualified());
+        }
+        let lines: Vec<String> = hits
+            .iter()
+            .map(|h| format!("- {} ({})", h.rule.requirement, h.why))
+            .collect();
+        let what = if calls[0].0 == "Bash" {
+            "command"
+        } else {
+            "file"
+        };
+        parts.push(format!(
+            "Torsyn: lessons for this {what}:\n{}",
+            lines.join("\n")
+        ));
+    }
+    parts.extend(area_notes(
+        &mem,
+        lib,
+        calls,
+        sid.as_deref(),
+        k.max(0) as usize,
+    ));
+    if parts.is_empty() {
         return Ok(String::new());
     }
-    let ids: Vec<String> = hits.iter().map(|h| h.rule.id.clone()).collect();
-    if let Err(e) = mem.mark_seen(sid.as_deref(), &ids) {
-        log_error(&mem.dir, "hook pre-tool-use (seen marks)", &e.qualified());
+    Ok(format!("{}\n{PRECEDENCE}", parts.join("\n")))
+}
+
+/// The areas (concepts) the calls' files lie in, each with its line and up to `k` failed attempts in
+/// all, once per session per concept. Only the concepts' globs are matched against the paths (no
+/// search, no graph), and the state is read only when a concept matches.
+fn area_notes(
+    mem: &Memory,
+    lib: &Library,
+    calls: &[Call],
+    sid: Option<&str>,
+    k: usize,
+) -> Vec<String> {
+    if k == 0 {
+        return Vec::new();
     }
-    if let Err(e) = mem.mark_used(&ids) {
-        log_error(&mem.dir, "hook pre-tool-use (usage)", &e.qualified());
-    }
-    let lines: Vec<String> = hits
+    let paths: Vec<String> = calls
         .iter()
-        .map(|h| format!("- {} ({})", h.rule.requirement, h.why))
+        .filter(|(tool, _)| tool != "Bash" && TOOL_RECALL_TOOLS.contains(&tool.as_str()))
+        .filter_map(|(_, ti)| {
+            ["file_path", "path", "notebook_path"]
+                .iter()
+                .find_map(|key| pyjson::get_truthy(ti, key))
+                .map(py_str)
+        })
         .collect();
-    let what = if calls[0].0 == "Bash" {
-        "command"
-    } else {
-        "file"
-    };
-    Ok(format!(
-        "Torsyn: lessons for this {what}:\n{}\n{PRECEDENCE}",
-        lines.join("\n")
-    ))
+    if paths.is_empty() {
+        return Vec::new();
+    }
+    let hit: Vec<Area> = Area::all(lib)
+        .into_iter()
+        .filter(|a| paths.iter().any(|p| a.covers_path(p)))
+        .collect();
+    if hit.is_empty() {
+        return Vec::new();
+    }
+    let st = Store::new(&mem.dir).load();
+    let seen = sid.and_then(|s| st.seen.get(s));
+    let was_seen = |id: &str| seen.is_some_and(|m| m.contains_key(id));
+    let live = lib.live();
+    let mut notes = Vec::new();
+    let mut shown: Vec<String> = Vec::new();
+    let mut left = k;
+    for area in hit.iter().filter(|a| !was_seen(&a.concept.id)) {
+        let members: Vec<&Rule> = live.iter().copied().filter(|r| area.holds(r)).collect();
+        let mut failed: Vec<&Rule> = members
+            .iter()
+            .copied()
+            .filter(|r| areamap::is_failed_attempt(r) && !was_seen(&r.id) && !shown.contains(&r.id))
+            .collect();
+        failed.sort_by(|a, b| {
+            b.importance_f64()
+                .total_cmp(&a.importance_f64())
+                .then_with(|| b.updated_at.cmp(&a.updated_at))
+        });
+        let mut lines = vec![format!(
+            "Torsyn: this file is in a known area: {}",
+            area.line(&members)
+        )];
+        shown.push(area.concept.id.clone());
+        for r in failed.into_iter().take(left) {
+            lines.push(areamap::attempt_line(r));
+            shown.push(r.id.clone());
+            left -= 1;
+        }
+        notes.push(lines.join("\n"));
+    }
+    if let Err(e) = mem.mark_seen(sid, &shown) {
+        log_error(&mem.dir, "hook pre-tool-use (area marks)", &e.qualified());
+    }
+    notes
 }
 
 // ---------------------------------------------------------------- UserPromptSubmit
@@ -573,11 +655,14 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     if let Err(e) = mem.reset_session(session_id(payload).as_deref()) {
         log_error(&mem.dir, "hook session-start (seen marks)", &e.qualified());
     }
-    let (lines, omitted) = mem.profile(
-        &lib,
-        cfg_int(&cfg, "index_chars", 4000)?,
-        cfg_float(&cfg, "stale_days", 180.0)?,
-    );
+    let index_chars = cfg_int(&cfg, "index_chars", 4000)?;
+    let (mut lines, mut omitted) =
+        mem.profile(&lib, index_chars, cfg_float(&cfg, "stale_days", 180.0)?);
+    if omitted > 0 {
+        // the flat index does not fit: the area map takes its place
+        let st = Store::new(&mem.dir).load();
+        (lines, omitted) = areamap::render(&lib, &st, index_chars.max(0) as usize);
+    }
     let live = lib.live();
     let n_personal = live.iter().filter(|r| r.scope == PERSONAL).count();
     let mut out = vec![format!(
@@ -616,7 +701,12 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
                 &e.qualified(),
             );
         }
-        out.extend(catch_up_lines(root, sid.as_deref(), &cfg));
+        // the area map may already list the open conflicts
+        for line in catch_up_lines(root, sid.as_deref(), &cfg) {
+            if !out.contains(&line) {
+                out.push(line);
+            }
+        }
     }
     lean::prune();
     if let Some(wd) = work_dir(payload)? {
@@ -709,13 +799,7 @@ fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) 
             )
         })
         .collect();
-    for c in &state.conflicts {
-        lines.push(format!(
-            "Torsyn: open conflict between memories {}: {} Ask the user which holds.",
-            c.ids.join(", "),
-            c.note
-        ));
-    }
+    lines.extend(state.conflicts.iter().map(areamap::conflict_line));
     lines
 }
 

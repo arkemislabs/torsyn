@@ -1,8 +1,9 @@
 //! `torsyn graph`: a visual map of every lesson, as one self-contained HTML page (no network, no deps).
 //!
-//! Columns: about the user (personal), the project's rules, its facts and decisions, and history (older
-//! versions, retired and ended lessons). Lines join an older version to the lesson that replaced it, and
-//! lessons that watch the same file or command. Click a card for everything Torsyn knows about it.
+//! Columns: about the user (personal), the project's rules, its facts and decisions, its areas
+//! (concepts), its attempts, and history (older versions, retired and ended lessons). Lines join an
+//! older version to the lesson that replaced it, and lessons that watch the same file or command.
+//! Click a card for everything Torsyn knows about it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -48,7 +49,11 @@ pub fn lessons_data(project: Option<&Path>) -> Result<Value> {
     for r in &view.rules {
         let live = r.live();
         let column = if live {
-            if r.scope == PERSONAL {
+            if r.kind == "concept" {
+                "areas"
+            } else if r.kind == "attempt" {
+                "attempts"
+            } else if r.scope == PERSONAL {
                 "you"
             } else if r.kind == "rule" {
                 "rules"
@@ -61,8 +66,10 @@ pub fn lessons_data(project: Option<&Path>) -> Result<Value> {
         let state = if live {
             if r.enforced() {
                 "enforced".to_string()
-            } else if r.kind == "fact" || r.kind == "decision" {
+            } else if r.kind == "fact" || r.kind == "decision" || r.kind == "concept" {
                 r.kind.clone()
+            } else if r.kind == "attempt" {
+                r.outcome.clone().unwrap_or_else(|| "attempt".into())
             } else {
                 "lesson".to_string()
             }

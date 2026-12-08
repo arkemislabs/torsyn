@@ -14,9 +14,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Map, Value};
 
+use crate::areamap::Area;
 use crate::error::{Error, Result};
 use crate::hooks::{load_config, log_error, PRECEDENCE};
-use crate::library::{find_project, home_dir, Library};
+use crate::library::{find_project, home_dir, Library, Rule};
 use crate::memory::{rule_line, Memory, RetrieveOpts};
 use crate::pyjson::{self, py_str, repr, truthy};
 use crate::pypath;
@@ -159,7 +160,8 @@ fn spec_record() -> Value {
 fn spec_list() -> Value {
     json!({
         "name": "torsyn_list",
-        "description": "This project's lessons and the user's personal ones, with ids. all=true lists every lesson.",
+        "description": "This project's lessons and the user's personal ones, with ids. all=true lists every lesson, \
+    attempts and areas too.",
         "inputSchema": {"type": "object", "properties": {"all": {"type": "boolean"}, "project_dir": project_dir_schema()}},
         "annotations": {"readOnlyHint": true},
     })
@@ -182,7 +184,8 @@ fn spec_search() -> Value {
 fn spec_show() -> Value {
     json!({
         "name": "torsyn_show",
-        "description": "One lesson in full: check, cases, triggers, source and the versions it replaced.",
+        "description": "One lesson in full: check, cases, triggers, source and the versions it replaced. An area \
+    (concept) also lists its lessons, decisions and attempts.",
         "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}, "project_dir": project_dir_schema()},
                         "required": ["id"]},
         "annotations": {"readOnlyHint": true},
@@ -480,14 +483,33 @@ impl Server {
         let root = self.project(args);
         let lib = Library::view(root.as_deref())?;
         let cfg = load_config(root.as_deref());
-        let budget = if args.get("all").map(truthy).unwrap_or(false) {
+        let all = args.get("all").map(truthy).unwrap_or(false);
+        let budget = if all {
             10_000_000
         } else {
             crate::hooks::cfg_int(&cfg, "index_chars", 4000)?
         };
         let stale = crate::hooks::cfg_float(&cfg, "stale_days", 180.0)?;
         let mem = Memory::new(root.as_deref());
-        let (lines, omitted) = mem.profile(&lib, budget, stale);
+        let (mut lines, omitted) = mem.profile(&lib, budget, stale);
+        if all {
+            // attempts and areas only on request: they would crowd the lessons
+            for (title, kind) in [
+                ("Attempts (what was tried and how it went):", "attempt"),
+                ("Areas of the code (torsyn_show <id> lists one):", "concept"),
+            ] {
+                let items: Vec<String> = lib
+                    .live()
+                    .into_iter()
+                    .filter(|r| r.kind == kind)
+                    .map(rule_line)
+                    .collect();
+                if !items.is_empty() {
+                    lines.push(title.into());
+                    lines.extend(items);
+                }
+            }
+        }
         if lines.is_empty() {
             return Ok((
                 "No lessons yet. Record one with torsyn_record when the user teaches you something lasting.".into(),
@@ -512,6 +534,25 @@ impl Server {
             return Ok((format!("No rule {shown}. torsyn_list shows the ids."), true));
         };
         let mut data = rule.to_value();
+        if rule.kind == "concept" && rule.live() {
+            let area = Area::new(rule);
+            let mut members: Vec<&Rule> =
+                lib.live().into_iter().filter(|r| area.holds(r)).collect();
+            // lessons and decisions first, most important first; attempts after
+            members.sort_by(|a, b| {
+                (a.kind == "attempt")
+                    .cmp(&(b.kind == "attempt"))
+                    .then_with(|| b.importance_f64().total_cmp(&a.importance_f64()))
+                    .then_with(|| a.id.cmp(&b.id))
+            });
+            let lines = members
+                .iter()
+                .map(|r| Value::String(rule_line(r)))
+                .collect();
+            if let Value::Object(m) = &mut data {
+                m.insert("in_this_area".into(), Value::Array(lines));
+            }
+        }
         let older = lib.history(&rule.id);
         if !older.is_empty() {
             let mut list = Vec::new();

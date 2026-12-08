@@ -23,7 +23,7 @@
   .legend i { display:inline-block; width:22px; height:0; border-top:2px solid; vertical-align:middle; margin-right:6px; }
   .stage { position:relative; padding:0 28px 40px; }
   svg.links { position:absolute; inset:0; pointer-events:none; overflow:visible; }
-  .cols { display:grid; grid-template-columns:repeat(4, minmax(220px, 1fr)); gap:44px; position:relative; }
+  .cols { display:grid; grid-template-columns:repeat(6, minmax(200px, 1fr)); gap:44px; position:relative; }
   .col h2 { font-size:12px; letter-spacing:2px; margin:6px 0 12px; color:var(--dim); }
   .col h2 b { color:var(--fg); }
   .card { position:relative; background:var(--panel); border:1.5px solid var(--line); border-radius:12px;
@@ -34,6 +34,7 @@
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
   .chip { font-size:10px; letter-spacing:1px; font-weight:700; padding:1px 8px; border-radius:999px; border:1.5px solid; }
   .enforced { color:var(--accent); } .lesson { color:var(--fg); } .fact, .decision { color:var(--cyan); }
+  .concept { color:var(--accent); } .worked { color:var(--cyan); } .failed, .partial { color:var(--red); }
   .replaced, .retired, .ended { color:var(--dim); } .stale { color:var(--red); } .until { color:var(--dim); }
   .meta { color:var(--dim); font-size:11px; margin-top:6px; font-family:var(--mono); }
   .empty { color:var(--dim); font-size:12px; border:1.5px dashed var(--line); border-radius:12px; padding:14px; }
@@ -62,7 +63,8 @@
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 const COLS = [["you","ABOUT YOU","your own preferences, in every project"],["rules","PROJECT RULES","how to act here"],
-              ["knowledge","FACTS AND DECISIONS","what is true, what was chosen"],["history","HISTORY","older, retired, ended"]];
+              ["knowledge","FACTS AND DECISIONS","what is true, what was chosen"],["areas","AREAS","parts of the code, by path"],
+              ["attempts","ATTEMPTS","what was tried, and how it went"],["history","HISTORY","older, retired, ended"]];
 document.getElementById('where').textContent = D.project;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const byId = Object.fromEntries(D.lessons.map(l => [l.id, l]));

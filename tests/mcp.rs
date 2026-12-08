@@ -719,3 +719,81 @@ fn when_path_glob_form_is_kept() {
         json!({"path_glob": ["src/**"]})
     );
 }
+
+// ---------------------------------------------------------------- concepts and attempts
+
+fn area_library(project: &Path) {
+    use torsyn::library::Link;
+    let mut lib = Library::load(project).unwrap();
+    let mut c = rule("c_pay", "payments: Stripe webhooks");
+    c.kind = "concept".into();
+    c.triggers = json!({"paths": ["src/pay/**"]});
+    lib.add(c);
+    let mut linked = rule("r_idem", "Webhook handlers must be idempotent");
+    linked.links = vec![Link {
+        rel: "about".into(),
+        to: "c_pay".into(),
+    }];
+    lib.add(linked);
+    let mut dec = rule("d_stripe", "We chose Stripe over Adyen for fees");
+    dec.kind = "decision".into();
+    dec.triggers = json!({"paths": ["src/pay/stripe.rs"]});
+    lib.add(dec);
+    let mut a = rule("a_retry", "Retry webhooks with a fixed delay");
+    a.kind = "attempt".into();
+    a.outcome = Some("failed".into());
+    a.rationale = "duplicates kept coming".into();
+    a.links = vec![Link {
+        rel: "about".into(),
+        to: "c_pay".into(),
+    }];
+    lib.add(a);
+    lib.add(rule("r_ui", "Components use Tailwind classes"));
+    lib.save().unwrap();
+}
+
+#[test]
+fn show_concept_lists_neighbourhood() {
+    let e = env();
+    let project = e.project();
+    area_library(&project);
+    let s = Server::new(Some(project));
+    let (text, err) = call(&s, "torsyn_show", json!({"id": "c_pay"}));
+    assert!(!err, "{text}");
+    let shown: Value = serde_json::from_str(&text).unwrap();
+    let area: Vec<&str> = shown["in_this_area"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(area.len(), 3, "{area:?}");
+    assert!(area.iter().any(|l| l.starts_with("- r_idem (lesson)")));
+    assert!(area.iter().any(|l| l.starts_with("- d_stripe (decision)")));
+    assert!(area
+        .iter()
+        .any(|l| l.starts_with("- a_retry (attempt, failed)")));
+    // a lesson shows no area
+    let (text, _) = call(&s, "torsyn_show", json!({"id": "r_ui"}));
+    assert!(!text.contains("in_this_area"));
+}
+
+#[test]
+fn list_hides_attempts_unless_all() {
+    let e = env();
+    let project = e.project();
+    area_library(&project);
+    let s = Server::new(Some(project));
+    let (text, _) = call(&s, "torsyn_list", json!({}));
+    assert!(
+        text.contains("r_idem") && text.contains("d_stripe"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("a_retry") && !text.contains("c_pay"),
+        "{text}"
+    );
+    let (text, _) = call(&s, "torsyn_list", json!({"all": true}));
+    assert!(text.contains("- a_retry (attempt, failed)"), "{text}");
+    assert!(text.contains("- c_pay (concept)"), "{text}");
+}
