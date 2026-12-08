@@ -4,7 +4,7 @@ pub fn usage(cmd: &str) -> &'static str {
     match cmd {
         "" => {
             r###"usage: torsyn [-h] [--version] [--root ROOT]
-              {setup,doctor,init,uninstall,hook,mcp,propose,remember,add-check,list,show,enable,disable,mode,test,recall,review,graph,log,crew,freeze,unfreeze}
+              {setup,doctor,init,uninstall,hook,mcp,propose,remember,add-check,list,show,enable,disable,mode,test,recall,review,graph,log,crew,freeze,unfreeze,digest}
               ...
 "###
         }
@@ -99,6 +99,10 @@ pub fn usage(cmd: &str) -> &'static str {
             r###"usage: torsyn unfreeze [-h]
 "###
         }
+        "digest" => {
+            r###"usage: torsyn digest [-h] [--session SESSION]
+"###
+        }
         _ => "",
     }
 }
@@ -107,13 +111,13 @@ pub fn help(cmd: &str) -> &'static str {
     match cmd {
         "" => {
             r###"usage: torsyn [-h] [--version] [--root ROOT]
-              {setup,doctor,init,uninstall,hook,mcp,propose,remember,add-check,list,show,enable,disable,mode,test,recall,review,graph,log,crew,freeze,unfreeze}
+              {setup,doctor,init,uninstall,hook,mcp,propose,remember,add-check,list,show,enable,disable,mode,test,recall,review,graph,log,crew,freeze,unfreeze,digest}
               ...
 
 Immune system + memory for AI coding agents.
 
 positional arguments:
-  {setup,doctor,init,uninstall,hook,mcp,propose,remember,add-check,list,show,enable,disable,mode,test,recall,review,graph,log,crew,freeze,unfreeze}
+  {setup,doctor,init,uninstall,hook,mcp,propose,remember,add-check,list,show,enable,disable,mode,test,recall,review,graph,log,crew,freeze,unfreeze,digest}
     setup               turn Torsyn on for every project in every coding tool
                         found on this computer
     doctor              check that Torsyn is installed and switched on, in
@@ -143,6 +147,7 @@ positional arguments:
                         (or one, by name)
     freeze              block the agent's edits outside one folder
     unfreeze            lift the freeze
+    digest              condense a session into an episode for the librarian
 
 options:
   -h, --help            show this help message and exit
@@ -359,6 +364,14 @@ options:
 
 options:
   -h, --help  show this help message and exit
+"###
+        }
+        "digest" => {
+            r###"usage: torsyn digest [-h] [--session SESSION]
+
+options:
+  -h, --help         show this help message and exit
+  --session SESSION
 "###
         }
         _ => "",

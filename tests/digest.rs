@@ -1,0 +1,227 @@
+//! Episodes: the condensed session text and the candidate memories for the librarian.
+
+#[path = "support/mod.rs"]
+mod support;
+
+use std::path::{Path, PathBuf};
+
+use serde_json::json;
+use support::*;
+use torsyn::digest::{episode, finish, DIGEST_CHARS};
+use torsyn::library::{Library, Link, Rule};
+use torsyn::state::{Digest, Store};
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/transcripts")
+        .join(name)
+}
+
+fn register(project: &Path, session: &str, transcript: &Path, updated: &str) {
+    Store::new(&project.join(".torsyn"))
+        .update(|s| {
+            s.digests.insert(
+                session.into(),
+                Digest {
+                    transcript: transcript.to_string_lossy().into_owned(),
+                    agent: "claude".into(),
+                    updated: updated.into(),
+                    ..Digest::default()
+                },
+            );
+        })
+        .unwrap();
+}
+
+fn user_line(text: &str) -> String {
+    format!(
+        "{}\n",
+        json!({"type": "user", "message": {"role": "user", "content": text}})
+    )
+}
+
+fn call_lines(id: &str, cmd: &str, output: &str) -> String {
+    format!(
+        "{}\n{}\n",
+        json!({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": id, "name": "Bash", "input": {"command": cmd}}]}}),
+        json!({"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": id, "is_error": true, "content": output}]}})
+    )
+}
+
+#[test]
+fn episode_is_within_budget_and_redacted() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    let mut body = user_line("Deploy with the key AKIAIOSFODNN7EXAMPLE please");
+    let noisy: String = (0..3000)
+        .map(|i| format!("noise line {i} filler\n"))
+        .collect();
+    for i in 0..5 {
+        body += &call_lines(&format!("t{i}"), &format!("cargo build {i}"), &noisy);
+    }
+    std::fs::write(&t, body).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert_eq!(ep.session, "s1");
+    assert!(ep.text.chars().count() <= 12_000);
+    assert!(!ep.text.contains("AKIA"));
+    assert!(ep.text.contains("[secret line removed]"));
+    // a small budget keeps the last part
+    let small = episode(&p, Some("s1"), 300).unwrap().unwrap();
+    assert!(small.text.chars().count() <= 300);
+    assert!(small.text.contains("Failed commands:"));
+    // elision of long failed output
+    assert!(ep.text.contains("lines elided]"));
+}
+
+#[test]
+fn secret_in_short_session_is_redacted_in_text() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    std::fs::write(
+        &t,
+        user_line("note this\nexport AWS_KEY=AKIAIOSFODNN7EXAMPLE\nthanks"),
+    )
+    .unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(ep.text.contains("[secret line removed]"), "{}", ep.text);
+    assert!(!ep.text.contains("AKIA"));
+    assert!(ep.text.contains("note this") && ep.text.contains("thanks"));
+}
+
+#[test]
+fn episode_is_at_least_10x_smaller() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    let mut body = std::fs::read_to_string(fixture("claude.jsonl")).unwrap();
+    let big: String = (0..2000)
+        .map(|i| format!("output row {i} of a long log\n"))
+        .collect();
+    for i in 0..10 {
+        body += &call_lines(&format!("pad{i}"), "cargo test --workspace", &big);
+    }
+    std::fs::write(&t, &body).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(
+        body.len() >= 10 * ep.text.len(),
+        "{} vs {}",
+        body.len(),
+        ep.text.len()
+    );
+    assert!(ep.text.contains("Files edited:\n/work/demo/src/sync.rs"));
+    assert!(ep.text.contains("Failed commands:\ncargo test sync"));
+}
+
+#[test]
+fn merged_branch_duplicates_are_listed() {
+    let e = env();
+    let p = e.project();
+    let said = "Always run the sync migration before starting the retry worker";
+    let mut lib = Library::load(&p).unwrap();
+    for id in ["mem-aaa", "mem-bbb"] {
+        lib.add(Rule::new(id, said));
+    }
+    lib.add(Rule::new("mem-ccc", "Bananas ripen faster beside apples"));
+    lib.save().unwrap();
+    let t = p.join("t.jsonl");
+    std::fs::write(
+        &t,
+        user_line("start the retry worker after the sync migration"),
+    )
+    .unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(
+        ep.candidates
+            .iter()
+            .any(|c| c.starts_with("mem-aaa (rule)") || c.starts_with("mem-bbb (rule)")),
+        "{:?}",
+        ep.candidates
+    );
+    assert_eq!(ep.duplicates, vec![("mem-aaa".into(), "mem-bbb".into())]);
+    assert!(ep.clusters.is_empty());
+}
+
+#[test]
+fn memories_about_a_concept_covering_an_edited_file_are_candidates() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    let mut concept = Rule::new("con-sync", "The sync subsystem");
+    concept.kind = "concept".into();
+    concept.triggers = json!({"paths": ["src/**"]});
+    lib.add(concept);
+    let mut linked = Rule::new("mem-zzz", "Zebras graze on quiet plains");
+    linked.links = vec![Link {
+        rel: "about".into(),
+        to: "con-sync".into(),
+    }];
+    lib.add(linked);
+    lib.save().unwrap();
+    let t = p.join("t.jsonl");
+    std::fs::copy(fixture("claude.jsonl"), &t).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(
+        ep.candidates.iter().any(|c| c.starts_with("mem-zzz")),
+        "{:?}",
+        ep.candidates
+    );
+}
+
+#[test]
+fn finish_advances_and_next_episode_is_empty() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    std::fs::copy(fixture("claude.jsonl"), &t).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert_eq!(ep.end, std::fs::metadata(&t).unwrap().len());
+    finish(&p, "s1", ep.end).unwrap();
+    assert_eq!(
+        Store::new(&p.join(".torsyn")).load().digests["s1"].offset,
+        ep.end
+    );
+    assert!(episode(&p, None, DIGEST_CHARS).unwrap().is_none());
+    assert!(episode(&p, Some("s1"), DIGEST_CHARS).unwrap().is_none());
+    // the transcript grows: the session is pending again
+    let mut more = std::fs::read_to_string(&t).unwrap();
+    more += &user_line("one more thing about the retry");
+    std::fs::write(&t, more).unwrap();
+    let again = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(again.text.contains("one more thing") && !again.text.contains("sync job"));
+}
+
+#[test]
+fn oldest_pending_session_goes_first() {
+    let e = env();
+    let p = e.project();
+    let a = p.join("a.jsonl");
+    let b = p.join("b.jsonl");
+    std::fs::write(&a, user_line("newer session")).unwrap();
+    std::fs::write(&b, user_line("older session")).unwrap();
+    register(&p, "new", &a, "2026-02-01T00:00:00Z");
+    register(&p, "old", &b, "2026-01-01T00:00:00Z");
+    assert_eq!(episode(&p, None, 1000).unwrap().unwrap().session, "old");
+}
+
+#[test]
+fn digest_command_prints_the_episode_once() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    std::fs::copy(fixture("claude.jsonl"), &t).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let (code, out, _) = cli(&["--root", p.to_str().unwrap(), "digest"]);
+    assert!(code == 0 && out.contains("Please add a retry"), "{out}");
+    let (code, out, _) = cli(&["--root", p.to_str().unwrap(), "digest"]);
+    assert!(code == 0 && out.contains("Nothing new to digest."), "{out}");
+}

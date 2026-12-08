@@ -11,6 +11,7 @@ pub mod cli;
 pub mod cli_help;
 pub mod compiler;
 pub mod crew;
+pub mod digest;
 pub mod error;
 pub mod graph;
 pub mod hooks;

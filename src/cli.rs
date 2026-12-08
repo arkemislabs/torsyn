@@ -124,7 +124,7 @@ const fn pos(dest: &'static str) -> Pos {
     }
 }
 
-pub const COMMANDS: [&str; 22] = [
+pub const COMMANDS: [&str; 23] = [
     "setup",
     "doctor",
     "init",
@@ -147,6 +147,7 @@ pub const COMMANDS: [&str; 22] = [
     "crew",
     "freeze",
     "unfreeze",
+    "digest",
 ];
 
 fn spec(cmd: &str) -> (Vec<Opt>, Vec<Pos>) {
@@ -215,6 +216,7 @@ fn spec(cmd: &str) -> (Vec<Opt>, Vec<Pos>) {
             choices: None,
         }),
         "freeze" => ps.push(pos("dir")),
+        "digest" => opts.push(value(&["--session"], "session", Ty::Str)),
         _ => {}
     }
     (opts, ps)
@@ -1173,6 +1175,45 @@ fn cmd_unfreeze(a: &Args, out: &mut dyn Write) -> Result<i32> {
     Ok(0)
 }
 
+fn cmd_digest(a: &Args, out: &mut dyn Write) -> Result<i32> {
+    let root = root_of(a);
+    match crate::digest::episode(&root, a.val("session"), crate::digest::DIGEST_CHARS)? {
+        None => say!(out, "Nothing new to digest."),
+        Some(ep) => {
+            say!(
+                out,
+                "Session {} (to byte {})
+",
+                ep.session,
+                ep.end
+            );
+            say!(out, "{}", ep.text);
+            if !ep.candidates.is_empty() {
+                say!(
+                    out,
+                    "
+Candidate memories:"
+                );
+                for c in &ep.candidates {
+                    say!(out, "- {c}");
+                }
+            }
+            if !ep.duplicates.is_empty() {
+                say!(
+                    out,
+                    "
+Duplicates:"
+                );
+                for (x, y) in &ep.duplicates {
+                    say!(out, "- {x} = {y}");
+                }
+            }
+            crate::digest::finish(&root, &ep.session, ep.end)?;
+        }
+    }
+    Ok(0)
+}
+
 fn dispatch(a: &Args, out: &mut dyn Write, err: &mut dyn Write) -> Result<i32> {
     match a.cmd.as_str() {
         "setup" => cmd_setup(a, out),
@@ -1197,6 +1238,7 @@ fn dispatch(a: &Args, out: &mut dyn Write, err: &mut dyn Write) -> Result<i32> {
         "crew" => cmd_crew(a, out, err),
         "freeze" => cmd_freeze(a, out, err),
         "unfreeze" => cmd_unfreeze(a, out),
+        "digest" => cmd_digest(a, out),
         _ => Ok(2),
     }
 }
