@@ -278,6 +278,57 @@ pub fn episode(root: &Path, session: Option<&str>, chars: usize) -> Result<Optio
     }))
 }
 
+/// The episode as the librarian reads it: header, text, then candidates, duplicates and clusters.
+pub fn render(ep: &Episode) -> String {
+    let mut out = format!(
+        "Session {} (to byte {})
+
+{}",
+        ep.session, ep.end, ep.text
+    );
+    if !ep.candidates.is_empty() {
+        out.push_str(
+            "
+
+Candidate memories:",
+        );
+        for c in &ep.candidates {
+            out.push_str(&format!(
+                "
+- {c}"
+            ));
+        }
+    }
+    if !ep.duplicates.is_empty() {
+        out.push_str(
+            "
+
+Duplicates:",
+        );
+        for (x, y) in &ep.duplicates {
+            out.push_str(&format!(
+                "
+- {x} = {y}"
+            ));
+        }
+    }
+    if !ep.clusters.is_empty() {
+        out.push_str(
+            "
+
+Clusters (merge each into one shorter memory if you can):",
+        );
+        for c in &ep.clusters {
+            out.push_str(&format!(
+                "
+- {}",
+                c.join(", ")
+            ));
+        }
+    }
+    out
+}
+
 /// Store how far `session`'s transcript has been digested.
 pub fn finish(root: &Path, session: &str, end: u64) -> Result<()> {
     let mem = Memory::new(Some(root));

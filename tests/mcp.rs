@@ -102,7 +102,8 @@ fn handshake_and_tool_list() {
             "torsyn_show",
             "torsyn_retire",
             "torsyn_playbook",
-            "torsyn_output"
+            "torsyn_output",
+            "torsyn_digest"
         ]
     );
     assert_eq!(

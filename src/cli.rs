@@ -216,7 +216,10 @@ fn spec(cmd: &str) -> (Vec<Opt>, Vec<Pos>) {
             choices: None,
         }),
         "freeze" => ps.push(pos("dir")),
-        "digest" => opts.push(value(&["--session"], "session", Ty::Str)),
+        "digest" => {
+            opts.push(value(&["--session"], "session", Ty::Str));
+            opts.push(flag(&["--done"], "done"));
+        }
         _ => {}
     }
     (opts, ps)
@@ -1177,38 +1180,34 @@ fn cmd_unfreeze(a: &Args, out: &mut dyn Write) -> Result<i32> {
 
 fn cmd_digest(a: &Args, out: &mut dyn Write) -> Result<i32> {
     let root = root_of(a);
-    match crate::digest::episode(&root, a.val("session"), crate::digest::DIGEST_CHARS)? {
-        None => say!(out, "Nothing new to digest."),
-        Some(ep) => {
+    let session = a.val("session");
+    if a.flag("done") {
+        let Some(sid) = session else {
             say!(
                 out,
-                "Session {} (to byte {})
-",
-                ep.session,
-                ep.end
+                "--done needs --session (the id the episode starts with)."
             );
-            say!(out, "{}", ep.text);
-            if !ep.candidates.is_empty() {
-                say!(
-                    out,
-                    "
-Candidate memories:"
-                );
-                for c in &ep.candidates {
-                    say!(out, "- {c}");
-                }
+            return Ok(2);
+        };
+        match crate::digest::episode(&root, Some(sid), crate::digest::DIGEST_CHARS)? {
+            None => say!(out, "Nothing new to digest."),
+            Some(ep) => {
+                crate::digest::finish(&root, &ep.session, ep.end)?;
+                say!(out, "Session {} digested to byte {}.", ep.session, ep.end);
             }
-            if !ep.duplicates.is_empty() {
-                say!(
-                    out,
-                    "
-Duplicates:"
-                );
-                for (x, y) in &ep.duplicates {
-                    say!(out, "- {x} = {y}");
-                }
-            }
-            crate::digest::finish(&root, &ep.session, ep.end)?;
+        }
+        return Ok(0);
+    }
+    match crate::digest::episode(&root, session, crate::digest::DIGEST_CHARS)? {
+        None => say!(out, "Nothing new to digest."),
+        Some(ep) => {
+            say!(out, "{}", crate::digest::render(&ep));
+            say!(
+                out,
+                "
+When it is handled: torsyn digest --session {} --done",
+                ep.session
+            );
         }
     }
     Ok(0)

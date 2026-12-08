@@ -22,7 +22,7 @@ use crate::pyjson::{self, py_str, repr, truthy};
 use crate::pypath;
 use crate::pytext;
 use crate::record::{self, CHECK_TOOLS};
-use crate::{crew, lean};
+use crate::{crew, digest, lean, librarian};
 
 pub const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -229,6 +229,32 @@ fn spec_output() -> Value {
     })
 }
 
+pub const DIGEST_DESCRIPTION: &str = "For the librarian: a session as a short episode with candidate memories. apply: ops, all validated before any is written. done: true (after apply) marks the episode digested.";
+
+fn spec_digest() -> Value {
+    json!({
+        "name": "torsyn_digest",
+        "description": DIGEST_DESCRIPTION,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session": {"type": "string", "description": "The session id (the episode's first line).     Without it: the oldest session not yet digested."},
+                "apply": {
+                    "type": "array",
+                    "description": "create {memory}, same_as {id}, supersede {id, memory}, link {from, rel, to},     conflict {ids, note}, verdict {id, verdict: helped|ignored|wrong}, merge {ids, memory}. memory is a     torsyn_record rule plus outcome (attempts) and links [{rel, to}].",
+                    "items": {
+                        "type": "object",
+                        "properties": {"op": {"type": "string", "enum": librarian::OPS}},
+                        "required": ["op"],
+                    },
+                },
+                "done": {"type": "boolean"},
+                "project_dir": project_dir_schema(),
+            },
+        },
+    })
+}
+
 /// Every tool the server offers, in `tools/list` order.
 pub const TOOLS: &[Tool] = &[
     Tool {
@@ -265,6 +291,11 @@ pub const TOOLS: &[Tool] = &[
         name: "torsyn_output",
         spec: spec_output,
         handler: Server::tool_output,
+    },
+    Tool {
+        name: "torsyn_digest",
+        spec: spec_digest,
+        handler: Server::tool_digest,
     },
 ];
 
@@ -529,6 +560,70 @@ impl Server {
             &arg_str(args, "replaced_by"),
         )?;
         Ok((out.text(), !out.ok))
+    }
+
+    /// No `apply` and no `done`: the episode. `apply`: the ops, all or none. `done`: the session's
+    /// offset advances (only after `apply`, when given, succeeded).
+    pub fn tool_digest(&self, args: &Map<String, Value>) -> Result<(String, bool)> {
+        let Some(root) = self.project(args) else {
+            return Ok((
+                "No Torsyn project here (no .torsyn folder). Pass project_dir.".into(),
+                true,
+            ));
+        };
+        let session = pytext::strip(&arg_str(args, "session")).to_string();
+        let done = args.get("done").map(truthy).unwrap_or(false);
+        let ops = match args.get("apply") {
+            None | Some(Value::Null) => None,
+            Some(Value::Array(a)) => Some(a),
+            Some(_) => return Ok(("apply must be a list of ops.".into(), true)),
+        };
+        if (ops.is_some() || done) && session.is_empty() {
+            return Ok((
+                "apply and done need session: the id on the episode's first line.".into(),
+                true,
+            ));
+        }
+        let mut lines = Vec::new();
+        if let Some(ops) = ops {
+            match librarian::apply(&root, &session, ops) {
+                Ok(text) => lines.push(text),
+                Err(e) if e.kind == librarian::INVALID => return Ok((e.msg, true)),
+                Err(e) => return Err(e),
+            }
+        }
+        if done {
+            match digest::episode(&root, Some(&session), digest::DIGEST_CHARS)? {
+                Some(ep) => {
+                    digest::finish(&root, &ep.session, ep.end)?;
+                    lines.push(format!("Session {} is digested.", ep.session));
+                }
+                None => lines.push(format!("Session {session} had nothing left to digest.")),
+            }
+        }
+        if !lines.is_empty() {
+            return Ok((
+                lines.join(
+                    "
+",
+                ),
+                false,
+            ));
+        }
+        let sid = (!session.is_empty()).then_some(session.as_str());
+        Ok(match digest::episode(&root, sid, digest::DIGEST_CHARS)? {
+            None => ("Nothing new to digest.".into(), false),
+            Some(ep) => (
+                format!(
+                    "{}
+
+Then call torsyn_digest with session \"{}\", apply [ops] and done true.",
+                    digest::render(&ep),
+                    ep.session
+                ),
+                false,
+            ),
+        })
     }
 
     // ---------------------------------------------------------------- protocol

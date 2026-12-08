@@ -1247,10 +1247,12 @@ impl Memory {
     }
 
     // ---------- forgetting
-    pub fn last_touched(&self, rule: &Rule, usage: &Usage) -> Time {
+    /// The latest of the memory's last change, its last use and its last verification.
+    pub fn last_touched(&self, rule: &Rule, st: &State) -> Time {
         let times: Vec<Time> = [
             parse_ts(&rule.updated_at),
-            usage.get(&rule.id).and_then(|(t, _)| parse_ts(t)),
+            st.usage.get(&rule.id).and_then(|(t, _)| parse_ts(t)),
+            st.verified.get(&rule.id).and_then(|t| parse_ts(t)),
         ]
         .into_iter()
         .flatten()
@@ -1258,17 +1260,18 @@ impl Memory {
         times.into_iter().max().unwrap_or_else(timeutil::now)
     }
 
-    /// Facts and decisions nobody has touched for `stale_days`: (rule, age in days). Rules don't go stale.
+    /// Facts and decisions nobody has used or verified for `stale_days`: (rule, age in days). Rules and
+    /// attempts don't go stale.
     pub fn stale<'a>(&self, lib: &'a Library, stale_days: f64) -> Vec<(&'a Rule, i64)> {
-        let usage = self.usage();
+        let st = self.store.load();
         let now = timeutil::now();
         let mut out: Vec<(&Rule, i64)> = Vec::new();
         for r in lib.live() {
             if r.kind != "fact" && r.kind != "decision" {
                 continue;
             }
-            let age = (timeutil::total_seconds(&now, &self.last_touched(r, &usage)) / 86400.0)
-                .floor() as i64;
+            let age = (timeutil::total_seconds(&now, &self.last_touched(r, &st)) / 86400.0).floor()
+                as i64;
             if age as f64 >= stale_days {
                 out.push((r, age));
             }

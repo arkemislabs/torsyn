@@ -214,15 +214,24 @@ fn oldest_pending_session_goes_first() {
 }
 
 #[test]
-fn digest_command_prints_the_episode_once() {
+fn digest_command_finishes_only_with_done() {
     let e = env();
     let p = e.project();
     let t = p.join("t.jsonl");
     std::fs::copy(fixture("claude.jsonl"), &t).unwrap();
     register(&p, "s1", &t, "2026-01-01T00:00:00Z");
-    let (code, out, _) = cli(&["--root", p.to_str().unwrap(), "digest"]);
+    let root = p.to_str().unwrap();
+    let (code, out, _) = cli(&["--root", root, "digest"]);
     assert!(code == 0 && out.contains("Please add a retry"), "{out}");
-    let (code, out, _) = cli(&["--root", p.to_str().unwrap(), "digest"]);
+    assert!(out.contains("torsyn digest --session s1 --done"), "{out}");
+    // printing does not advance the offset
+    let (code, out, _) = cli(&["--root", root, "digest"]);
+    assert!(code == 0 && out.contains("Please add a retry"), "{out}");
+    let (code, out, _) = cli(&["--root", root, "digest", "--done"]);
+    assert!(code == 2 && out.contains("--session"), "{out}");
+    let (code, out, _) = cli(&["--root", root, "digest", "--session", "s1", "--done"]);
+    assert!(code == 0 && out.contains("digested"), "{out}");
+    let (code, out, _) = cli(&["--root", root, "digest"]);
     assert!(code == 0 && out.contains("Nothing new to digest."), "{out}");
 }
 

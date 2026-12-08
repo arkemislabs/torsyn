@@ -347,13 +347,35 @@ fn summary(i: usize, r: &Value) -> Result<String> {
     Ok(text)
 }
 
+/// Who is writing: the main agent (`torsyn_record`) or the librarian digesting a session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Origin {
+    Agent,
+    Librarian { session: String },
+}
+
 /// Validate and save. `start` is the folder the agent works in; lessons go to that project's library,
 /// or to the personal library (scope "personal", or when not inside a project).
 pub fn record(start: Option<&Path>, proposal: &Value, dry_run: bool) -> Result<Outcome> {
+    record_as(start, proposal, dry_run, Origin::Agent)
+}
+
+/// `record` for a given writer. The librarian's memories go to their own node files in the project,
+/// every check in them is forced to warn, and the session and a verification time are kept in state
+/// (through the same validated path as `torsyn_digest` with `apply`).
+pub fn record_as(
+    start: Option<&Path>,
+    proposal: &Value,
+    dry_run: bool,
+    origin: Origin,
+) -> Result<Outcome> {
     let p = match normalize(proposal) {
         Ok(p) => p,
         Err(e) => return Ok(fail1(e)),
     };
+    if let Origin::Librarian { session } = origin {
+        return record_librarian(start, &p, dry_run, &session);
+    }
     let scope = pytext::strip(&pyjson::str_or_empty(get(&p, "scope")).to_lowercase()).to_string();
     if !matches!(scope.as_str(), "" | "project" | PERSONAL) {
         return Ok(fail1(format!(
@@ -479,6 +501,45 @@ pub fn record(start: Option<&Path>, proposal: &Value, dry_run: bool) -> Result<O
         lines,
         saved_ids: res.added.iter().map(|r| r.id.clone()).collect(),
     })
+}
+
+fn record_librarian(
+    start: Option<&Path>,
+    p: &Value,
+    dry_run: bool,
+    session: &str,
+) -> Result<Outcome> {
+    let Some(root) = find_project(start) else {
+        return Ok(fail1(
+            "the librarian writes only inside a project (no .torsyn folder found).".into(),
+        ));
+    };
+    let target = pytext::strip(&pyjson::str_or_empty(get(p, "target_rule_id"))).to_string();
+    let supersede = get(p, "decision").and_then(Value::as_str) == Some("supersede");
+    let quote = get(p, "correction").filter(|c| truthy(c)).cloned();
+    let ops: Vec<Value> = rules_of(p)
+        .into_iter()
+        .enumerate()
+        .map(|(i, mut r)| {
+            if let (Some(q), Value::Object(m)) = (&quote, &mut r) {
+                m.insert("quote".into(), q.clone());
+            }
+            if i == 0 && supersede {
+                serde_json::json!({"op": "supersede", "id": target, "memory": r})
+            } else {
+                serde_json::json!({"op": "create", "memory": r})
+            }
+        })
+        .collect();
+    match crate::librarian::run(&root, session, &ops, dry_run) {
+        Ok((text, saved_ids)) => Ok(Outcome {
+            ok: true,
+            lines: vec![text],
+            saved_ids,
+        }),
+        Err(e) if e.kind == crate::librarian::INVALID => Ok(fail1(e.msg)),
+        Err(e) => Err(e),
+    }
 }
 
 fn no_live_rule(view: &Library, shown: &str) -> String {

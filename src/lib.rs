@@ -18,6 +18,7 @@ pub mod hooks;
 pub mod immune;
 pub mod install;
 pub mod lean;
+pub mod librarian;
 pub mod library;
 pub mod mcp;
 pub mod memory;
