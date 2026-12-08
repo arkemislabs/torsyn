@@ -22,9 +22,10 @@ impl XorShift {
         x.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
 
-    /// Uniform in the open interval (0, 1): never exactly 0 or 1.
+    /// Uniform in the strictly open interval (0, 1): 53 random bits with the lowest forced to 1,
+    /// so the numerator is odd, at least 1 and at most 2^53 - 1.
     pub fn next_f64(&mut self) -> f64 {
-        ((self.next_u64() >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        ((self.next_u64() >> 11) | 1) as f64 / (1u64 << 53) as f64
     }
 
     /// Standard normal by Box-Muller.
@@ -35,8 +36,19 @@ impl XorShift {
     }
 }
 
+/// A usefulness count that is not finite or not positive (a hand-edited `state.json`) is read as
+/// the prior 1.0.
+pub fn prior_if_bad(x: f64) -> f64 {
+    if x.is_finite() && x > 0.0 {
+        x
+    } else {
+        1.0
+    }
+}
+
 /// Gamma(shape, 1) by Marsaglia-Tsang; shapes below 1 are boosted: Gamma(a+1) * U^(1/a).
 fn sample_gamma(shape: f64, rng: &mut XorShift) -> f64 {
+    let shape = prior_if_bad(shape);
     if shape < 1.0 {
         let boost = rng.next_f64().powf(1.0 / shape);
         return sample_gamma(shape + 1.0, rng) * boost;
@@ -61,7 +73,12 @@ fn sample_gamma(shape: f64, rng: &mut XorShift) -> f64 {
 pub fn sample_beta(a: f64, b: f64, rng: &mut XorShift) -> f64 {
     let x = sample_gamma(a, rng);
     let y = sample_gamma(b, rng);
-    x / (x + y)
+    if x + y > 0.0 {
+        x / (x + y)
+    } else {
+        // both draws underflowed (tiny shapes): no information, so the middle
+        0.5
+    }
 }
 
 #[cfg(test)]
@@ -85,6 +102,23 @@ mod tests {
             let ev = a * b / ((a + b) * (a + b) * (a + b + 1.0));
             assert!((m - em).abs() / em < 0.02, "Beta({a},{b}) mean {m} vs {em}");
             assert!((v - ev).abs() / ev < 0.02, "Beta({a},{b}) var {v} vs {ev}");
+        }
+    }
+
+    #[test]
+    fn malformed_useful_never_hangs_or_nans() {
+        use crate::scale::activation::keep_score;
+        let mut rng = XorShift::new(7);
+        for (a, b) in [
+            (0.0, 0.0),
+            (-1.0, 2.0),
+            (f64::NAN, 1.0),
+            (f64::INFINITY, 1.0),
+            (1e-300, 1e-300),
+        ] {
+            let x = sample_beta(a, b, &mut rng);
+            assert!((0.0..=1.0).contains(&x), "Beta({a},{b}) gave {x}");
+            assert!(keep_score(0.0, a, b).is_finite(), "keep_score({a},{b})");
         }
     }
 

@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use crate::library::{Library, Rule, PERSONAL};
+use crate::scale::rng::prior_if_bad;
 use crate::state::State;
 use crate::timeutil::{parse_ts, total_seconds, Time};
 
@@ -22,8 +23,16 @@ pub fn base_level(ages_days: &[f64], d: f64) -> f64 {
 }
 
 /// How much to keep an item: activation plus the log of its expected usefulness.
+/// Malformed counts (not finite or not positive) are read as the prior 1.0; the result is never NaN.
 pub fn keep_score(b: f64, alpha: f64, beta: f64) -> f64 {
-    b + (alpha / (alpha + beta)).ln()
+    let (a, be) = (prior_if_bad(alpha), prior_if_bad(beta));
+    let ratio = a / (a + be);
+    let s = b + if ratio > 0.0 { ratio.ln() } else { 0.5f64.ln() };
+    if s.is_nan() {
+        f64::NEG_INFINITY
+    } else {
+        s
+    }
 }
 
 /// Exempt from archive: enforced rules, personal lessons, importance of 0.9 or more, concepts.
@@ -108,6 +117,20 @@ mod tests {
         assert_eq!(base_level(&[], 0.5), f64::NEG_INFINITY);
         assert!((base_level(&[0.0], 0.5) - (24f64).powf(0.5).ln()).abs() < 1e-12);
         assert!(keep_score(0.0, 3.0, 1.0) > keep_score(0.0, 1.0, 3.0));
+    }
+
+    #[test]
+    fn hot_max_one_keeps_the_higher_activation_item() {
+        let mut st = State::default();
+        st.shown
+            .insert("busy".into(), (0..5).map(|_| ago(1)).collect());
+        let l = lib(vec![item("busy", 30), item("idle", 30)]);
+        let hot = hot_set(&l, &st, now(), 1);
+        assert_eq!(hot.len(), 1);
+        assert!(hot.contains("busy"));
+        // a shown time in the future must not panic
+        st.shown.insert("idle".into(), vec![ago(-3)]);
+        assert_eq!(hot_set(&l, &st, now(), 1).len(), 1);
     }
 
     #[test]
