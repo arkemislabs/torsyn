@@ -795,15 +795,12 @@ fn record_reports_possible_duplicate() {
     let project = e.project();
     let long = |tail: &str| {
         format!(
-            "When the staging deployment pipeline reports a flaky integration suite, rerun only the failed \
-             shards, collect the container logs, compare the migration checksum against the release branch, \
-             confirm the queue workers drained, and then notify the release manager before promoting {tail} \
-             to production traffic. Afterwards archive the failed shard output, attach the checksum report to the              ticket, record which workers were restarted, watch the error dashboard for fifteen minutes, keep the              rollback script ready, and update the deployment calendar with the final promotion time."
+            "Always run database migrations inside a transaction, verify the rollback script locally,              {tail} production tables beforehand, notify the release manager, and archive migration logs afterwards."
         )
     };
     let first = torsyn::record::record(
         Some(&project),
-        &json!({"rules": [{"requirement": long("the candidate build"), "rationale": "avoids half-promoted releases"}]}),
+        &json!({"rules": [{"requirement": long("snapshot"), "rationale": "avoids half-promoted releases"}]}),
         false,
     )
     .unwrap();
@@ -812,7 +809,7 @@ fn record_reports_possible_duplicate() {
     let old = first.saved_ids[0].clone();
     let second = torsyn::record::record(
         Some(&project),
-        &json!({"rules": [{"requirement": long("the release build"), "rationale": "avoids half-promoted releases"}]}),
+        &json!({"rules": [{"requirement": long("backup"), "rationale": "avoids half-promoted releases"}]}),
         false,
     )
     .unwrap();

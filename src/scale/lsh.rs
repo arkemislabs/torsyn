@@ -54,6 +54,12 @@ pub fn shingles(text: &str) -> HashSet<u64> {
     tokens.windows(SHINGLE_WORDS).map(fnv1a).collect()
 }
 
+/// FNV-1a hashes of the distinct tokens of `text` (over `memory::tokenize`). Used to confirm duplicates:
+/// short lessons have too few 3-shingles for a one-word edit to stay above the duplicate threshold.
+pub fn token_set(text: &str) -> HashSet<u64> {
+    tokenize(text).into_iter().map(|t| fnv1a(&[t])).collect()
+}
+
 /// 64 MinHash values: for each seeded hash function, the smallest value over all shingles. An empty set
 /// gives all `u32::MAX`.
 pub fn signature(sh: &HashSet<u64>) -> [u32; SIG_LEN] {
@@ -121,28 +127,33 @@ impl Lsh {
     }
 }
 
-/// Live items whose text is at least `min_jaccard` similar to `text`: LSH narrows the field, exact
-/// Jaccard decides. Most similar first.
+/// Live items whose text is at least `min_jaccard` similar to `text`, most similar first.
+///
+/// Candidates come from the 3-shingle LSH (high recall even at a 3-shingle Jaccard of about 0.7, since
+/// P = 1 - (1 - J^4)^16); each candidate is then confirmed with exact Jaccard over the token sets, not the
+/// 3-shingles, so a one-word edit of a 20-token lesson scores about 0.9 instead of about 0.7.
 pub fn near_duplicates(view: &Library, text: &str, min_jaccard: f64) -> Vec<(String, f64)> {
     let query = shingles(text);
     if query.is_empty() {
         return Vec::new();
     }
     let mut lsh = Lsh::new();
+    let query_tokens = token_set(text);
     let mut sets: HashMap<&str, HashSet<u64>> = HashMap::new();
     for rule in view.live() {
-        let sh = shingles(&rule_text(rule));
+        let rt = rule_text(rule);
+        let sh = shingles(&rt);
         if sh.is_empty() {
             continue;
         }
         lsh.insert(&rule.id, &signature(&sh));
-        sets.insert(rule.id.as_str(), sh);
+        sets.insert(rule.id.as_str(), token_set(&rt));
     }
     let mut out: Vec<(String, f64)> = lsh
         .candidates(&signature(&query))
         .into_iter()
         .filter_map(|id| {
-            let j = jaccard(&query, sets.get(id.as_str())?);
+            let j = jaccard(&query_tokens, sets.get(id.as_str())?);
             (j >= min_jaccard).then_some((id, j))
         })
         .collect();
@@ -210,6 +221,34 @@ mod tests {
         assert!(similar_pairs >= 100, "only {similar_pairs} similar pairs");
         let avg = total as f64 / sets.len() as f64;
         assert!(avg < 20.0, "average candidates {avg}");
+    }
+
+    fn lib_with(texts: &[&str]) -> Library {
+        let mut lib = Library {
+            path: std::path::PathBuf::new(),
+            version: 0,
+            rules: Vec::new(),
+            readonly: true,
+        };
+        for (i, t) in texts.iter().enumerate() {
+            let mut r = Rule::new(format!("r_{i}"), *t);
+            r.status = crate::library::ACTIVE.to_string();
+            lib.rules.push(r);
+        }
+        lib
+    }
+
+    #[test]
+    fn short_lessons_are_confirmed_on_token_sets() {
+        let base = "Always run database migrations inside a transaction, verify the rollback script locally,                     snapshot production tables beforehand, notify the release manager, and archive migration logs afterwards.";
+        let edited = base.replace("snapshot", "backup");
+        let other = "Always run frontend linting inside a container, verify the screenshot baseline,                      rotate staging credentials monthly, and archive dashboards.";
+        let lib = lib_with(&[base, other]);
+        assert!(tokenize(base).len() >= 20, "{}", tokenize(base).len());
+        let found = near_duplicates(&lib, &edited, 0.9);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].0, "r_0");
+        assert!(found[0].1 >= 0.9, "{}", found[0].1);
     }
 
     #[test]
