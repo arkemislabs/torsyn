@@ -28,6 +28,7 @@ pub mod scale;
 pub mod setup;
 pub mod state;
 pub mod timeutil;
+pub mod transcript;
 
 /// The package version (`torsyn --version`, the MCP server's serverInfo).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
