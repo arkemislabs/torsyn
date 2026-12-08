@@ -824,3 +824,19 @@ fn record_reports_possible_duplicate() {
         .unwrap();
     assert!(!note.contains("  "), "{note}");
 }
+
+#[test]
+fn scaling_curves_stay_flat() {
+    let _env = env();
+    let small = torsyn::bench::scale_row(100).unwrap();
+    let big = torsyn::bench::scale_row(2000).unwrap();
+    let f = |r: &Value, k: &str| r[k].as_f64().unwrap();
+    assert!(
+        f(&small, "recall_at_5") - f(&big, "recall_at_5") <= 0.05,
+        "{small} {big}"
+    );
+    for r in [&small, &big] {
+        assert!(f(r, "false_injection_rate") <= 0.02, "{r}");
+        assert!(f(r, "tokens_injected_max") <= f(r, "token_budget"), "{r}");
+    }
+}
