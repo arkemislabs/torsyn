@@ -585,6 +585,28 @@ impl Server {
                 true,
             ));
         }
+        // everything `done` needs is checked first, so a bad done never follows a written apply
+        let end = match args.get("end").filter(|v| !v.is_null()) {
+            None => None,
+            Some(v) => match v.as_u64() {
+                Some(n) => Some(n),
+                None => {
+                    return Ok((
+                        "end must be a byte offset (a whole number). Nothing was written.".into(),
+                        true,
+                    ))
+                }
+            },
+        };
+        if done {
+            match digest::check_done(&root, &session, end) {
+                Ok(_) => {}
+                Err(e) if e.kind == digest::BAD_END => {
+                    return Ok((format!("{} Nothing was written.", e.msg), true))
+                }
+                Err(e) => return Err(e),
+            }
+        }
         let mut lines = Vec::new();
         if let Some(ops) = ops {
             match librarian::apply(&root, &session, ops) {
@@ -594,20 +616,23 @@ impl Server {
             }
         }
         if done {
-            let end = match args.get("end").filter(|v| !v.is_null()) {
-                None => None,
-                Some(v) => match v.as_u64() {
-                    Some(n) => Some(n),
-                    None => {
-                        return Ok(("end must be a byte offset (a whole number).".into(), true))
-                    }
-                },
-            };
             match digest::done(&root, &session, end) {
                 Ok(Some(at)) => lines.push(format!("Session {session} is digested to byte {at}.")),
                 Ok(None) => lines.push(format!("Session {session} had nothing left to digest.")),
-                Err(e) if e.kind == digest::BAD_END => return Ok((e.msg, true)),
-                Err(e) => return Err(e),
+                Err(e) => {
+                    // the ops above are written: say so along with the failure
+                    if e.kind != digest::BAD_END {
+                        self.log("tools/call torsyn_digest (done)", &e.qualified());
+                    }
+                    lines.push(format!("Not finished: {}", e.msg));
+                    return Ok((
+                        lines.join(
+                            "
+",
+                        ),
+                        true,
+                    ));
+                }
             }
         }
         if !lines.is_empty() {

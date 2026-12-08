@@ -337,6 +337,7 @@ pub const BAD_END: &str = "BadEnd";
 /// the session wrote since stays pending), else up to the end of its episode as read now. The stored
 /// offset never moves past `end`, nor backwards. Returns the offset stored, None when nothing was left.
 pub fn done(root: &Path, session: &str, end: Option<u64>) -> Result<Option<u64>> {
+    let offset = check_done(root, session, end)?;
     let Some(end) = end else {
         return Ok(match episode(root, Some(session), DIGEST_CHARS)? {
             Some(ep) => {
@@ -346,27 +347,35 @@ pub fn done(root: &Path, session: &str, end: Option<u64>) -> Result<Option<u64>>
             None => None,
         });
     };
+    if end <= offset {
+        return Ok(None);
+    }
+    finish(root, session, end)?;
+    Ok(Some(end))
+}
+
+/// What `done` checks before it writes anything: `session` is known and `end`, when given, is inside
+/// its transcript. Returns the stored offset; a problem is a `BAD_END` error.
+pub fn check_done(root: &Path, session: &str, end: Option<u64>) -> Result<u64> {
     let mem = Memory::new(Some(root));
     let Some(d) = Store::new(&mem.dir).load().digests.remove(session) else {
         return Err(Error::new(
             BAD_END,
-            format!("there is no session {session} to finish."),
+            format!(
+                "there is no session {session} to finish (use the id on the episode's first line)."
+            ),
         ));
     };
     let len = std::fs::metadata(&d.transcript)
         .map(|m| m.len())
         .unwrap_or(0);
-    if end > len {
-        return Err(Error::new(
+    match end {
+        Some(end) if end > len => Err(Error::new(
             BAD_END,
             format!("end {end} is past the transcript of {session} ({len} bytes); pass the end the episode gave."),
-        ));
+        )),
+        _ => Ok(d.offset),
     }
-    if end <= d.offset {
-        return Ok(None);
-    }
-    finish(root, session, end)?;
-    Ok(Some(end))
 }
 
 /// Store how far `session`'s transcript has been digested.

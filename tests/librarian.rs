@@ -592,3 +592,58 @@ fn done_with_the_served_end_keeps_what_came_after() {
     assert!(err && text.contains("end"), "{text}");
     assert_eq!(store(&p).load().digests["s1"].offset, served);
 }
+
+#[test]
+fn bad_done_is_refused_before_apply_writes() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    std::fs::write(
+        &t,
+        format!(
+            "{}\n",
+            json!({"type": "user", "message": {"role": "user", "content": "the sync job"}})
+        ),
+    )
+    .unwrap();
+    let len = std::fs::metadata(&t).unwrap().len();
+    store(&p)
+        .update(|s| {
+            s.digests.insert(
+                "s1".into(),
+                Digest {
+                    transcript: s_(&t),
+                    agent: "claude".into(),
+                    ..Digest::default()
+                },
+            );
+        })
+        .unwrap();
+    let before = files_under(&p.join(".torsyn"));
+    let srv = Server::new(Some(p.clone()));
+    let ops = json!([fact("The sync job runs every five minutes")]);
+    for (session, end, want) in [
+        ("s1", json!(len + 1), "end"),
+        ("s1", json!("soon"), "end"),
+        ("s2", json!(len), "s2"),
+    ] {
+        let (text, err) = call(
+            &srv,
+            "torsyn_digest",
+            json!({"project_dir": s(&p), "session": session, "done": true, "end": end, "apply": ops}),
+        );
+        assert!(err && text.contains(want), "{text}");
+        assert!(!text.contains("Applied"), "{text}");
+        assert_eq!(files_under(&p.join(".torsyn")), before, "{text}");
+    }
+    let (text, err) = call(
+        &srv,
+        "torsyn_digest",
+        json!({"project_dir": s(&p), "session": "s1", "done": true, "end": len, "apply": ops}),
+    );
+    assert!(
+        !err && text.contains("1 created") && text.contains("digested"),
+        "{text}"
+    );
+    assert_eq!(store(&p).load().digests["s1"].offset, len);
+}
