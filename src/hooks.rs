@@ -525,7 +525,7 @@ pub fn just_in_time(
         lib,
         calls,
         sid.as_deref(),
-        k.max(0) as usize,
+        (k.max(0) as usize).saturating_sub(hits.len()),
     ));
     if parts.is_empty() {
         return Ok(String::new());
@@ -533,17 +533,19 @@ pub fn just_in_time(
     Ok(format!("{}\n{PRECEDENCE}", parts.join("\n")))
 }
 
-/// The areas (concepts) the calls' files lie in, each with its line and up to `k` failed attempts in
-/// all, once per session per concept. Only the concepts' globs are matched against the paths (no
-/// search, no graph), and the state is read only when a concept matches.
+/// What the areas (concepts) the calls' files lie in add, within `left` items: the lesson hits took
+/// their share of `tool_inject_k` first, then failed attempts fill what is left, then concept lines.
+/// Only items shown are marked, so one held back by the cap can come on a later call; a concept line
+/// shows once per session. Only the concepts' globs are matched against the paths (no search, no
+/// graph), and the state is read only when a concept matches.
 fn area_notes(
     mem: &Memory,
     lib: &Library,
     calls: &[Call],
     sid: Option<&str>,
-    k: usize,
+    left: usize,
 ) -> Vec<String> {
-    if k == 0 {
+    if left == 0 {
         return Vec::new();
     }
     let paths: Vec<String> = calls
@@ -569,33 +571,46 @@ fn area_notes(
     let st = Store::new(&mem.dir).load();
     let seen = sid.and_then(|s| st.seen.get(s));
     let was_seen = |id: &str| seen.is_some_and(|m| m.contains_key(id));
+    let areas: Vec<&Area> = hit.iter().filter(|a| !was_seen(&a.concept.id)).collect();
+    if areas.is_empty() {
+        return Vec::new();
+    }
     let live = lib.live();
-    let mut notes = Vec::new();
-    let mut shown: Vec<String> = Vec::new();
-    let mut left = k;
-    for area in hit.iter().filter(|a| !was_seen(&a.concept.id)) {
-        let members: Vec<&Rule> = live.iter().copied().filter(|r| area.holds(r)).collect();
-        let mut failed: Vec<&Rule> = members
-            .iter()
-            .copied()
-            .filter(|r| areamap::is_failed_attempt(r) && !was_seen(&r.id) && !shown.contains(&r.id))
-            .collect();
-        failed.sort_by(|a, b| {
-            b.importance_f64()
-                .total_cmp(&a.importance_f64())
-                .then_with(|| b.updated_at.cmp(&a.updated_at))
-        });
-        let mut lines = vec![format!(
-            "Torsyn: this file is in a known area: {}",
-            area.line(&members)
-        )];
-        shown.push(area.concept.id.clone());
-        for r in failed.into_iter().take(left) {
-            lines.push(areamap::attempt_line(r));
-            shown.push(r.id.clone());
-            left -= 1;
+    let members: Vec<Vec<&Rule>> = areas
+        .iter()
+        .map(|a| live.iter().copied().filter(|r| a.holds(r)).collect())
+        .collect();
+    // failed attempts of every unseen area, most important and newest first
+    let mut failed: Vec<&Rule> = Vec::new();
+    for r in members.iter().flatten().copied() {
+        if areamap::is_failed_attempt(r) && !was_seen(&r.id) && !failed.iter().any(|f| f.id == r.id)
+        {
+            failed.push(r);
         }
-        notes.push(lines.join("\n"));
+    }
+    failed.sort_by(|a, b| {
+        b.importance_f64()
+            .total_cmp(&a.importance_f64())
+            .then_with(|| b.updated_at.cmp(&a.updated_at))
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    failed.truncate(left);
+    let concepts = areas.len().min(left - failed.len());
+    let mut shown: Vec<String> = failed.iter().map(|r| r.id.clone()).collect();
+    let mut notes = Vec::new();
+    if !failed.is_empty() {
+        let lines: Vec<String> = failed.iter().map(|r| areamap::attempt_line(r)).collect();
+        notes.push(format!(
+            "Torsyn: tried before on this file:\n{}",
+            lines.join("\n")
+        ));
+    }
+    for (area, m) in areas.iter().zip(&members).take(concepts) {
+        notes.push(format!(
+            "Torsyn: this file is in a known area: {}",
+            area.line(m)
+        ));
+        shown.push(area.concept.id.clone());
     }
     if let Err(e) = mem.mark_seen(sid, &shown) {
         log_error(&mem.dir, "hook pre-tool-use (area marks)", &e.qualified());

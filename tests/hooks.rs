@@ -658,6 +658,11 @@ fn editing_file_in_concept_shows_failed_attempts_once() {
         "c_pay",
     ));
     lib.save().unwrap();
+    // room for both attempts and the concept line
+    write(
+        &project.join(".torsyn").join("config.json"),
+        r#"{"tool_inject_k": 3}"#,
+    );
     let file = s(&project.join("src").join("pay").join("hook.rs"));
     let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
     assert!(
@@ -708,4 +713,70 @@ fn worked_attempts_never_injected() {
         "{c}"
     );
     assert!(c.contains("0 failed attempts"), "{c}");
+}
+
+/// The injected items of one context: lesson lines, attempt lines and concept lines.
+fn injected(c: &str) -> Vec<&str> {
+    c.lines()
+        .filter(|l| l.starts_with("- ") || l.starts_with("Torsyn: this file is in a known area"))
+        .collect()
+}
+
+#[test]
+fn tool_inject_k_bounds_everything_one_call_injects() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    lib.add(concept("c_pay", "payments: Stripe webhooks", "src/pay/**"));
+    lib.add(concept("c_src", "source: all the code", "src/**"));
+    for i in 0..4 {
+        let about = if i % 2 == 0 { "c_pay" } else { "c_src" };
+        lib.add(attempt(
+            &format!("a{i}"),
+            &format!("Approach number {i}"),
+            "failed",
+            "it broke",
+            about,
+        ));
+    }
+    for (i, text) in [
+        "Webhook handlers must be idempotent",
+        "Store amounts in cents, never as floats",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut l = rule(&format!("l{i}"), text);
+        l.triggers = json!({"paths": ["src/pay/**"]});
+        lib.add(l);
+    }
+    lib.save().unwrap();
+    write(
+        &project.join(".torsyn").join("config.json"),
+        r#"{"tool_inject_k": 3}"#,
+    );
+    let file = s(&project.join("src").join("pay").join("hook.rs"));
+    // lessons first, then failed attempts; no room left for concept lines
+    let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
+    let items = injected(&c);
+    assert_eq!(items.len(), 3, "{c}");
+    assert!(
+        items[..2]
+            .iter()
+            .all(|l| l.contains("(path matches src/pay/**)")),
+        "{c}"
+    );
+    assert!(items[2].starts_with("- tried Approach number"), "{c}");
+    // what the cap held back comes on later calls, never more than k at once
+    let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
+    let items = injected(&c);
+    assert_eq!(items.len(), 3, "{c}");
+    assert!(items.iter().all(|l| l.starts_with("- tried")), "{c}");
+    let c = ctx(hook("pre-tool-use", edit_call("s1", &file), &project));
+    let items = injected(&c);
+    assert_eq!(items.len(), 2, "{c}");
+    assert!(items
+        .iter()
+        .all(|l| l.starts_with("Torsyn: this file is in a known area")));
+    assert!(hook("pre-tool-use", edit_call("s1", &file), &project).is_none());
 }
