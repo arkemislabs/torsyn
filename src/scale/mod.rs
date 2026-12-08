@@ -6,3 +6,4 @@ pub mod gate;
 pub mod lsh;
 pub mod ppr;
 pub mod rng;
+pub mod select;
