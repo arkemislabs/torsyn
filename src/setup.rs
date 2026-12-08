@@ -20,6 +20,7 @@ use serde_json::{json, Map, Value};
 
 use crate::crew;
 use crate::error::Result;
+use crate::hooks;
 use crate::install::{self, list_entry, obj_entry, strip_ours, value_has_ours};
 use crate::library::{find_project, home_dir, Library};
 use crate::pyjson;
@@ -377,7 +378,15 @@ impl Setup {
         }
         std::fs::create_dir_all(dir)?;
         let mut written = 0;
-        for d in crew::installable_personas() {
+        let librarian_model = hooks::load_config(None)
+            .get("librarian_model")
+            .and_then(|v| v.as_str())
+            .filter(|m| !m.trim().is_empty())
+            .map(str::to_string);
+        for mut d in crew::installable_personas() {
+            if d.name == "librarian" && d.model.is_none() {
+                d.model = librarian_model.clone();
+            }
             let path = dir.join(format!("{}{}.{ext}", crew::AGENT_PREFIX, d.name));
             stale.retain(|p| p != &path);
             if path.exists() && !crew::is_managed(&path) {

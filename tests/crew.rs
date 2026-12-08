@@ -160,8 +160,8 @@ fn setup_installs_crew_agents_and_leaves_the_users_own_alone() {
         })
         .count();
     assert_eq!(
-        managed, 8,
-        "nine personas, one name taken by the user's own file"
+        managed, 9,
+        "ten personas, one name taken by the user's own file"
     );
 
     let data = read_json(&home.join(".claude").join("settings.json"));
@@ -437,4 +437,57 @@ fn research_playbook_and_researcher_persona_ship() {
     assert!(torsyn::crew::text("debug", None)
         .unwrap()
         .contains("research"));
+}
+
+#[test]
+fn librarian_tools_exclude_record() {
+    let d = torsyn::crew::load(torsyn::crew::Kind::Persona, None)
+        .remove("librarian")
+        .unwrap();
+    assert_eq!(torsyn::crew::PERSONAS.len(), 10);
+    assert!(torsyn::crew::installable_personas().len() >= 10);
+    let agent = torsyn::crew::claude_agent(&d);
+    let tools = agent.lines().find(|l| l.starts_with("tools:")).unwrap();
+    assert!(tools.contains("mcp__torsyn__torsyn_digest") && !tools.contains("torsyn_record"));
+    assert!(d.body.len() < 3000, "{}", d.body.len());
+    assert!(d.body.contains("done: true") && d.body.contains("second `apply`"));
+}
+
+#[test]
+fn librarian_model_from_config() {
+    let e = env();
+    let home = e.user.clone();
+    write(
+        &std::path::PathBuf::from(std::env::var("TORSYN_HOME").unwrap()).join("config.json"),
+        r#"{"librarian_model": "haiku"}"#,
+    );
+    let s = Setup::with(
+        Some(home.clone()),
+        Some("/usr/bin/torsyn".into()),
+        Box::new(|_| None),
+        Box::new(|_| 0),
+    );
+    std::fs::create_dir_all(home.join(".claude")).unwrap();
+    std::fs::create_dir_all(home.join(".codex")).unwrap();
+    s.claude(false).unwrap();
+    s.codex(false).unwrap();
+    let md = read(
+        &home
+            .join(".claude")
+            .join("agents")
+            .join("torsyn-librarian.md"),
+    );
+    assert!(md.contains(
+        "
+model: haiku
+"
+    ));
+    assert!(!read(&home.join(".claude").join("agents").join("torsyn-qa.md")).contains("model:"));
+    let toml = read(
+        &home
+            .join(".codex")
+            .join("agents")
+            .join("torsyn-librarian.toml"),
+    );
+    assert!(toml.contains("model = \"haiku\""), "{toml}");
 }

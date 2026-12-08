@@ -47,6 +47,7 @@ pub const PERSONAS: &[(&str, &str)] = &[
     ("design", include_str!("../crew/personas/design.md")),
     ("qa", include_str!("../crew/personas/qa.md")),
     ("researcher", include_str!("../crew/personas/researcher.md")),
+    ("librarian", include_str!("../crew/personas/librarian.md")),
 ];
 
 /// How every reviewer persona works and reports (appended to personas with `reports: findings`).
@@ -83,6 +84,8 @@ pub struct Doc {
     pub description: String,
     /// Subagent tool list; None = inherit every tool.
     pub tools: Option<String>,
+    /// Subagent model; None = the session's own.
+    pub model: Option<String>,
     pub reports: String,
     pub body: String,
     /// "built-in", "personal" or "project".
@@ -138,6 +141,7 @@ pub fn parse(name: &str, kind: Kind, text: &str, source: &'static str) -> Doc {
         personas: list("personas"),
         description: meta.get("description").cloned().unwrap_or_default(),
         tools,
+        model: meta.get("model").filter(|m| !m.is_empty()).cloned(),
         reports: meta.get("reports").cloned().unwrap_or_default(),
         body: body.trim().to_string(),
         source,
@@ -293,6 +297,9 @@ pub fn claude_agent(d: &Doc) -> String {
     if let Some(t) = &d.tools {
         fm.push(format!("tools: {t}"));
     }
+    if let Some(m) = &d.model {
+        fm.push(format!("model: {}", one_line(m)));
+    }
     fm.push("---".to_string());
     format!(
         "{}\n<!-- {MANAGED} -->\n{}\n",
@@ -303,8 +310,13 @@ pub fn claude_agent(d: &Doc) -> String {
 
 /// The Codex custom agent file for a persona (`~/.codex/agents/torsyn-<name>.toml`).
 pub fn codex_agent(d: &Doc) -> String {
+    let model = d
+        .model
+        .as_ref()
+        .map(|m| format!("model = {}\n", toml_basic(&one_line(m))))
+        .unwrap_or_default();
     format!(
-        "# {MANAGED}\nname = {}\ndescription = {}\ndeveloper_instructions = {}\n",
+        "# {MANAGED}\nname = {}\ndescription = {}\n{model}developer_instructions = {}\n",
         toml_basic(&format!("{AGENT_PREFIX}{}", d.name)),
         toml_basic(&one_line(&d.description)),
         toml_multiline(&persona_prompt(d))
