@@ -26,6 +26,7 @@ Torsyn is one small program that runs next to your agent. After `torsyn setup` y
 
 - **Memory.** Correct the agent the way you already do. It saves the lesson itself, and every later chat starts with it.
 - **Immune system.** A command or edit that repeats a corrected mistake is blocked before it runs. So is a command that would destroy work (`rm -rf ~`, a force push to main), whether or not anyone taught it.
+- **Librarian.** After real work, a small subagent reads a condensed account of the session and files what is worth keeping: lessons, decisions, areas of the code, and what was tried and failed.
 - **Crew.** The agent sizes each request and works at that size: a question gets an answer, a feature gets a plan, a review and a test of the running app, and a risky change gets a panel of reviewers.
 - **Lean.** Long command output (passing tests, build noise) is cut down before the agent reads it, so it costs less on every later turn. The full text stays one call away.
 
@@ -108,8 +109,9 @@ The agent you already chat with does all the thinking. Torsyn does only what an 
 
 Every prompt gets a one-line hint: size this request (0 to 3) and work at that size. The agent judges the size; you can override it ("quick one", "full crew"). A hint on every prompt is what makes this work: in gstack's tests, a one-line routing hint got the right skill loaded in 58 of 60 sessions, against 0 of 60 without it.
 
-- **13 playbooks**, read when a step starts: think, plan, build, ui, react, backend, debug, tests, review, qa, ship, docs, lean. They are short rule cards, not essays: each rule says what to do, when, and how to check it.
-- **8 personas**: skeptic, architect, correctness, security, performance, maintainer, design and qa. In Claude Code and Codex, setup installs them as subagents (`torsyn-security` and so on), so a review panel runs in parallel, each reviewer with a fresh view of the diff. In other tools the agent takes each role in its own pass.
+- **14 playbooks**, read when a step starts: think, plan, build, ui, react, backend, debug, research, tests, review, qa, ship, docs, lean. They are short rule cards, not essays: each rule says what to do, when, and how to check it.
+- **10 personas**: skeptic, architect, correctness, security, performance, maintainer, design, qa, researcher and librarian. In Claude Code and Codex, setup installs them as subagents (`torsyn-security` and so on), so a review panel runs in parallel, each reviewer with a fresh view of the diff. In other tools the agent takes each role in its own pass.
+- **Try before calling it impossible.** The `research` playbook is for unfamiliar problems and for a bug that survived two fixes: state a test for success, look for earlier attempts first, spike the riskiest unknown, record each try with its outcome, and change approach after two failures of one idea. "Not possible" is only said as "not possible this way, because of this evidence". The `researcher` persona proposes three to five different approaches, each with the cheapest experiment that would kill it.
 - **Reviews have to prove their findings.** A blocking finding needs the file and line, a quote checked against the file on disk, how it gets triggered, and a check of the callers. "No findings" is a valid answer. A reviewer that didn't run counts as missing coverage, never as a pass.
 - **Tests have to be real.** Each new test must name the regression it catches and fail before the fix. A run where zero tests ran is a failure.
 - **Your project can add its own.** A file in `.torsyn/playbooks/` (or `~/.torsyn/playbooks/` for all your projects) adds a playbook or replaces a built-in one with the same name.
@@ -145,6 +147,43 @@ The agent can fetch the full text, or only the lines that match a word, with the
 - **It stops repeat mistakes.** Lessons that can be checked (a command, a file, some code) become small rules. Each rule is tested on examples before it is saved, so a broken rule can't sneak in.
 - **It reminds the agent at the right moment.** A lesson about database migrations shows up right before the agent touches a migration file.
 - **It knows what belongs where.** Lessons about a project are saved in that project, in `.torsyn/library.json`; commit it and your whole team's agents learn from it. Your own habits ("explain changes in plain words") are saved once for you and follow you into every project.
+
+### Graph memory and the librarian
+
+The lessons above are the part you teach. The librarian is the part Torsyn learns by watching the work.
+
+- **Five kinds.** `rule`, `fact`, `decision`, `attempt` (what was tried, with an outcome of `worked`, `failed` or `partial`, and the evidence) and `concept` (an area of the code, with its file globs). Memories link to each other with typed links: `about`, `depends_on`, `caused_by`, `fixes`, `see_also` and `derived_from`.
+- **One file per memory.** The librarian's memories are JSON files in `.torsyn/memory/`, so two teammates adding memories never conflict in a merge, and everyone's agent learns from everyone's failed attempts. Things that change often (when a memory was last confirmed, how often it was shown, which session it came from) stay out of git, in the local `.torsyn/state.json`.
+- **Who writes them.** When a session did real work (at least 8 tool calls and an edit or a failed command, or 30 calls of any kind), the Stop hook asks the agent to start the `torsyn-librarian` subagent. It reads a condensed episode through the `torsyn_digest` tool (also `torsyn digest`): your messages, one line per tool call, the first and last lines of failures, files edited, and any line that looks like a secret replaced by `[secret line removed]`. It then writes memories that only warn, never block. A one-line fix or a question never starts it. Sessions that ended without a digest are offered again at the next session start, at most three. Turn it off with `{"librarian": false}`.
+- **Retrieval.** The recent and most-used memories form a hot set (up to 2,000; older ones stay reachable by search). A query goes through keyword ranking (BM25), a significance gate that only lets through hits a library of that size would rarely produce by chance, a walk along the links (personalized PageRank), a small usefulness estimate per memory learned from the librarian's verdicts, and a selection that fits the token budget and avoids near-copies. All of it runs inside the binary, with no model call.
+- **Keeping it small.** Near-duplicates are found with MinHash on every write. A cluster of five or more similar memories can be merged into one general memory plus its exceptions, but only when the merged text is shorter than the originals. Stale memories drop out of the hot set, except enforced rules, personal lessons, important memories and concepts.
+- **Big libraries get a map.** If the lesson list does not fit session start, you get a short map instead: one line per area with its counts, and the rules that matter everywhere. When the agent edits a file inside an area, the failed attempts in that area ("tried X: failed because Y") are shown right then, once per session.
+
+#### Scaling results
+
+`torsyn bench scale` builds a synthetic library of each size (made-up code areas, shared common words, random links), plants needle memories, and measures retrieval and writes on this machine (release build, Windows). The raw numbers are in `bench/scale/results.json`.
+
+| Library size | recall@5 | recall@5 (full archive) | share of injected hits that were the needle | false injection, unrelated query | false injection, common-word query | retrieval p50 / p95 | first query | librarian write p50 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 1.00 | 1.00 | 0.33 | 0.00 | 0.87 | 0.59 / 13.7 ms | 35 ms | 21.7 ms |
+| 1,000 | 1.00 | 1.00 | 0.20 | 0.00 | 0.48 | 2.2 / 14.5 ms | 230 ms | 59.5 ms |
+| 10,000 | 1.00 | 1.00 | 0.32 | 0.00 | 0.26 | 61 / 114 ms | 2.2 s | 579 ms |
+| 100,000 | 1.00 | 1.00 | 0.88 | 0.00 | 0.00 | 281 / 873 ms | 23 s | 6.4 s |
+
+What the table does and does not say:
+
+- **Cost grows with size.** Retrieval latency and the time to write one memory both grow roughly linearly with library size: at 100,000 memories the median retrieval takes 281 ms and a librarian write 6.4 s, because every write reloads the library. Query time is not flat.
+- **The first query pays for calibration.** The first query on a library builds the index and calibrates the gate once: 35 ms at 100 memories, 23 s at 100,000.
+- **Recall was measured on fresh needles.** The needles are recent, so they sit in the hot set; `recall@5 (full archive)` repeats the measurement scanning everything, and is also 1.00. The 1.00 is for this synthetic set (needles of two rare words), not a promise for real libraries.
+- **Common words still leak on small libraries.** A query made of common words that match no needle was still injected 87% of the time at 100 memories and 48% at 1,000. Queries with no word in the library, and long off-topic text, were never injected at any size.
+- **Precision is modest.** Only 20% to 33% of what was injected at 100 to 10,000 memories was the needle (the rest were same-area memories); it reaches 88% at 100,000.
+- Tokens injected per query stayed under the 1,000-token budget (median 20 to 109, largest 133).
+
+#### What it costs
+
+A librarian run is a model run and is not free: the estimate is about 3k tokens of episode, 1.5k of candidates, 3k of instructions and 1 to 2k of output, roughly $0.03 per substantial task on Sonnet 5.5 (an estimate from token counts, not a measurement; `librarian_model` picks a cheaper model). Nothing else added a model call: hooks and retrieval stay in the binary.
+
+The condensing step is measured only on a test input: a recorded session with ten padded `cargo test` calls of 2,000 output rows each, where the episode came out at least ten times smaller than the transcript (`tests/digest.rs`, `episode_is_at_least_10x_smaller`). That is one synthetic case, not a rate for real sessions. The saving this is built for, avoiding repeated failed approaches, has not been measured yet, so no figure is claimed.
 
 ### How a correction becomes a check
 
@@ -211,13 +250,13 @@ Only the tools it finds, and every change is marked so `torsyn setup --remove` c
 
 | Tool | What it adds |
 |---|---|
-| Claude Code | Four hooks in `~/.claude/settings.json` (lessons and the crew card at the start of a chat, the one-line hint, the check before each command and edit, the output shortener), permission for Torsyn's tools, the Torsyn tool server for all projects, and 8 subagents in `~/.claude/agents/torsyn-*.md`. |
-| Codex | Three hooks in `~/.codex/hooks.json`, the tool server in `~/.codex/config.toml`, 8 agents in `~/.codex/agents/torsyn-*.toml`, and a short note in `~/.codex/AGENTS.md`. |
+| Claude Code | Five hooks in `~/.claude/settings.json` (lessons and the crew card at the start of a chat, the one-line hint, the check before each command and edit, the output shortener, and the Stop hook that asks for the librarian), permission for Torsyn's tools, the Torsyn tool server for all projects, and 10 subagents in `~/.claude/agents/torsyn-*.md`. |
+| Codex | Four hooks in `~/.codex/hooks.json`, the tool server in `~/.codex/config.toml`, 10 agents in `~/.codex/agents/torsyn-*.toml`, and a short note in `~/.codex/AGENTS.md`. |
 | OpenCode | The tool server in `~/.config/opencode/opencode.json` and a short note in its `AGENTS.md`. |
 | Cursor | The tool server in `~/.cursor/mcp.json`. |
 | Gemini CLI | The tool server in `~/.gemini/settings.json` and a short note in `~/.gemini/GEMINI.md`. |
 
-Your lessons live in each project's `.torsyn/library.json` (created the first time you teach the agent something there) and in your personal `~/.torsyn/library.json`. Shortened command output is kept in `~/.torsyn/outputs/` for 7 days.
+Your lessons live in each project's `.torsyn/library.json` (created the first time you teach the agent something there), the librarian's memories in `.torsyn/memory/` (one file each; commit them to share), and local counters in `.torsyn/state.json` and in your personal `~/.torsyn/library.json`. Shortened command output is kept in `~/.torsyn/outputs/` for 7 days.
 </details>
 
 ## Commands
@@ -231,6 +270,7 @@ Mostly you do nothing: prompt as usual. You can also just ask the agent ("show m
 | `torsyn graph` | Open a map of all your lessons in the browser |
 | `torsyn review` | See lessons that ended, facts that may be out of date, checks that never fired |
 | `torsyn log` | Show what was blocked or asked recently, guard included |
+| `torsyn digest [--session ID]` | Print the condensed episode of a session, as the librarian reads it |
 | `torsyn crew [name]` | List the playbooks and personas, or print one |
 | `torsyn freeze <folder>` / `torsyn unfreeze` | Limit the agent's edits to one folder, and lift it |
 | `torsyn test` | Re-check every rule against its examples (handy in CI) |
@@ -238,7 +278,7 @@ Mostly you do nothing: prompt as usual. You can also just ask the agent ("show m
 | `torsyn disable <id>` | Turn a rule off (it stays in the history) |
 | `torsyn setup --remove` | Switch Torsyn off everywhere |
 
-Each part can be switched off in `.torsyn/config.json` (one project) or `~/.torsyn/config.json` (everywhere): `{"crew": false}`, `{"guard": false}`, `{"shrink": false}`, `{"remind": false}`.
+Each part can be switched off in `.torsyn/config.json` (one project) or `~/.torsyn/config.json` (everywhere): `{"crew": false}`, `{"guard": false}`, `{"shrink": false}`, `{"remind": false}`, `{"librarian": false}`.
 
 ## How well it works
 

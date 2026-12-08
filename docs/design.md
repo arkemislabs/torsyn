@@ -59,7 +59,9 @@ torsyn (one binary, ~4.5 MB; the pip wheel carries only it)
   src/            memory, checks, hooks, MCP server, setup, crew
 
 <repo>/.torsyn/library.json     project lessons: committed, team-shared
-<repo>/.torsyn/state.json       local: usage counters, per-session seen set (gitignored)
+<repo>/.torsyn/memory/<id>.json  the librarian's memories, one file each: committed, team-shared
+<repo>/.torsyn/state.json       local: usage counters, per-session seen set, verified_at, shown times,
+                                usefulness counts, digest offsets, archive status (gitignored)
 <repo>/.torsyn/events.jsonl     local: blocks, warnings, guard decisions (gitignored)
 <repo>/.torsyn/freeze.json      local: the edit boundary, if any (gitignored)
 <repo>/.torsyn/playbooks/*.md   optional project playbooks (override built-ins by name)
@@ -72,8 +74,9 @@ MCP server (JSON-RPC 2.0 over stdio, protocol 2025-06-18)
   torsyn_list / torsyn_show / torsyn_retire
   torsyn_playbook  no name: sizing card + menu; a name: that playbook or persona brief
   torsyn_output    the full text of a shortened output, or the lines matching a query
+  torsyn_digest    the condensed episode of a session for the librarian (8 tools in all)
 
-hooks (Claude Code; Codex gets the first three)
+hooks (Claude Code; Codex gets all but PostToolUse)
   SessionStart      lesson profile (4,000-char budget) + how to record + freeze note + crew card;
                     prunes the output store
   UserPromptSubmit  one line: size the request (crew 0-3), record lessons
@@ -81,12 +84,13 @@ hooks (Claude Code; Codex gets the first three)
                     deny returns at once; ask still runs the lessons (a lesson block wins, with both reasons)
                     Codex has no "ask": it becomes deny
   PostToolUse       Bash / PowerShell output shortened -> updatedToolOutput (Claude Code only)
+  Stop              after real work, asks for a torsyn-librarian run (gate below)
 
 `torsyn setup` (once per computer; idempotent, marked, `--remove` undoes it)
   Claude Code   hooks in ~/.claude/settings.json, MCP at user scope, allow mcp__torsyn,
-                8 persona subagents in ~/.claude/agents/torsyn-*.md
+                10 persona subagents in ~/.claude/agents/torsyn-*.md
   Codex         hooks in ~/.codex/hooks.json (apply_patch split into one Write/Edit per file),
-                [mcp_servers.torsyn] in config.toml, 8 agents in ~/.codex/agents/torsyn-*.toml, a note in AGENTS.md
+                [mcp_servers.torsyn] in config.toml, 10 agents in ~/.codex/agents/torsyn-*.toml, a note in AGENTS.md
   OpenCode / Cursor / Gemini CLI   MCP server + a note in the global instructions file
   files that are not plain JSON are never rewritten; an agent file setup did not write is never replaced
 ```
@@ -136,7 +140,7 @@ Measured: 57% smaller over 15 recorded fixtures (`crates/shrink/tests/bench.rs`)
    matching tool call, once per session.
 3. **Search beyond the budget**: `torsyn_search` runs the BM25F index (code-aware tokens, stemmer, a
    background-prose discount) with no gate: the agent wrote the query and judges the results.
-4. **Kinds**: rule, fact, decision. Only rules carry a check.
+4. **Kinds**: rule, fact, decision, attempt, concept. Only rules carry a check.
 5. **Time**: `expires_at` from `until`; past it a lesson is not live. `torsyn review --prune` retires them.
 6. **Contradictions, judged by the agent**: after an add, up to 3 saved lessons about the same thing are
    shown; the agent retires the old one with `replaced_by`, or asks the user. Bench: 15/16 updates found,
@@ -144,6 +148,46 @@ Measured: 57% smaller over 15 recorded fixtures (`crates/shrink/tests/bench.rs`)
 7. **History**: `superseded_by` chains; `torsyn_show` returns older versions with dates and the quote.
 8. **Forgetting without deleting**: facts untouched for `stale_days` (180) are flagged. Rules never go stale.
 9. **Map**: `torsyn graph` writes one self-contained HTML page.
+
+## Graph memory and the librarian
+Full spec: `docs/superpowers/specs/2026-12-08-graph-memory-design.md`. Summary of what is built.
+
+- **Nodes and links.** Every memory is a `Rule`. `attempt` carries an `outcome` (worked / failed / partial)
+  and the evidence; `concept` is an area with path globs. Links `{rel, to}` live on the node they start
+  from: `about`, `depends_on`, `caused_by`, `fixes`, `see_also`, `derived_from`, plus `superseded_by`. Rust
+  validates every write: targets exist and are live, no self-links, concepts have a glob, attempts have an
+  outcome, personal memories never link into a project.
+- **Storage.** The librarian's nodes are one JSON file each in `.torsyn/memory/`; `Library::view` merges
+  them with `library.json`. Counters and times that change often stay in `state.json`, so a committed
+  file changes only when the memory does.
+- **Episode.** `torsyn_digest` / `torsyn digest [--session ID] [--done --end N]` reads the transcript
+  (Claude Code or Codex) from the last offset and returns at most `digest_chars` (12,000): user messages,
+  one line per tool call, failure heads and tails, files edited, failed commands, up to 15 candidate
+  memories, and every secret-flagged line replaced by `[secret line removed]`. `--done` advances the offset.
+- **When it runs.** The Stop hook counts tool calls, edits and failures itself. It asks for
+  `torsyn-librarian` only when `stop_hook_active` is false, `librarian` is on, and since the last digest
+  there were at least `librarian_min_tools` (8) calls with an edit or a failure, or 30 calls of any kind.
+  Unfinished sessions are listed at session start, at most 3. The librarian's checks are forced to warn.
+- **Retrieval.** Hot set (`hot_max` 2,000, ranked by activation B = ln sum t^-0.5 plus log expected
+  usefulness) -> BM25 -> significance gate (Gumbel fit of null-query scores per length, p < 0.01, in union
+  with the lexical gate, recalibrated when the live count moves 10%) -> personalized PageRank by local push
+  (teleport 0.15, epsilon 1e-4) -> Thompson-sampled usefulness (Beta posterior from the librarian's
+  verdicts) -> budgeted submodular selection with a redundancy penalty. Exempt from archiving: enforced
+  rules, personal lessons, importance >= 0.9, concepts.
+- **Writes.** MinHash (64 values over word 3-shingles, 16 bands x 4 rows) finds duplicates (Jaccard >= 0.9)
+  and clusters (>= 0.5). A cluster of 5+ is merged by description length: accepted only when the merged
+  text is shorter than the members, which become history linked by `derived_from`.
+- **Context.** Small libraries get the flat index. Past `index_chars`, session start shows the area map
+  (enforced and personal rules, one line per concept with counts, other lessons by importance, open
+  conflicts). Before a tool call on a file inside a concept, its failed attempts are shown once per session.
+- **Research.** `crew/playbooks/research.md` and `crew/personas/researcher.md`: spike the riskiest unknown,
+  record each try as an attempt, change approach after two failures of one idea.
+- **Measured.** `torsyn bench scale` (results in `bench/scale/results.json`, table in the README): recall
+  stays at 1.0 on the synthetic set, but retrieval latency and write time grow roughly linearly with size,
+  the first query on a library pays a one-time calibration, and common-word irrelevant queries are still
+  injected on small libraries. The episode is at least 10x smaller than the transcript on the padded test
+  input in `tests/digest.rs` only; no rate is claimed for real sessions. The librarian's token cost is an
+  estimate, and the saving from avoided repeats is not measured.
 
 ## Check DSL (deterministic)
 ```json

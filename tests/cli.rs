@@ -20,6 +20,7 @@ fn version_help_and_usage_errors_match_argparse() {
         code == 0
             && out.starts_with("usage: torsyn [-h] [--version] [--root ROOT]")
             && !out.contains("learn")
+            && out.contains("digest    ")
     );
     let (code, _, err) = cli(&[]);
     assert!(
