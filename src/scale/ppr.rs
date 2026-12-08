@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::checks::path_matches;
+use crate::checks::{glob_candidates, normalize_path, path_matches_prepared};
 use crate::library::Library;
 use crate::pyjson::py_str;
 
@@ -20,7 +20,8 @@ pub struct Graph {
 ///   concept `triggers.paths` glob matches any of the memory's `triggers.paths` entries (read as
 ///   paths), or the two lists share an entry. Concepts do not cover other concepts.
 ///
-/// Node order is by id, so results are deterministic.
+/// Node order is by id, so results are deterministic. `hot` must be the bounded hot set: the
+/// coverage pass costs O(|hot concepts| x |hot memories with paths| x paths x globs).
 pub fn graph(view: &Library, hot: &HashSet<String>) -> Graph {
     let mut rules: Vec<_> = view
         .live()
@@ -58,17 +59,22 @@ pub fn graph(view: &Library, hot: &HashSet<String>) -> Graph {
                 .collect()
         })
         .collect();
+    // Normalize each memory's paths once; build each concept's glob candidates once.
+    let norm: Vec<Vec<String>> = paths
+        .iter()
+        .map(|ps| ps.iter().map(|p| normalize_path(p)).collect())
+        .collect();
     for (c, concept) in rules.iter().enumerate() {
         if concept.kind != "concept" || paths[c].is_empty() {
             continue;
         }
+        let cands = glob_candidates(&paths[c]);
         for (m, memory) in rules.iter().enumerate() {
-            if memory.kind == "concept" {
+            if memory.kind == "concept" || paths[m].is_empty() {
                 continue;
             }
-            let covers = paths[m]
-                .iter()
-                .any(|p| paths[c].contains(p) || path_matches(p, &paths[c]));
+            let covers = paths[m].iter().any(|p| paths[c].contains(p))
+                || norm[m].iter().any(|p| path_matches_prepared(p, &cands));
             if covers {
                 edge(c, m);
             }
@@ -88,6 +94,9 @@ pub fn graph(view: &Library, hot: &HashSet<String>) -> Graph {
 /// unknown nodes are ignored). Pushing u with residual r: `p[u] += alpha*r`, each neighbour gets
 /// `(1-alpha)*r/(2*deg u)`, and u keeps `(1-alpha)*r/2`; a degree-0 node moves all of r to `p`.
 /// A node is pushed while `r[u] >= eps * max(deg u, 1)`. Returns the non-zero `p`, largest first.
+/// A seed whose normalized weight is below `eps * deg` is never pushed and may be absent from the
+/// output, so callers must union their direct hits themselves. The returned `p` is not
+/// degree-normalized. Unless `0 < alpha < 1` and `eps` is finite and positive, nothing is returned.
 pub fn local_push(g: &Graph, seeds: &[(usize, f64)], alpha: f64, eps: f64) -> Vec<(usize, f64)> {
     local_push_counted(g, seeds, alpha, eps).0
 }
@@ -98,6 +107,9 @@ fn local_push_counted(
     alpha: f64,
     eps: f64,
 ) -> (Vec<(usize, f64)>, usize) {
+    if !(alpha > 0.0 && alpha < 1.0 && eps.is_finite() && eps > 0.0) {
+        return (Vec::new(), 0);
+    }
     let mut r: HashMap<usize, f64> = HashMap::new();
     let mut total = 0.0;
     for &(u, w) in seeds {
@@ -278,6 +290,32 @@ mod tests {
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].0, 0);
         assert!((got[0].1 - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn bad_seeds_and_params_return_quickly() {
+        let g = from_edges(4, &[(0, 1), (1, 2)]);
+        assert!(local_push(&g, &[], ALPHA, EPS).is_empty());
+        for w in [f64::NAN, f64::INFINITY, 0.0, -1.0] {
+            assert!(
+                local_push(&g, &[(0, w)], ALPHA, EPS).is_empty(),
+                "weight {w}"
+            );
+        }
+        assert!(local_push(&g, &[(99, 1.0)], ALPHA, EPS).is_empty());
+        // a bad seed beside a good one is ignored, not counted in the normalizer
+        let mixed = local_push(&g, &[(99, 1.0), (3, 1.0)], ALPHA, EPS);
+        assert_eq!(mixed.len(), 1);
+        assert!((mixed[0].1 - 1.0).abs() < 1e-12);
+        let dup = local_push(&g, &[(0, 1.0), (0, 2.0), (1, 3.0)], ALPHA, EPS);
+        let sum = local_push(&g, &[(0, 3.0), (1, 3.0)], ALPHA, EPS);
+        assert_eq!(dup, sum);
+        assert!(local_push(&g, &[(0, 1.0)], ALPHA, 0.0).is_empty());
+        assert!(local_push(&g, &[(0, 1.0)], ALPHA, -1.0).is_empty());
+        assert!(local_push(&g, &[(0, 1.0)], ALPHA, f64::NAN).is_empty());
+        assert!(local_push(&g, &[(0, 1.0)], 0.0, EPS).is_empty());
+        assert!(local_push(&g, &[(0, 1.0)], 1.0, EPS).is_empty());
+        assert!(local_push(&g, &[(0, 1.0)], f64::NAN, EPS).is_empty());
     }
 
     fn mem(id: &str, kind: &str, paths: &[&str], links: &[(&str, &str)]) -> Rule {

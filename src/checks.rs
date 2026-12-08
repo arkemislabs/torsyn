@@ -435,18 +435,36 @@ fn norm_path(p: &str) -> String {
 /// Does `path` match any of `globs`? "**/" means zero or more dirs ("src/**/*.py" matches "src/x.py",
 /// "**/x" matches "x"); the "*/" prefix also lets relative globs match absolute paths.
 pub fn path_matches(path: &str, globs: &[String]) -> bool {
-    let path = norm_path(path);
+    path_matches_prepared(&norm_path(path), &glob_candidates(globs))
+}
+
+/// The patterns `path_matches` tries for each glob (the glob, its "**/"-stripped and "/**/"-collapsed
+/// forms, each also with the "*/" prefix). Compute once per glob list, then call
+/// `path_matches_prepared` for many paths.
+pub fn glob_candidates(globs: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
     for g in globs {
         let g = norm_path(g);
         let a = g.strip_prefix("**/").unwrap_or(&g).to_string();
         let b = g.replace("/**/", "/");
-        for cand in [&g, &a, &b] {
-            if fnmatch(&path, cand) || fnmatch(&path, &format!("*/{cand}")) {
-                return true;
-            }
+        for cand in [g, a, b] {
+            out.push(format!("*/{cand}"));
+            out.push(cand);
         }
     }
-    false
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// `path_matches` with a path already normalized by `normalize_path` and globs from `glob_candidates`.
+pub fn path_matches_prepared(path: &str, candidates: &[String]) -> bool {
+    candidates.iter().any(|c| fnmatch(path, c))
+}
+
+/// Backslashes to slashes, as `path_matches` does before matching.
+pub fn normalize_path(p: &str) -> String {
+    norm_path(p)
 }
 
 // ---------------------------------------------------------------- evaluation
