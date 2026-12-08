@@ -456,11 +456,56 @@ fn stop_asks_after_real_work() {
     assert_eq!(out["decision"], "block");
     let reason = out["reason"].as_str().unwrap();
     assert!(reason.contains("torsyn-librarian") && reason.contains("session s1"));
-    // the digest entry exists and its offset has not moved
+    // the digest entry exists, its offset has not moved, and the ask is recorded with fresh counters
     let d = torsyn::state::Store::new(&p.join(".torsyn")).load().digests["s1"].clone();
+    let len = std::fs::metadata(p.join("t.jsonl")).unwrap().len();
     assert_eq!(
-        (d.offset, d.tools, d.edits, d.agent.as_str()),
-        (0, 9, 1, "claude")
+        (d.offset, d.asked, d.tools, d.edits, d.agent.as_str()),
+        (0, len, 0, 0, "claude")
+    );
+}
+
+#[test]
+fn stop_asks_once_until_new_real_work() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    let stop = || {
+        hook(
+            "stop",
+            json!({"session_id": "s1", "transcript_path": s(&t), "stop_hook_active": false}),
+            &p,
+        )
+    };
+    let append = |calls: usize, edits: usize| {
+        let extra = p.join("extra.jsonl");
+        transcript_with(&extra, calls, edits);
+        let mut body = std::fs::read_to_string(&t).unwrap_or_default();
+        body += &std::fs::read_to_string(&extra).unwrap();
+        std::fs::write(&t, body).unwrap();
+    };
+    append(8, 1);
+    assert!(stop().is_some());
+    // the librarian is still running (or never ran): the next turn ends quietly
+    assert!(stop().is_none());
+    // a question with one call is not new real work
+    append(1, 0);
+    assert!(stop().is_none());
+    // new real work since the ask: ask again
+    append(8, 1);
+    assert!(stop().is_some());
+    assert!(stop().is_none());
+    // an ask nobody finished is offered at the next session's start
+    let other = p.join("other.jsonl");
+    std::fs::write(&other, "{}\n").unwrap();
+    let text = ctx(hook(
+        "session-start",
+        json!({"session_id": "s2", "transcript_path": s(&other)}),
+        &p,
+    ));
+    assert!(
+        text.contains("start torsyn-librarian for session s1"),
+        "{text}"
     );
 }
 

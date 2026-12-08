@@ -812,7 +812,8 @@ fn track_session(payload: &Value, root: &Path, sid: Option<&str>) -> Result<Opti
     Ok(out)
 }
 
-/// Pending sessions other than `current` that passed the gate, oldest first, at most three; one line each.
+/// Pending sessions other than `current` that passed the gate, or were asked for and never finished, oldest
+/// first, at most three; one line each.
 fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) -> Vec<String> {
     if !cfg.get("librarian").map(truthy).unwrap_or(true) {
         return Vec::new();
@@ -824,7 +825,7 @@ fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) 
         .iter()
         .filter(|(sid, d)| {
             Some(sid.as_str()) != current
-                && real_work(d, min_tools)
+                && (real_work(d, min_tools) || d.asked > d.offset)
                 && std::fs::metadata(&d.transcript).is_ok_and(|m| m.len() != d.offset)
         })
         .collect();
@@ -842,7 +843,10 @@ fn catch_up_lines(root: &Path, current: Option<&str>, cfg: &Map<String, Value>) 
 }
 
 /// Stop: after real work, ask once for the librarian. Counters come from the transcript past the digest
-/// offset; the offset itself only moves when the librarian finishes an episode.
+/// offset, or past the last ask when that is later: an ask is recorded with the transcript length and
+/// fresh counters, so later turns stay quiet until new real work (a request still running, or one that
+/// failed, is not asked again on every turn). The offset itself only moves when the librarian finishes
+/// an episode.
 pub fn stop(payload: &Value, root: Option<&Path>) -> Result<Option<Value>> {
     if get(payload, "stop_hook_active").is_some_and(truthy) {
         return Ok(None);
@@ -859,7 +863,7 @@ pub fn stop(payload: &Value, root: Option<&Path>) -> Result<Option<Value>> {
     };
     let read = transcript::read_from(
         Path::new(&d.transcript),
-        d.offset,
+        d.offset.max(d.asked),
         transcript::MAX_BYTES,
         &d.agent,
     )?;
@@ -876,17 +880,21 @@ pub fn stop(payload: &Value, root: Option<&Path>) -> Result<Option<Value>> {
     counted.tools = tools;
     counted.edits = edits;
     counted.failures = failures;
+    let ask = real_work(&counted, cfg_int(&cfg, "librarian_min_tools", 8)?);
     Store::new(&state_dir(Some(root))).update(|s| {
         if let Some(e) = s.digests.get_mut(&sid) {
-            e.tools = tools;
-            e.edits = edits;
-            e.failures = failures;
+            (e.tools, e.edits, e.failures) = (tools, edits, failures);
             if read.reset {
-                e.offset = 0;
+                (e.offset, e.asked) = (0, 0);
+            }
+            if ask {
+                // the request is out: count again from here
+                e.asked = read.end;
+                (e.tools, e.edits, e.failures) = (0, 0, 0);
             }
         }
     })?;
-    if !real_work(&counted, cfg_int(&cfg, "librarian_min_tools", 8)?) {
+    if !ask {
         return Ok(None);
     }
     Ok(Some(pyjson::obj([

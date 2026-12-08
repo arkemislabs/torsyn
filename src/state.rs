@@ -64,6 +64,8 @@ pub struct Digest {
     pub edits: u32,
     pub failures: u32,
     pub updated: String,
+    /// transcript offset when the Stop hook last asked for a librarian (0: never)
+    pub asked: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -167,6 +169,7 @@ impl State {
                         edits: num_of(d, "edits"),
                         failures: num_of(d, "failures"),
                         updated: str_of(d, "updated"),
+                        asked: d.get("asked").and_then(Value::as_u64).unwrap_or(0),
                     },
                 );
             }
@@ -296,6 +299,7 @@ impl State {
                     ("edits", Value::from(d.edits)),
                     ("failures", Value::from(d.failures)),
                     ("updated", Value::String(d.updated.clone())),
+                    ("asked", Value::from(d.asked)),
                 ]);
                 (k.clone(), v)
             })
@@ -474,6 +478,7 @@ mod tests {
                 edits: 3,
                 failures: 1,
                 updated: "2026-12-08T10:00:00Z".into(),
+                asked: 40,
             },
         );
         st.conflicts.push(Conflict {
