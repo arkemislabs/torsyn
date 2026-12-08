@@ -188,7 +188,8 @@ fn spec_search() -> Value {
         "inputSchema": {
             "type": "object",
             "properties": {"query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 30},
-                           "all": {"type": "boolean"}, "project_dir": project_dir_schema()},
+                           "all": {"type": "boolean", "description": "Also search older memories outside the most active ones (the archive), and show weaker matches."},
+                           "project_dir": project_dir_schema()},
             "required": ["query"],
         },
         "annotations": {"readOnlyHint": true},
@@ -474,6 +475,37 @@ impl Server {
         let cap = if all { usize::MAX } else { k as usize };
         let found = mem.retrieve_k(&lib, &query, &opts, cap);
         let hits = found.hits;
+        if hits.is_empty() && found.hidden == 0 && !all {
+            // the hot set had nothing: say so when older memories do match
+            let older = mem
+                .retrieve_k(
+                    &lib,
+                    &query,
+                    &RetrieveOpts {
+                        include_archive: true,
+                        record: false,
+                        ..opts.clone()
+                    },
+                    usize::MAX,
+                )
+                .hits
+                .len();
+            if older > 0 {
+                let what = if older == 1 {
+                    "memory matches"
+                } else {
+                    "memories match"
+                };
+                return Ok((
+                    format!(
+                        "No lesson among the {} most active matches, but {older} older {what} (in the archive): \
+                         call torsyn_search again with all=true to see them.",
+                        mem.hot_max()
+                    ),
+                    false,
+                ));
+            }
+        }
         if hits.is_empty() && found.hidden == 0 {
             return Ok((
                 format!(
@@ -700,20 +732,22 @@ impl Server {
             ));
         }
         let sid = (!session.is_empty()).then_some(session.as_str());
-        Ok(match digest::episode(&root, sid, digest::DIGEST_CHARS)? {
-            None => ("Nothing new to digest.".into(), false),
-            Some(ep) => (
-                format!(
-                    "{}
+        Ok(
+            match digest::episode(&root, sid, digest::digest_chars(&root))? {
+                None => ("Nothing new to digest.".into(), false),
+                Some(ep) => (
+                    format!(
+                        "{}
 
 Then call torsyn_digest with session \"{}\", end {}, apply [ops] and done true.",
-                    digest::render(&ep),
-                    ep.session,
-                    ep.end
+                        digest::render(&ep),
+                        ep.session,
+                        ep.end
+                    ),
+                    false,
                 ),
-                false,
-            ),
-        })
+            },
+        )
     }
 
     // ---------------------------------------------------------------- protocol

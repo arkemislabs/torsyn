@@ -18,6 +18,14 @@ use crate::transcript::{read_from, Item, MAX_BYTES};
 /// The default most characters of an episode's text.
 pub const DIGEST_CHARS: usize = 12_000;
 const CANDIDATES: usize = 15;
+
+/// Most characters of an episode in the project at `root`: the `digest_chars` config key, else
+/// `DIGEST_CHARS`.
+pub fn digest_chars(root: &Path) -> usize {
+    let cfg = crate::hooks::load_config(Some(root));
+    crate::hooks::cfg_int(&cfg, "digest_chars", DIGEST_CHARS as i64)
+        .map_or(DIGEST_CHARS, |n| n.max(1) as usize)
+}
 const DUPLICATE_JACCARD: f64 = 0.9;
 const REDACTED: &str = "[secret line removed]";
 
@@ -393,7 +401,7 @@ pub const BAD_END: &str = "BadEnd";
 pub fn done(root: &Path, session: &str, end: Option<u64>) -> Result<Option<u64>> {
     let offset = check_done(root, session, end)?;
     let Some(end) = end else {
-        return Ok(match episode(root, Some(session), DIGEST_CHARS)? {
+        return Ok(match episode(root, Some(session), digest_chars(root))? {
             Some(ep) => {
                 finish(root, &ep.session, ep.end)?;
                 Some(ep.end)

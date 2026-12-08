@@ -872,3 +872,89 @@ fn list_hides_attempts_unless_all() {
     assert!(text.contains("- a_retry (attempt, failed)"), "{text}");
     assert!(text.contains("- c_pay (concept)"), "{text}");
 }
+
+#[test]
+fn search_says_when_only_older_memories_match() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    let mut old = rule("r_old", "The zebracorn importer needs the legacy flag");
+    for t in [
+        &mut old.created_at,
+        &mut old.updated_at,
+        &mut old.valid_from,
+    ] {
+        *t = "2020-01-01T00:00:00Z".into();
+    }
+    lib.add(old);
+    lib.add(rule("r_new1", "Run the tests before saying done"));
+    lib.add(rule("r_new2", "Keep commits small"));
+    lib.save().unwrap();
+    // hot_max comes from the config: the two newest form the hot set
+    write(
+        &project.join(".torsyn").join("config.json"),
+        r#"{"hot_max": 2}"#,
+    );
+    let s = Server::new(Some(project.clone()));
+    let spec = TOOLS.iter().find(|t| t.name == "torsyn_search").unwrap();
+    assert!(
+        (spec.spec)()["inputSchema"]["properties"]["all"]["description"]
+            .as_str()
+            .unwrap()
+            .contains("older memories")
+    );
+    let (text, err) = call(&s, "torsyn_search", json!({"query": "zebracorn importer"}));
+    assert!(!err, "{text}");
+    assert!(
+        text.contains("1 older memory matches") && text.contains("all=true"),
+        "{text}"
+    );
+    assert!(!text.contains("No lesson mentions"), "{text}");
+    let (text, _) = call(
+        &s,
+        "torsyn_search",
+        json!({"query": "zebracorn importer", "all": true}),
+    );
+    assert!(text.contains("r_old"), "{text}");
+    // nothing anywhere: the plain answer
+    let (text, _) = call(&s, "torsyn_search", json!({"query": "quokka"}));
+    assert!(text.contains("No lesson mentions"), "{text}");
+}
+
+#[test]
+fn digest_chars_comes_from_the_config() {
+    let e = env();
+    let project = e.project();
+    let t = project.join("t.jsonl");
+    let mut body = String::new();
+    for i in 0..20 {
+        body += &format!(
+            "{}\n",
+            json!({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": format!("b{i}"), "name": "Bash",
+                 "input": {"command": format!("cargo test --package part{i}")}}]}})
+        );
+    }
+    std::fs::write(&t, &body).unwrap();
+    torsyn::state::Store::new(&project.join(".torsyn"))
+        .update(|st| {
+            st.digests.insert(
+                "s1".into(),
+                torsyn::state::Digest {
+                    transcript: s(&t),
+                    agent: "claude".into(),
+                    ..Default::default()
+                },
+            );
+        })
+        .unwrap();
+    write(
+        &project.join(".torsyn").join("config.json"),
+        r#"{"digest_chars": 200}"#,
+    );
+    let srv = Server::new(Some(project.clone()));
+    let (text, err) = call(&srv, "torsyn_digest", json!({"session": "s1"}));
+    assert!(!err, "{text}");
+    assert!(text.contains("part0") && !text.contains("part19"), "{text}");
+    assert!(text.contains(torsyn::digest::MORE), "{text}");
+}

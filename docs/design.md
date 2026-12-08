@@ -140,8 +140,10 @@ Measured: 57% smaller over 15 recorded fixtures (`crates/shrink/tests/bench.rs`)
    facts and decisions, then recently (saved / blocked in 14 days, ending soon), then may-be-out-of-date.
 2. **Point of use**: triggers the agent wrote (path globs, command words) repeat a lesson right before a
    matching tool call, once per session.
-3. **Search beyond the budget**: `torsyn_search` runs the BM25F index (code-aware tokens, stemmer, a
-   background-prose discount) with no gate: the agent wrote the query and judges the results.
+3. **Search beyond the budget**: `torsyn_search` runs the retrieval pipeline (below: the hot set, the BM25F
+   index with code-aware tokens, stemmer and a background-prose discount, then the significance gate).
+   With `all=true` it searches the archive too and skips the gate; when only archived memories match,
+   the default search says how many and to pass `all=true`.
 4. **Kinds**: rule, fact, decision, attempt, concept. Only rules carry a check.
 5. **Time**: `expires_at` from `until`; past it a lesson is not live. `torsyn review --prune` retires them.
 6. **Contradictions, judged by the agent**: after an add, up to 3 saved lessons about the same thing are
@@ -188,8 +190,8 @@ Full spec: `docs/superpowers/specs/2026-12-08-graph-memory-design.md`. Summary o
 - **Research.** `crew/playbooks/research.md` and `crew/personas/researcher.md`: spike the riskiest unknown,
   record each try as an attempt, change approach after two failures of one idea.
 - **Measured.** `torsyn bench scale` (results in `bench/scale/results.json`, table in the README): recall
-  stays at 1.0 on fresh needles and in the archive, but recall of old memories at prompt time falls to 0.21
-  at 10,000 and 0.02 at 100,000 items (it searches the 2,000 most active; `torsyn_search` with `all=true`
+  stays at 1.0 on fresh needles and in the archive, but recall of old memories by the default `torsyn_search`
+  (and `torsyn recall`) falls to 0.21 at 10,000 and 0.02 at 100,000 items (it searches the 2,000 most active; `torsyn_search` with `all=true`
   reaches the rest), retrieval latency and write time grow roughly linearly with size,
   the first query on a library pays a one-time calibration, and common-word irrelevant queries are still
   injected on small libraries. The episode is at least 10x smaller than the transcript on the padded test

@@ -1211,7 +1211,7 @@ fn cmd_digest(a: &Args, out: &mut dyn Write) -> Result<i32> {
         }
         return Ok(0);
     }
-    match crate::digest::episode(&root, session, crate::digest::DIGEST_CHARS)? {
+    match crate::digest::episode(&root, session, crate::digest::digest_chars(&root))? {
         None => say!(out, "Nothing new to digest."),
         Some(ep) => {
             say!(out, "{}", crate::digest::render(&ep));
