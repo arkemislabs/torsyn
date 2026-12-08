@@ -182,7 +182,7 @@ pub fn normalize(proposal: &Value) -> std::result::Result<Value, String> {
         .to_lowercase();
         if !KINDS.contains(&kind.as_str()) {
             return Err(format!(
-                "rule {i}: kind must be \"rule\", \"fact\" or \"decision\", not {}.",
+                "rule {i}: kind must be \"rule\", \"fact\", \"decision\", \"attempt\" or \"concept\", not {}.",
                 repr_str(&kind)
             ));
         }

@@ -39,7 +39,25 @@ pub const SUPERSEDED: &str = "superseded";
 
 pub const LIVE_STATUSES: [&str; 2] = [ACTIVE, GUIDANCE];
 /// how to act / what is true / what was chosen and why
-pub const KINDS: [&str; 3] = ["rule", "fact", "decision"];
+pub const KINDS: [&str; 5] = ["rule", "fact", "decision", "attempt", "concept"];
+/// how an attempt ended
+pub const OUTCOMES: [&str; 3] = ["worked", "failed", "partial"];
+/// the vocabulary of a link
+pub const RELATIONS: [&str; 6] = [
+    "about",
+    "depends_on",
+    "caused_by",
+    "fixes",
+    "see_also",
+    "derived_from",
+];
+
+/// A typed edge from one memory to another, stored on the memory it starts from.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Link {
+    pub rel: String,
+    pub to: String,
+}
 
 pub use crate::timeutil::{now_iso, parse_time};
 
@@ -169,9 +187,15 @@ pub struct Rule {
     pub keywords: Vec<String>,
     /// Just-in-time recall at tool-call time: {"paths": [globs], "commands": [command words/prefixes]}
     pub triggers: Value,
+    /// what an attempt came to: "worked" | "failed" | "partial" (attempts only)
+    pub outcome: Option<String>,
+    /// typed edges to other memories
+    pub links: Vec<Link>,
+    /// the node file this rule lives in (never serialized; None for library.json rules)
+    pub home: Option<PathBuf>,
 }
 
-pub const RULE_FIELDS: [&str; 20] = [
+pub const RULE_FIELDS: [&str; 22] = [
     "id",
     "requirement",
     "kind",
@@ -192,6 +216,8 @@ pub const RULE_FIELDS: [&str; 20] = [
     "tags",
     "keywords",
     "triggers",
+    "outcome",
+    "links",
 ];
 
 fn opt_string(v: &Option<String>) -> Value {
@@ -248,6 +274,9 @@ impl Rule {
             tags: Vec::new(),
             keywords: Vec::new(),
             triggers: Value::Object(Map::new()),
+            outcome: None,
+            links: Vec::new(),
+            home: None,
         }
     }
 
@@ -323,6 +352,18 @@ impl Rule {
             Value::Array(self.keywords.iter().cloned().map(Value::String).collect()),
         );
         m.insert("triggers".into(), self.triggers.clone());
+        if let Some(o) = &self.outcome {
+            m.insert("outcome".into(), Value::String(o.clone()));
+        }
+        if !self.links.is_empty() {
+            let links = self.links.iter().map(|l| {
+                let mut e = Map::new();
+                e.insert("rel".into(), Value::String(l.rel.clone()));
+                e.insert("to".into(), Value::String(l.to.clone()));
+                Value::Object(e)
+            });
+            m.insert("links".into(), Value::Array(links.collect()));
+        }
         Value::Object(m)
     }
 
@@ -398,6 +439,19 @@ impl Rule {
         }
         if let Some(x) = d.get("triggers") {
             r.triggers = x.clone();
+        }
+        r.outcome = opt_text_field(d.get("outcome"));
+        if let Some(Value::Array(items)) = d.get("links") {
+            r.links = items
+                .iter()
+                .filter_map(|i| {
+                    let o = i.as_object()?;
+                    Some(Link {
+                        rel: text_field(o.get("rel"), ""),
+                        to: text_field(o.get("to"), ""),
+                    })
+                })
+                .collect();
         }
         Ok(r)
     }
@@ -685,4 +739,61 @@ pub fn atomic_write(
     Err(last
         .map(Error::from)
         .unwrap_or_else(|| Error::runtime("rename failed")))
+}
+
+/// Checks a memory before it is written: `view` is every memory the rule may link to.
+/// Returns a specific message for the first problem found.
+pub fn validate_memory(view: &Library, rule: &Rule) -> std::result::Result<(), String> {
+    match (rule.kind.as_str(), rule.outcome.as_deref()) {
+        ("attempt", None) => {
+            return Err(format!(
+                "{}: an attempt needs an outcome ({}).",
+                rule.id,
+                OUTCOMES.join(", ")
+            ))
+        }
+        (_, Some(o)) if !OUTCOMES.contains(&o) => {
+            return Err(format!(
+                "{}: unknown outcome {o:?}; use {}.",
+                rule.id,
+                OUTCOMES.join(", ")
+            ))
+        }
+        _ => {}
+    }
+    if rule.kind == "concept" && rule.trigger_list("paths").is_empty() {
+        return Err(format!(
+            "{}: a concept needs at least one path glob in triggers.paths.",
+            rule.id
+        ));
+    }
+    for l in &rule.links {
+        if !RELATIONS.contains(&l.rel.as_str()) {
+            return Err(format!(
+                "{}: unknown relation {:?}; use {}.",
+                rule.id,
+                l.rel,
+                RELATIONS.join(", ")
+            ));
+        }
+        if l.to == rule.id {
+            return Err(format!("{}: a memory cannot link to itself.", rule.id));
+        }
+        let Some(target) = view.get(&l.to) else {
+            return Err(format!("{}: link target {} is unknown.", rule.id, l.to));
+        };
+        if !target.live() {
+            return Err(format!(
+                "{}: link target {} is not live (superseded, retired or expired).",
+                rule.id, l.to
+            ));
+        }
+        if rule.scope == "personal" && target.scope != "personal" {
+            return Err(format!(
+                "{}: a personal memory cannot link to {}, a project memory.",
+                rule.id, l.to
+            ));
+        }
+    }
+    Ok(())
 }

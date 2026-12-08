@@ -561,3 +561,135 @@ fn anchor_lint_has_no_false_positives() {
             && !warns(r"\$HOME")
     );
 }
+
+// ---------------------------------------------------------------- graph memory: kinds, outcome, links
+
+fn kind_rule(id: &str, kind: &str) -> Rule {
+    let mut r = Rule::new(id, "something");
+    r.kind = kind.into();
+    r
+}
+
+fn link(rel: &str, to: &str) -> torsyn::library::Link {
+    torsyn::library::Link {
+        rel: rel.into(),
+        to: to.into(),
+    }
+}
+
+fn concept(id: &str) -> Rule {
+    let mut c = kind_rule(id, "concept");
+    c.triggers = json!({"paths": ["src/pay/**"]});
+    c
+}
+
+fn view_of(rules: Vec<Rule>) -> Library {
+    let mut lib = Library::empty(std::path::PathBuf::from("library.json"));
+    for r in rules {
+        lib.add(r);
+    }
+    lib
+}
+
+#[test]
+fn attempt_needs_outcome() {
+    let lib = view_of(vec![]);
+    let mut a = kind_rule("a_1", "attempt");
+    let err = torsyn::library::validate_memory(&lib, &a).unwrap_err();
+    assert!(err.contains("outcome"), "{err}");
+    a.outcome = Some("maybe".into());
+    let err = torsyn::library::validate_memory(&lib, &a).unwrap_err();
+    assert!(err.contains("outcome"), "{err}");
+    a.outcome = Some("failed".into());
+    assert!(torsyn::library::validate_memory(&lib, &a).is_ok());
+}
+
+#[test]
+fn concept_needs_a_path() {
+    let lib = view_of(vec![]);
+    let c = kind_rule("c_1", "concept");
+    let err = torsyn::library::validate_memory(&lib, &c).unwrap_err();
+    assert!(err.contains("path"), "{err}");
+    assert!(torsyn::library::validate_memory(&lib, &concept("c_1")).is_ok());
+}
+
+#[test]
+fn link_rules() {
+    let mut old = concept("c_old");
+    old.status = SUPERSEDED.into();
+    old.invalid_at = Some("2026-01-01T00:00:00Z".into());
+    let lib = view_of(vec![concept("c_1"), old]);
+    let check = |rule: &Rule| torsyn::library::validate_memory(&lib, rule);
+
+    let mut r = Rule::new("r_1", "x");
+    r.links = vec![link("about", "c_1")];
+    assert!(check(&r).is_ok());
+
+    r.links = vec![link("about", "c_missing")];
+    assert!(check(&r).unwrap_err().contains("unknown"));
+    r.links = vec![link("likes", "c_1")];
+    assert!(check(&r).unwrap_err().contains("relation"));
+    r.links = vec![link("see_also", "r_1")];
+    assert!(check(&r).unwrap_err().contains("itself"));
+    r.links = vec![link("about", "c_old")];
+    assert!(check(&r).unwrap_err().contains("not live"));
+
+    r.scope = "personal".into();
+    r.links = vec![link("about", "c_1")];
+    assert!(check(&r).unwrap_err().contains("personal"));
+}
+
+#[test]
+fn links_and_outcome_round_trip() {
+    let mut r = kind_rule("a_1", "attempt");
+    r.outcome = Some("worked".into());
+    r.links = vec![
+        link("fixes", "r_9"),
+        link("about", "c_1"),
+        link("see_also", "r_2"),
+    ];
+    r.home = Some(std::path::PathBuf::from("x.json"));
+    let v = r.to_value();
+    assert_eq!(v["outcome"], "worked");
+    assert_eq!(
+        v["links"],
+        json!([
+            {"rel": "fixes", "to": "r_9"},
+            {"rel": "about", "to": "c_1"},
+            {"rel": "see_also", "to": "r_2"}
+        ])
+    );
+    assert!(v.get("home").is_none());
+    let mut back = Rule::from_value(&v).unwrap();
+    assert_eq!(back.links, r.links);
+    assert_eq!(back.outcome, r.outcome);
+    assert_eq!(back.home, None);
+    back.home = r.home.clone();
+    assert_eq!(back, r);
+
+    let plain = Rule::new("r_1", "x").to_value();
+    assert!(plain.get("outcome").is_none());
+    assert!(plain.get("links").is_none());
+}
+
+#[test]
+fn library_without_links_saves_byte_identical() {
+    let e = env();
+    let project = e.project();
+    let lib = rules(&project, vec![Rule::new("r_1", "x"), Rule::new("r_2", "y")]);
+    let before = std::fs::read(&lib.path).unwrap();
+    let mut again = Library::load(&project).unwrap();
+    again.save().unwrap();
+    // save bumps the version counter; everything else must be byte-identical
+    let bump = |b: Vec<u8>| {
+        String::from_utf8(b)
+            .unwrap()
+            .replace("\"version\": 2", "\"version\": 1")
+    };
+    assert_eq!(
+        bump(std::fs::read(&lib.path).unwrap()),
+        bump(before.clone())
+    );
+    let text = String::from_utf8(before).unwrap();
+    assert!(!text.contains("\"links\"") && !text.contains("\"outcome\""));
+}
