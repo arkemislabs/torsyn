@@ -294,3 +294,33 @@ fn candidates_are_not_marked_shown() {
     assert_eq!(after.shown, before.shown);
     assert!(!after.shown.contains_key("mem-aaa"));
 }
+
+#[test]
+fn digest_command_done_with_end_finishes_there() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    std::fs::write(&t, user_line("first part")).unwrap();
+    let served = std::fs::metadata(&t).unwrap().len();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let root = p.to_str().unwrap();
+    let (_, out, _) = cli(&["--root", root, "digest"]);
+    assert!(out.contains(&format!("--end {served}")), "{out}");
+    let mut body = std::fs::read_to_string(&t).unwrap();
+    body += &user_line("second part");
+    std::fs::write(&t, body).unwrap();
+    let end = served.to_string();
+    let (code, out, _) = cli(&[
+        "--root",
+        root,
+        "digest",
+        "--session",
+        "s1",
+        "--done",
+        "--end",
+        &end,
+    ]);
+    assert_eq!(code, 0, "{out}");
+    let next = episode(&p, Some("s1"), DIGEST_CHARS).unwrap().unwrap();
+    assert!(next.text.contains("second part") && !next.text.contains("first part"));
+}

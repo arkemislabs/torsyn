@@ -6,7 +6,7 @@ use std::path::Path;
 use torsyn_shrink::looks_secret;
 
 use crate::checks::{glob_candidates, normalize_path, path_matches_prepared};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::library::{Library, Rule};
 use crate::memory::{Memory, RetrieveOpts};
 use crate::scale::consolidate;
@@ -328,6 +328,45 @@ Clusters (merge each into one shorter memory if you can):",
         }
     }
     out
+}
+
+/// The error kind of a `done` whose end is not inside the session's transcript.
+pub const BAD_END: &str = "BadEnd";
+
+/// Mark `session` digested: up to `end` when given (the end of the episode that was served, so what
+/// the session wrote since stays pending), else up to the end of its episode as read now. The stored
+/// offset never moves past `end`, nor backwards. Returns the offset stored, None when nothing was left.
+pub fn done(root: &Path, session: &str, end: Option<u64>) -> Result<Option<u64>> {
+    let Some(end) = end else {
+        return Ok(match episode(root, Some(session), DIGEST_CHARS)? {
+            Some(ep) => {
+                finish(root, &ep.session, ep.end)?;
+                Some(ep.end)
+            }
+            None => None,
+        });
+    };
+    let mem = Memory::new(Some(root));
+    let Some(d) = Store::new(&mem.dir).load().digests.remove(session) else {
+        return Err(Error::new(
+            BAD_END,
+            format!("there is no session {session} to finish."),
+        ));
+    };
+    let len = std::fs::metadata(&d.transcript)
+        .map(|m| m.len())
+        .unwrap_or(0);
+    if end > len {
+        return Err(Error::new(
+            BAD_END,
+            format!("end {end} is past the transcript of {session} ({len} bytes); pass the end the episode gave."),
+        ));
+    }
+    if end <= d.offset {
+        return Ok(None);
+    }
+    finish(root, session, end)?;
+    Ok(Some(end))
 }
 
 /// Store how far `session`'s transcript has been digested.

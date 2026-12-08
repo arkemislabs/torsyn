@@ -219,6 +219,7 @@ fn spec(cmd: &str) -> (Vec<Opt>, Vec<Pos>) {
         "digest" => {
             opts.push(value(&["--session"], "session", Ty::Str));
             opts.push(flag(&["--done"], "done"));
+            opts.push(value(&["--end"], "end", Ty::Int));
         }
         _ => {}
     }
@@ -1189,12 +1190,24 @@ fn cmd_digest(a: &Args, out: &mut dyn Write) -> Result<i32> {
             );
             return Ok(2);
         };
-        match crate::digest::episode(&root, Some(sid), crate::digest::DIGEST_CHARS)? {
-            None => say!(out, "Nothing new to digest."),
-            Some(ep) => {
-                crate::digest::finish(&root, &ep.session, ep.end)?;
-                say!(out, "Session {} digested to byte {}.", ep.session, ep.end);
+        let end = match a.val("end") {
+            None => None,
+            Some(v) => match v.trim().parse::<u64>() {
+                Ok(n) => Some(n),
+                Err(_) => {
+                    say!(out, "--end must be a byte offset (a whole number).");
+                    return Ok(2);
+                }
+            },
+        };
+        match crate::digest::done(&root, sid, end) {
+            Ok(Some(at)) => say!(out, "Session {sid} digested to byte {at}."),
+            Ok(None) => say!(out, "Nothing new to digest."),
+            Err(e) if e.kind == crate::digest::BAD_END => {
+                say!(out, "{}", e.msg);
+                return Ok(2);
             }
+            Err(e) => return Err(e),
         }
         return Ok(0);
     }
@@ -1205,8 +1218,9 @@ fn cmd_digest(a: &Args, out: &mut dyn Write) -> Result<i32> {
             say!(
                 out,
                 "
-When it is handled: torsyn digest --session {} --done",
-                ep.session
+When it is handled: torsyn digest --session {} --done --end {}",
+                ep.session,
+                ep.end
             );
         }
     }

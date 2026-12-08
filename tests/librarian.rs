@@ -538,3 +538,57 @@ fn record_as_librarian_writes_a_warn_node() {
     assert_eq!(read_json(&node_path(&p, id))["mode"], "warn");
     assert_eq!(store(&p).load().origin[id], "sess-9");
 }
+
+#[test]
+fn done_with_the_served_end_keeps_what_came_after() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    let line = |text: &str| {
+        format!(
+            "{}\n",
+            json!({"type": "user", "message": {"role": "user", "content": text}})
+        )
+    };
+    std::fs::write(&t, line("first part about the sync job")).unwrap();
+    let served = std::fs::metadata(&t).unwrap().len();
+    store(&p)
+        .update(|s| {
+            s.digests.insert(
+                "s1".into(),
+                Digest {
+                    transcript: s_(&t),
+                    agent: "claude".into(),
+                    ..Digest::default()
+                },
+            );
+        })
+        .unwrap();
+    let srv = Server::new(Some(p.clone()));
+    let (text, err) = call(&srv, "torsyn_digest", json!({"project_dir": s(&p)}));
+    assert!(!err && text.contains(&format!("end {served}")), "{text}");
+    // the session goes on while the librarian works
+    let mut body = std::fs::read_to_string(&t).unwrap();
+    body += &line("second part about the billing page");
+    std::fs::write(&t, body).unwrap();
+    let (text, err) = call(
+        &srv,
+        "torsyn_digest",
+        json!({"project_dir": s(&p), "session": "s1", "done": true, "end": served}),
+    );
+    assert!(!err, "{text}");
+    assert_eq!(store(&p).load().digests["s1"].offset, served);
+    let next = torsyn::digest::episode(&p, Some("s1"), 1000)
+        .unwrap()
+        .unwrap();
+    assert!(next.text.contains("second part"), "{}", next.text);
+    assert!(!next.text.contains("first part"), "{}", next.text);
+    // an end beyond the transcript is refused
+    let (text, err) = call(
+        &srv,
+        "torsyn_digest",
+        json!({"project_dir": s(&p), "session": "s1", "done": true, "end": 10_000_000}),
+    );
+    assert!(err && text.contains("end"), "{text}");
+    assert_eq!(store(&p).load().digests["s1"].offset, served);
+}

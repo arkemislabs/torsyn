@@ -249,6 +249,7 @@ fn spec_digest() -> Value {
                     },
                 },
                 "done": {"type": "boolean"},
+                "end": {"type": "integer", "minimum": 0, "description": "With done: the end the episode gave. Nothing after it is marked digested."},
                 "project_dir": project_dir_schema(),
             },
         },
@@ -593,12 +594,20 @@ impl Server {
             }
         }
         if done {
-            match digest::episode(&root, Some(&session), digest::DIGEST_CHARS)? {
-                Some(ep) => {
-                    digest::finish(&root, &ep.session, ep.end)?;
-                    lines.push(format!("Session {} is digested.", ep.session));
-                }
-                None => lines.push(format!("Session {session} had nothing left to digest.")),
+            let end = match args.get("end").filter(|v| !v.is_null()) {
+                None => None,
+                Some(v) => match v.as_u64() {
+                    Some(n) => Some(n),
+                    None => {
+                        return Ok(("end must be a byte offset (a whole number).".into(), true))
+                    }
+                },
+            };
+            match digest::done(&root, &session, end) {
+                Ok(Some(at)) => lines.push(format!("Session {session} is digested to byte {at}.")),
+                Ok(None) => lines.push(format!("Session {session} had nothing left to digest.")),
+                Err(e) if e.kind == digest::BAD_END => return Ok((e.msg, true)),
+                Err(e) => return Err(e),
             }
         }
         if !lines.is_empty() {
@@ -617,9 +626,10 @@ impl Server {
                 format!(
                     "{}
 
-Then call torsyn_digest with session \"{}\", apply [ops] and done true.",
+Then call torsyn_digest with session \"{}\", end {}, apply [ops] and done true.",
                     digest::render(&ep),
-                    ep.session
+                    ep.session,
+                    ep.end
                 ),
                 false,
             ),

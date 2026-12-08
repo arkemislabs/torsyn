@@ -100,7 +100,7 @@ pub fn usage(cmd: &str) -> &'static str {
 "###
         }
         "digest" => {
-            r###"usage: torsyn digest [-h] [--session SESSION] [--done]
+            r###"usage: torsyn digest [-h] [--session SESSION] [--done] [--end END]
 "###
         }
         _ => "",
@@ -367,12 +367,13 @@ options:
 "###
         }
         "digest" => {
-            r###"usage: torsyn digest [-h] [--session SESSION] [--done]
+            r###"usage: torsyn digest [-h] [--session SESSION] [--done] [--end END]
 
 options:
   -h, --help         show this help message and exit
   --session SESSION
   --done
+  --end END
 "###
         }
         _ => "",
