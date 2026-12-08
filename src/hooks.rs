@@ -568,24 +568,40 @@ fn area_notes(
         .into_iter()
         .filter(|a| paths.iter().any(|p| a.covers_path(p)))
         .collect();
-    if hit.is_empty() {
+    let live = lib.live();
+    // failed attempts whose own triggers name one of the files, in an area or not
+    let named: Vec<&Rule> = live
+        .iter()
+        .copied()
+        .filter(|r| areamap::is_failed_attempt(r))
+        .filter(|r| {
+            let globs: Vec<String> = r
+                .trigger_list("paths")
+                .iter()
+                .map(py_str)
+                .filter(|g| !g.trim().is_empty())
+                .collect();
+            !globs.is_empty() && paths.iter().any(|p| checks::path_matches(p, &globs))
+        })
+        .collect();
+    if hit.is_empty() && named.is_empty() {
         return (Vec::new(), Vec::new());
     }
     let st: &State = st.get_or_insert_with(|| Store::new(&mem.dir).load());
     let seen = sid.and_then(|s| st.seen.get(s));
     let was_seen = |id: &str| seen.is_some_and(|m| m.contains_key(id));
     let areas: Vec<&Area> = hit.iter().filter(|a| !was_seen(&a.concept.id)).collect();
-    if areas.is_empty() {
-        return (Vec::new(), Vec::new());
-    }
-    let live = lib.live();
     let members: Vec<Vec<&Rule>> = areas
         .iter()
         .map(|a| live.iter().copied().filter(|r| a.holds(r)).collect())
         .collect();
     // failed attempts of every unseen area, most important and newest first
     let mut failed: Vec<&Rule> = Vec::new();
-    for r in members.iter().flatten().copied() {
+    for r in named
+        .iter()
+        .copied()
+        .chain(members.iter().flatten().copied())
+    {
         if areamap::is_failed_attempt(r) && !was_seen(&r.id) && !failed.iter().any(|f| f.id == r.id)
         {
             failed.push(r);

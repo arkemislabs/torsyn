@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::checks;
 use crate::error::{Error, Result};
-use crate::library::{new_id, now_iso, Library, Rule, ACTIVE, GUIDANCE};
+use crate::library::{new_id, now_iso, Library, Link, Rule, ACTIVE, GUIDANCE};
 use crate::pyjson::{self, get, py_str, repr_str, truthy};
 use crate::pytext;
 
@@ -586,6 +586,20 @@ pub fn apply_proposal(
         }
         rule.triggers = Value::Object(triggers);
         rule.expires_at = get(r, "expires_at").filter(|v| truthy(v)).map(py_str);
+        rule.outcome = get(r, "outcome")
+            .filter(|v| truthy(v))
+            .map(|o| pytext::strip(&py_str(o)).to_string());
+        if let Some(Value::Array(links)) = get(r, "links") {
+            rule.links = links
+                .iter()
+                .filter_map(|l| {
+                    Some(Link {
+                        rel: pytext::strip(&py_str(get(l, "rel")?)).to_string(),
+                        to: pytext::strip(&py_str(get(l, "to")?)).to_string(),
+                    })
+                })
+                .collect();
+        }
         if let Some(p) = problems_by_rule.get(&i) {
             result.problems.extend(p.iter().cloned());
             rule.tags.push("check-failed-validation".into());

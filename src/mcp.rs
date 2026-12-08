@@ -76,9 +76,23 @@ fn rule_schema() -> Value {
         "type": "object",
         "properties": {
             "requirement": {"type": "string", "description": "One atomic rule or fact, in the user's words."},
-            "kind": {"type": "string", "enum": ["rule", "fact", "decision"],
+            "kind": {"type": "string", "enum": ["rule", "fact", "decision", "attempt"],
                      "description": "rule: how to act; fact: true of the code; decision: a choice made (why in \
-    rationale)."},
+    rationale); attempt: an approach tried (needs outcome, evidence in rationale)."},
+            "outcome": {"type": "string", "enum": ["worked", "failed", "partial"],
+                        "description": "How an attempt ended."},
+            "links": {
+                "type": "array",
+                "description": "Links to existing memories by id.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "rel": {"type": "string", "enum": crate::library::RELATIONS},
+                        "to": {"type": "string"},
+                    },
+                    "required": ["rel", "to"],
+                },
+            },
             "until": {"type": "string", "description": "When it stops applying, if said: 2027-01-31 or 14d, 6w, 3 \
     months."},
             "importance": {"type": "number", "description": "0.2 style, 0.5 convention, 1.0 security or data loss."},

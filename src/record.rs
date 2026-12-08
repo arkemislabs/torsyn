@@ -15,8 +15,8 @@ use crate::compiler::{
 };
 use crate::error::Result;
 use crate::library::{
-    ensure_project_dir, find_project, home_dir, project_for_writing, Library, Rule, KINDS,
-    PERSONAL, TORSYN_DIR,
+    ensure_project_dir, find_project, home_dir, project_for_writing, validate_memory, Library,
+    Rule, KINDS, PERSONAL, TORSYN_DIR,
 };
 use crate::memory::{rule_line, Memory, OVERLAP_MIN_MATCH};
 use crate::pyjson::{self, get, py_str, repr, repr_str, truthy};
@@ -236,6 +236,22 @@ pub fn normalize(proposal: &Value) -> std::result::Result<Value, String> {
                         t.insert(k.into(), one);
                     }
                 }
+            }
+        }
+        match r.get("links") {
+            None | Some(Value::Null) => {}
+            Some(Value::Array(items)) => {
+                if items
+                    .iter()
+                    .any(|l| l.get("rel").is_none() || l.get("to").is_none())
+                {
+                    return Err(format!("rule {i}: each link needs \"rel\" and \"to\"."));
+                }
+            }
+            Some(_) => {
+                return Err(format!(
+                    "rule {i}: links must be a list of {{\"rel\", \"to\"}}."
+                ))
             }
         }
         let chk = r.get("check").cloned();
@@ -483,6 +499,13 @@ pub fn record_as(
         None => py_str(get(&rules[0], "requirement").unwrap_or(&Value::Null)),
     };
     let res = apply_proposal(&p, &mut lib, &correction, &BTreeMap::new(), "agent")?;
+    // every write is validated (outcomes, concept globs, links to live memories) before it is saved
+    for (i, rule) in res.added.iter().enumerate() {
+        if let Err(e) = validate_memory(&view, rule) {
+            let e = e.strip_prefix(&format!("{}: ", rule.id)).unwrap_or(&e);
+            return Ok(fail1(format!("rule {i}: {e}")));
+        }
+    }
     lib.save()?;
     let mut lines = vec![format!("SAVED to {where_}.")];
     for (i, (r, rule)) in rules.iter().zip(res.added.iter()).enumerate() {

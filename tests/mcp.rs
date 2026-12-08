@@ -287,6 +287,81 @@ fn record_memory_only_with_triggers_then_supersede_and_retire() {
 }
 
 #[test]
+fn record_takes_attempts_with_outcome_and_links_and_validates_them() {
+    let e = env();
+    let project = e.project();
+    let s = Server::new(Some(project.clone()));
+    let kinds = TOOLS.iter().find(|t| t.name == "torsyn_record").unwrap();
+    let schema = (kinds.spec)()["inputSchema"]["properties"]["rules"]["items"].clone();
+    assert!(schema["properties"]["kind"]["enum"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("attempt")));
+    assert!(
+        schema["properties"]["outcome"].is_object() && schema["properties"]["links"].is_object()
+    );
+    // refused, nothing saved: an attempt without an outcome, a link to an unknown memory
+    let (text, err) = call(
+        &s,
+        "torsyn_record",
+        json!({"rules": [{"requirement": "Retry the webhook with a fixed delay", "kind": "attempt"}]}),
+    );
+    assert!(err && text.contains("needs an outcome"), "{text}");
+    let (text, err) = call(
+        &s,
+        "torsyn_record",
+        json!({"rules": [{"requirement": "Retry the webhook with a fixed delay", "kind": "attempt",
+                          "outcome": "failed", "links": [{"rel": "see_also", "to": "r_nothere"}]}]}),
+    );
+    assert!(err && text.contains("r_nothere is unknown"), "{text}");
+    assert!(Library::load(&project).unwrap().rules.is_empty());
+    // saved with its outcome and links
+    let (text, err) = call(
+        &s,
+        "torsyn_record",
+        json!({"rules": [{"requirement": "Webhook handlers must be idempotent",
+                          "triggers": {"paths": ["src/pay/**"]}}]}),
+    );
+    assert!(!err, "{text}");
+    let lesson = Library::load(&project).unwrap().rules[0].id.clone();
+    let (text, err) = call(
+        &s,
+        "torsyn_record",
+        json!({"rules": [{"requirement": "Retry the webhook with a fixed delay", "kind": "attempt",
+                          "outcome": "failed", "rationale": "duplicates kept coming",
+                          "triggers": {"paths": ["src/pay/**"]},
+                          "links": [{"rel": "see_also", "to": lesson}]}]}),
+    );
+    assert!(!err, "{text}");
+    let lib = Library::load(&project).unwrap();
+    let a = lib.rules.iter().find(|r| r.kind == "attempt").unwrap();
+    assert_eq!(a.outcome.as_deref(), Some("failed"));
+    assert_eq!(a.links.len(), 1);
+    assert_eq!(a.links[0].to, lesson);
+    // shown just in time on the next edit of a file it names
+    let file = s_path(&project.join("src").join("pay").join("hook.rs"));
+    let out = run_hook(
+        "pre-tool-use",
+        &json!({"cwd": s_path(&project), "session_id": "s9", "tool_name": "Edit",
+                "tool_input": {"file_path": file, "old_string": "a", "new_string": "b"}}),
+    )
+    .unwrap();
+    let c = out["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(
+        c.contains(
+            "tried Retry the webhook with a fixed delay: failed because duplicates kept coming"
+        ),
+        "{c}"
+    );
+}
+
+fn s_path(p: &Path) -> String {
+    support::s(p)
+}
+
+#[test]
 fn dry_run_and_duplicates() {
     let e = env();
     let project = e.project();

@@ -35,8 +35,9 @@ When nobody has solved it here yet, guessing is slow and giving up is wrong. Try
 - Pick one approach, state why, and hand over to `build` with tests.
 
 ## Memory
-- Record every try as `kind: attempt` with `outcome` (worked, failed, partial) and the evidence in
-  `rationale`. The next session starts from your results, not from zero.
+- Record every try with `torsyn_record` as `kind: attempt` with `outcome` (worked, failed, partial),
+  the evidence in `rationale`, and `triggers.paths` for the files it touched: a failed try is shown
+  before the next edit there. The next session starts from your results, not from zero.
 
 ## Don't
 - Don't call something impossible before a probe says so.
