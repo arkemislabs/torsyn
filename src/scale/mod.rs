@@ -3,4 +3,5 @@
 
 pub mod activation;
 pub mod lsh;
+pub mod ppr;
 pub mod rng;
