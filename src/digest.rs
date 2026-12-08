@@ -384,6 +384,8 @@ pub fn finish(root: &Path, session: &str, end: u64) -> Result<()> {
     Store::new(&mem.dir).update(|s| {
         let d = s.digests.entry(session.to_string()).or_default();
         d.offset = end;
+        // pending means real work since the last digest
+        (d.tools, d.edits, d.failures) = (0, 0, 0);
         d.updated = now_iso();
     })
 }

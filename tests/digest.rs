@@ -324,3 +324,26 @@ fn digest_command_done_with_end_finishes_there() {
     let next = episode(&p, Some("s1"), DIGEST_CHARS).unwrap().unwrap();
     assert!(next.text.contains("second part") && !next.text.contains("first part"));
 }
+
+#[test]
+fn finished_session_is_not_pending_work_until_it_grows_and_counts() {
+    let e = env();
+    let p = e.project();
+    let t = p.join("t.jsonl");
+    std::fs::write(&t, user_line("hello")).unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let store = Store::new(&p.join(".torsyn"));
+    store
+        .update(|s| {
+            let d = s.digests.get_mut("s1").unwrap();
+            (d.tools, d.edits, d.failures) = (40, 2, 1);
+        })
+        .unwrap();
+    let end = std::fs::metadata(&t).unwrap().len();
+    finish(&p, "s1", end).unwrap();
+    std::fs::write(&t, format!("{}{}", user_line("hello"), user_line("more"))).unwrap();
+    let d = store.load().digests["s1"].clone();
+    assert_eq!((d.offset, d.tools, d.edits, d.failures), (end, 0, 0, 0));
+    // the catch-up gate (8 tools and an edit, or 30 tools) no longer passes
+    assert!(!(d.tools >= 30 || (d.tools >= 8 && d.edits + d.failures >= 1)));
+}

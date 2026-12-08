@@ -1010,7 +1010,10 @@ pub fn doctor(
             .ok()
             .flatten()
             .unwrap_or_default();
-        let stop = hooks.get("Stop").is_some_and(value_has_ours);
+        let stop = hooks
+            .get("hooks")
+            .and_then(|x| x.get("Stop"))
+            .is_some_and(value_has_ours);
         let on = cfg.contains("[mcp_servers.torsyn]") && value_has_ours(&Value::Object(hooks));
         let agents = crew_agent_count(&codex_dir.join("agents"), "toml");
         check(

@@ -401,3 +401,30 @@ fn doctor_reports_the_stop_hook() {
         "{lines:?}"
     );
 }
+
+#[test]
+fn doctor_reports_the_codex_stop_hook() {
+    let e = env();
+    let tmp = &e.tmp;
+    std::fs::create_dir_all(tmp.join(".codex")).unwrap();
+    make(tmp).codex(false).unwrap();
+    let exe = env!("CARGO_BIN_EXE_torsyn").to_string();
+    let (_, lines) =
+        torsyn::setup::doctor(Some(tmp), Some(tmp.clone()), Some(exe.clone())).unwrap();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("[ok] Codex: on, Stop hook on")),
+        "{lines:?}"
+    );
+    let path = tmp.join(".codex").join("hooks.json");
+    let mut data = read_json(&path);
+    data["hooks"].as_object_mut().unwrap().remove("Stop");
+    std::fs::write(&path, data.to_string()).unwrap();
+    let (ok, lines) = torsyn::setup::doctor(Some(tmp), Some(tmp.clone()), Some(exe)).unwrap();
+    assert!(!ok);
+    assert!(
+        lines.iter().any(|l| l.contains("Codex: Stop hook missing")),
+        "{lines:?}"
+    );
+}
