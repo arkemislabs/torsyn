@@ -36,6 +36,75 @@ pub struct State {
     pub usage: BTreeMap<String, (String, i64)>,
     /// session id -> rule id -> when it was shown
     pub seen: BTreeMap<String, BTreeMap<String, String>>,
+    /// memory id -> when the librarian last verified it
+    pub verified: BTreeMap<String, String>,
+    /// memory id -> session id it came from
+    pub origin: BTreeMap<String, String>,
+    /// memory id -> times it was shown, newest last, at most `SHOWN_CAP`
+    pub shown: BTreeMap<String, Vec<String>>,
+    /// memory id -> Beta(alpha, beta) usefulness counts (absent means (1, 1))
+    pub useful: BTreeMap<String, (f64, f64)>,
+    /// session id -> how far its transcript has been digested
+    pub digests: BTreeMap<String, Digest>,
+    pub conflicts: Vec<Conflict>,
+    /// the significance gate's last calibration
+    pub gate: Option<GateCal>,
+}
+
+/// Most "shown" times kept per memory.
+pub const SHOWN_CAP: usize = 50;
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Digest {
+    pub transcript: String,
+    pub offset: u64,
+    /// "claude" or "codex"
+    pub agent: String,
+    pub tools: u32,
+    pub edits: u32,
+    pub failures: u32,
+    pub updated: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Conflict {
+    pub ids: Vec<String>,
+    pub note: String,
+    pub at: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GateCal {
+    pub mu: f64,
+    pub beta: f64,
+    pub live: usize,
+    pub at: String,
+}
+
+/// What happened to a memory that was shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Helped,
+    Ignored,
+    Wrong,
+}
+
+fn str_map(v: &Value, key: &str) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    if let Some(Value::Object(o)) = v.get(key) {
+        for (k, x) in o {
+            m.insert(k.clone(), x.as_str().unwrap_or("").to_string());
+        }
+    }
+    m
+}
+
+fn str_of(v: &Value, key: &str) -> String {
+    v.get(key).and_then(Value::as_str).unwrap_or("").to_string()
+}
+
+fn num_of(v: &Value, key: &str) -> u32 {
+    v.get(key).and_then(Value::as_u64).unwrap_or(0) as u32
 }
 
 impl State {
@@ -63,7 +132,90 @@ impl State {
                 st.seen.insert(sid.clone(), m);
             }
         }
+        st.verified = str_map(v, "verified");
+        st.origin = str_map(v, "origin");
+        if let Some(Value::Object(o)) = v.get("shown") {
+            for (id, times) in o {
+                let times = match times {
+                    Value::Array(a) => a
+                        .iter()
+                        .filter_map(|t| t.as_str().map(str::to_string))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                st.shown.insert(id.clone(), times);
+            }
+        }
+        if let Some(Value::Object(o)) = v.get("useful") {
+            for (id, ab) in o {
+                if let Some([a, b]) = ab.as_array().map(Vec::as_slice) {
+                    if let (Some(a), Some(b)) = (a.as_f64(), b.as_f64()) {
+                        st.useful.insert(id.clone(), (a, b));
+                    }
+                }
+            }
+        }
+        if let Some(Value::Object(o)) = v.get("digests") {
+            for (sid, d) in o {
+                st.digests.insert(
+                    sid.clone(),
+                    Digest {
+                        transcript: str_of(d, "transcript"),
+                        offset: d.get("offset").and_then(Value::as_u64).unwrap_or(0),
+                        agent: str_of(d, "agent"),
+                        tools: num_of(d, "tools"),
+                        edits: num_of(d, "edits"),
+                        failures: num_of(d, "failures"),
+                        updated: str_of(d, "updated"),
+                    },
+                );
+            }
+        }
+        if let Some(Value::Array(a)) = v.get("conflicts") {
+            for c in a {
+                let ids = match c.get("ids") {
+                    Some(Value::Array(i)) => i
+                        .iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                st.conflicts.push(Conflict {
+                    ids,
+                    note: str_of(c, "note"),
+                    at: str_of(c, "at"),
+                });
+            }
+        }
+        if let Some(g @ Value::Object(_)) = v.get("gate") {
+            st.gate = Some(GateCal {
+                mu: g.get("mu").and_then(Value::as_f64).unwrap_or(0.0),
+                beta: g.get("beta").and_then(Value::as_f64).unwrap_or(0.0),
+                live: g.get("live").and_then(Value::as_u64).unwrap_or(0) as usize,
+                at: str_of(g, "at"),
+            });
+        }
         st
+    }
+
+    /// Record that a memory was shown, keeping the newest `SHOWN_CAP` times.
+    pub fn mark_shown(&mut self, id: &str, at: &str) {
+        let times = self.shown.entry(id.to_string()).or_default();
+        times.push(at.to_string());
+        if times.len() > SHOWN_CAP {
+            let drop = times.len() - SHOWN_CAP;
+            times.drain(..drop);
+        }
+    }
+
+    /// Fold one outcome into a memory's usefulness counts.
+    pub fn verdict(&mut self, id: &str, v: Verdict) {
+        let ab = self.useful.entry(id.to_string()).or_insert((1.0, 1.0));
+        match v {
+            Verdict::Helped => ab.0 += 1.0,
+            Verdict::Wrong => ab.1 += 1.0,
+            Verdict::Ignored => ab.1 += 0.25,
+        }
     }
 
     fn to_value(&self) -> Value {
@@ -85,11 +237,79 @@ impl State {
                 .collect();
             seen.insert(sid.clone(), Value::Object(m));
         }
-        crate::pyjson::obj([
+        let strs = |m: &BTreeMap<String, String>| {
+            Value::Object(
+                m.iter()
+                    .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+                    .collect(),
+            )
+        };
+        let shown: Map<String, Value> = self
+            .shown
+            .iter()
+            .map(|(k, ts)| {
+                let a = ts.iter().map(|t| Value::String(t.clone())).collect();
+                (k.clone(), Value::Array(a))
+            })
+            .collect();
+        let useful: Map<String, Value> = self
+            .useful
+            .iter()
+            .map(|(k, (a, b))| (k.clone(), Value::from(vec![*a, *b])))
+            .collect();
+        let digests: Map<String, Value> = self
+            .digests
+            .iter()
+            .map(|(k, d)| {
+                let v = crate::pyjson::obj([
+                    ("transcript", Value::String(d.transcript.clone())),
+                    ("offset", Value::from(d.offset)),
+                    ("agent", Value::String(d.agent.clone())),
+                    ("tools", Value::from(d.tools)),
+                    ("edits", Value::from(d.edits)),
+                    ("failures", Value::from(d.failures)),
+                    ("updated", Value::String(d.updated.clone())),
+                ]);
+                (k.clone(), v)
+            })
+            .collect();
+        let conflicts: Vec<Value> = self
+            .conflicts
+            .iter()
+            .map(|c| {
+                crate::pyjson::obj([
+                    (
+                        "ids",
+                        Value::Array(c.ids.iter().map(|i| Value::String(i.clone())).collect()),
+                    ),
+                    ("note", Value::String(c.note.clone())),
+                    ("at", Value::String(c.at.clone())),
+                ])
+            })
+            .collect();
+        let mut pairs = vec![
             ("torsyn_state", Value::from(1)),
             ("usage", Value::Object(usage)),
             ("seen", Value::Object(seen)),
-        ])
+            ("verified", strs(&self.verified)),
+            ("origin", strs(&self.origin)),
+            ("shown", Value::Object(shown)),
+            ("useful", Value::Object(useful)),
+            ("digests", Value::Object(digests)),
+            ("conflicts", Value::Array(conflicts)),
+        ];
+        if let Some(g) = &self.gate {
+            pairs.push((
+                "gate",
+                crate::pyjson::obj([
+                    ("mu", Value::from(g.mu)),
+                    ("beta", Value::from(g.beta)),
+                    ("live", Value::from(g.live as u64)),
+                    ("at", Value::String(g.at.clone())),
+                ]),
+            ));
+        }
+        crate::pyjson::obj(pairs)
     }
 }
 
@@ -181,5 +401,98 @@ impl Store {
                 })
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("torsyn-state-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn state_round_trips_new_fields() {
+        let dir = tmp("roundtrip");
+        let store = Store::new(&dir);
+        let mut st = State::default();
+        st.verified
+            .insert("a".into(), "2026-12-08T10:00:00Z".into());
+        st.origin.insert("a".into(), "sess-1".into());
+        st.shown
+            .insert("a".into(), vec!["2026-12-08T10:00:00Z".into()]);
+        st.useful.insert("a".into(), (2.0, 1.25));
+        st.digests.insert(
+            "sess-1".into(),
+            Digest {
+                transcript: "t.jsonl".into(),
+                offset: 42,
+                agent: "claude".into(),
+                tools: 9,
+                edits: 3,
+                failures: 1,
+                updated: "2026-12-08T10:00:00Z".into(),
+            },
+        );
+        st.conflicts.push(Conflict {
+            ids: vec!["a".into(), "b".into()],
+            note: "disagree".into(),
+            at: "2026-12-08T10:00:00Z".into(),
+        });
+        st.gate = Some(GateCal {
+            mu: 0.5,
+            beta: 3.0,
+            live: 120,
+            at: "2026-12-08T10:00:00Z".into(),
+        });
+        let want = st.clone();
+        store.update(|s| *s = st).unwrap();
+        assert_eq!(store.load(), want);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn old_state_file_loads() {
+        let dir = tmp("old");
+        let store = Store::new(&dir);
+        fs::write(
+            store.state_path(),
+            r#"{"torsyn_state":1,"usage":{"r":{"last_used":"x","hits":2}},"seen":{"s":{"r":"t"}}}"#,
+        )
+        .unwrap();
+        let st = store.load();
+        assert_eq!(st.usage["r"], ("x".to_string(), 2));
+        assert_eq!(st.seen["s"]["r"], "t");
+        assert!(st.verified.is_empty() && st.origin.is_empty() && st.shown.is_empty());
+        assert!(st.useful.is_empty() && st.digests.is_empty() && st.conflicts.is_empty());
+        assert_eq!(st.gate, None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn shown_is_capped_at_50() {
+        let mut st = State::default();
+        for i in 0..60 {
+            st.mark_shown("a", &format!("t{i:02}"));
+        }
+        let v = &st.shown["a"];
+        assert_eq!(v.len(), 50);
+        assert_eq!(v.first().unwrap(), "t10");
+        assert_eq!(v.last().unwrap(), "t59");
+    }
+
+    #[test]
+    fn verdict_updates_beta() {
+        let mut st = State::default();
+        st.verdict("a", Verdict::Helped);
+        assert_eq!(st.useful["a"], (2.0, 1.0));
+        st.verdict("a", Verdict::Wrong);
+        assert_eq!(st.useful["a"], (2.0, 2.0));
+        st.verdict("a", Verdict::Ignored);
+        assert_eq!(st.useful["a"], (2.0, 2.25));
     }
 }
