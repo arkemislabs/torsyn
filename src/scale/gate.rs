@@ -49,12 +49,36 @@ pub fn fit(samples: &[f64]) -> Option<Gumbel> {
     })
 }
 
-/// Upper ends of the query-length buckets, in distinct query tokens: [1–2], [3–5], [6–10], [11+].
-/// A longer query collects more BM25 terms, so its top score under the null runs higher: each length
-/// gets its own null.
-pub const BUCKETS: [usize; 4] = [2, 5, 10, usize::MAX];
-/// Pseudo-queries per bucket (4 × 50 = 200 searches per calibration).
-const PER_BUCKET: usize = 50;
+/// Upper ends of the query-length buckets, in distinct query tokens: [1–2], [3–5], [6–10], [11–20],
+/// [21–40]. A longer query collects more BM25 terms, so its top score under the null runs higher:
+/// each length gets its own null. A longer query is gated on its `MAX_GATE_TOKENS` most specific
+/// tokens (`gate_tokens`), so every query the gate sees has a calibrated length.
+pub const BUCKETS: [usize; 5] = [2, 5, 10, 20, 40];
+/// Most distinct tokens the gate scores a query on.
+pub const MAX_GATE_TOKENS: usize = 40;
+/// Pseudo-queries per bucket (5 × 60 = 300 searches per calibration).
+const PER_BUCKET: usize = 60;
+
+/// The distinct tokens of a query that the gate scores, in first-seen order; past
+/// `MAX_GATE_TOKENS` only the highest-idf ones (ties by token), so a long prompt is judged on its
+/// most specific words and stays within the calibrated lengths.
+pub fn gate_tokens(idx: &Index, query_tokens: &[String]) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut toks: Vec<String> = query_tokens
+        .iter()
+        .filter(|t| seen.insert(t.as_str()))
+        .cloned()
+        .collect();
+    if toks.len() > MAX_GATE_TOKENS {
+        toks.sort_by(|a, b| {
+            idx.term_idf(b)
+                .total_cmp(&idx.term_idf(a))
+                .then_with(|| a.cmp(b))
+        });
+        toks.truncate(MAX_GATE_TOKENS);
+    }
+    toks
+}
 
 /// Distinct tokens of a query: what picks its bucket.
 pub fn query_len(query_tokens: &[String]) -> usize {
@@ -71,7 +95,7 @@ fn bucket_of(query_len: usize) -> usize {
 /// One Gumbel null per query-length bucket that had enough samples to fit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Calibration {
-    /// (upper end of the bucket in distinct tokens, usize::MAX for the last; its fit), ascending
+    /// (upper end of the bucket in distinct tokens; its fit), ascending
     pub buckets: Vec<(usize, Gumbel)>,
 }
 
@@ -92,10 +116,10 @@ impl Calibration {
 
 /// Fit the null for the hot set, one Gumbel per length bucket. The null is a query nobody wrote for
 /// any item: distinct words drawn at random, by frequency, from the hot set's own word distribution
-/// (token counts over every hot item's requirement and rationale). Each bucket gets 50 such queries,
-/// sized uniformly within the bucket (the last bucket up to the longest hot item's distinct-token
-/// count); the samples are their top BM25 scores over the hot set (0 when nothing matches). At most
-/// 200 searches in all. `None` when no bucket fits.
+/// (token counts over every hot item's requirement and rationale). Each bucket gets 60 such queries,
+/// sized uniformly within the bucket (fewer words when the vocabulary is smaller); the samples are
+/// their top BM25 scores over the hot set (0 when nothing matches). At most 300 searches in all.
+/// `None` when no bucket fits.
 pub fn calibrate(idx: &Index, hot_ids: &[usize], rng: &mut XorShift) -> Option<Calibration> {
     let hot: HashSet<usize> = hot_ids
         .iter()
@@ -108,12 +132,9 @@ pub fn calibrate(idx: &Index, hot_ids: &[usize], rng: &mut XorShift) -> Option<C
     let mut words: Vec<String> = Vec::new();
     let mut counts: Vec<f64> = Vec::new();
     let mut pos: HashMap<String, usize> = HashMap::new();
-    let mut longest = 0;
     for &i in &ids {
         let rule = &idx.rules[i];
-        let toks = tokenize(&format!("{} {}", rule.requirement, rule.rationale));
-        longest = longest.max(query_len(&toks));
-        for t in toks {
+        for t in tokenize(&format!("{} {}", rule.requirement, rule.rationale)) {
             match pos.get(&t) {
                 Some(&p) => counts[p] += 1.0,
                 None => {
@@ -139,7 +160,7 @@ pub fn calibrate(idx: &Index, hot_ids: &[usize], rng: &mut XorShift) -> Option<C
     let mut buckets = Vec::new();
     let mut lo = 1;
     for max in BUCKETS {
-        let hi = max.min(longest).min(words.len());
+        let hi = max.min(words.len());
         if hi < lo {
             break;
         }
@@ -304,14 +325,14 @@ mod tests {
     }
 
     /// Irrelevant queries: words from the library's own distribution, no item written for them.
-    const QUERY_SETS: [(usize, usize); 3] = [(10, 30), (2, 4), (5, 8)];
+    const QUERY_SETS: [(usize, usize); 5] = [(10, 30), (2, 4), (5, 8), (40, 60), (80, 120)];
 
     struct Sized {
         n: usize,
         idx: Index,
         cal: Calibration,
-        /// top score of every query, per `QUERY_SETS` entry
-        tops: Vec<Vec<f64>>,
+        /// (gate length, top score over its gate tokens) of every query, per `QUERY_SETS` entry
+        tops: Vec<Vec<(usize, f64)>>,
     }
 
     struct Fixture {
@@ -343,7 +364,7 @@ mod tests {
             let (cal, tops) = std::thread::scope(|sc| {
                 let tops: Vec<_> = queries
                     .iter()
-                    .map(|set| sc.spawn(|| set.iter().map(|q| top(&idx, q)).collect()))
+                    .map(|set| sc.spawn(|| set.iter().map(|q| gated(&idx, q)).collect()))
                     .collect();
                 let cal = calibrate(&idx, &hot, &mut XorShift::new(n as u64)).expect("calibrated");
                 (cal, tops.into_iter().map(|h| h.join().unwrap()).collect())
@@ -364,18 +385,24 @@ mod tests {
         F.get_or_init(|| fixture(&[1_000, 3_000]))
     }
 
+    /// What the gate sees of a query: its gate tokens' count and their top score.
+    fn gated(idx: &Index, q: &[String]) -> (usize, f64) {
+        let g = gate_tokens(idx, q);
+        (query_len(&g), top(idx, &g))
+    }
+
     fn passes(s: &Sized, q: &[String]) -> bool {
-        s.cal.p_value(query_len(q), top(&s.idx, q)).expect("a fit") < GATE_P
+        let (len, x) = gated(&s.idx, q);
+        s.cal.p_value(len, x).expect("a fit") < GATE_P
     }
 
     /// The gate lets through at most 2% (4 of 200) of query set `set` at every library size.
     fn assert_gate_holds(f: &Fixture, set: usize) {
         let (lo, hi) = QUERY_SETS[set];
         for s in &f.sizes {
-            let passed = f.queries[set]
+            let passed = s.tops[set]
                 .iter()
-                .zip(&s.tops[set])
-                .filter(|(q, x)| s.cal.p_value(query_len(q), **x).expect("a fit") < GATE_P)
+                .filter(|(len, x)| s.cal.p_value(*len, *x).expect("a fit") < GATE_P)
                 .count();
             eprintln!(
                 "n={} queries of {lo}-{hi} words: gate passes {passed}/200",
@@ -392,7 +419,11 @@ mod tests {
     /// A fixed raw-score threshold (the one 5% of the 10-30 word queries beat at the smallest size)
     /// lets in at least twice as many at the largest.
     fn assert_raw_threshold_grows(f: &Fixture) {
-        let tops: Vec<&Vec<f64>> = f.sizes.iter().map(|s| &s.tops[0]).collect();
+        let tops: Vec<Vec<f64>> = f
+            .sizes
+            .iter()
+            .map(|s| s.tops[0].iter().map(|t| t.1).collect())
+            .collect();
         let mut sorted = tops[0].clone();
         sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let threshold = sorted[189];
@@ -422,6 +453,36 @@ mod tests {
         let f = small();
         assert_gate_holds(f, 1);
         assert_gate_holds(f, 2);
+    }
+
+    /// Prompts longer than any item (40-60 and 80-120 words) are gated on their 40 most specific
+    /// words, inside the calibrated lengths.
+    #[test]
+    fn long_irrelevant_queries_stay_rare() {
+        let f = small();
+        assert_gate_holds(f, 3);
+        assert_gate_holds(f, 4);
+    }
+
+    #[test]
+    fn gate_tokens_keep_the_most_specific_forty() {
+        let s = &small().sizes[0];
+        let long = &small().queries[4][0];
+        let g = gate_tokens(&s.idx, long);
+        assert!(query_len(long) > MAX_GATE_TOKENS);
+        assert_eq!(g.len(), MAX_GATE_TOKENS);
+        let kept_min = g
+            .iter()
+            .map(|t| s.idx.term_idf(t))
+            .fold(f64::INFINITY, f64::min);
+        for t in long.iter().filter(|t| !g.contains(t)) {
+            assert!(
+                s.idx.term_idf(t) <= kept_min,
+                "{t} dropped but more specific"
+            );
+        }
+        let short = &small().queries[0][0];
+        assert_eq!(gate_tokens(&s.idx, short).len(), query_len(short));
     }
 
     #[test]

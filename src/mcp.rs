@@ -420,7 +420,9 @@ impl Server {
             seed: None,
         };
         let mut mem = Memory::new(root.as_deref());
-        let found = mem.retrieve_k(&lib, &query, &opts, k as usize);
+        // all=true lifts k: the character budget alone limits what is shown
+        let cap = if all { usize::MAX } else { k as usize };
+        let found = mem.retrieve_k(&lib, &query, &opts, cap);
         let hits = found.hits;
         if hits.is_empty() && found.hidden == 0 {
             return Ok((

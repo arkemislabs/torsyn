@@ -537,7 +537,7 @@ fn calibration_of(g: &GateCal) -> Calibration {
     }
 }
 
-/// A stored calibration is reused while the searched count stays within 10% of the one it was fit on.
+/// A stored calibration is reused while the live count stays within 10% of the one it was fit on.
 fn calibration_fresh(g: &GateCal, live: usize) -> bool {
     g.live > 0 && g.live.abs_diff(live) * 10 < g.live
 }
@@ -782,49 +782,74 @@ impl Memory {
         if matches.is_empty() {
             return Retrieved::default();
         }
-        // 3. gate
+        // 3. gate; `weaker` counts the matches the gate or the relative cut held back
         let mut new_cal: Option<GateCal> = None;
+        let mut weaker = 0;
         let direct: Vec<Hit> = if opts.gate {
             let searched = hot.as_ref().map_or(idx.rules.len(), HashSet::len);
+            let live = idx.rules.len();
             let cal = if searched < GATE_MIN_ITEMS {
                 None
             } else {
-                match st.gate.as_ref().filter(|g| calibration_fresh(g, searched)) {
+                match st.gate.as_ref().filter(|g| calibration_fresh(g, live)) {
                     Some(g) => Some(calibration_of(g)),
                     None => {
-                        let ids: Vec<usize> = (0..idx.rules.len()).filter(|i| in_hot(*i)).collect();
+                        let ids: Vec<usize> = (0..live).filter(|i| in_hot(*i)).collect();
                         // seeded by the count so a calibration is reproducible
-                        let mut rng = XorShift::new(opts.seed.unwrap_or(searched as u64));
+                        let mut rng = XorShift::new(opts.seed.unwrap_or(live as u64));
                         let fit = gate::calibrate(idx, &ids, &mut rng);
                         new_cal = Some(GateCal {
                             buckets: fit.as_ref().map_or(Vec::new(), |c| {
                                 c.buckets.iter().map(|(m, g)| (*m, g.mu, g.beta)).collect()
                             }),
-                            live: searched,
+                            live,
                             at: now_iso(),
                         });
                         fit
                     }
                 }
             };
-            let qlen = gate::query_len(&tokens);
+            // the significance gate scores a long query on its most specific words
+            let gate_toks = gate::gate_tokens(idx, &tokens);
+            let qlen = gate::query_len(&gate_toks);
+            let gate_score: HashMap<usize, f64> = match &cal {
+                None => HashMap::new(),
+                Some(_) if gate_toks.len() == gate::query_len(&tokens) => {
+                    matches.iter().map(|m| (m.0, m.1)).collect()
+                }
+                Some(_) => idx
+                    .search(&gate_toks)
+                    .into_iter()
+                    .map(|m| (m.0, m.1))
+                    .collect(),
+            };
+            let significant = |i: usize| {
+                cal.as_ref()
+                    .zip(gate_score.get(&i))
+                    .and_then(|(c, x)| c.p_value(qlen, *x))
+                    .is_some_and(|p| p < gate::GATE_P)
+            };
             // a hit passes the lexical gate or, when a fit exists, the significance gate
             let lexical: HashSet<usize> = Self::lexical(idx, &tokens, &matches, min_match)
                 .into_iter()
                 .map(|c| c.0)
                 .collect();
-            let significant = |score: f64| {
-                cal.as_ref()
-                    .and_then(|c| c.p_value(qlen, score))
-                    .is_some_and(|p| p < gate::GATE_P)
-            };
             let passed: Vec<Cand> = matches
                 .iter()
-                .filter(|m| lexical.contains(&m.0) || significant(m.1))
+                .filter(|m| lexical.contains(&m.0) || significant(m.0))
                 .map(|m| (m.0, m.1, m.2, "lexical".to_string()))
                 .collect();
+            weaker += matches.len() - passed.len();
             let passed = Self::filter(&st, idx, passed, opts.session_id.as_deref(), exclude);
-            Self::rank(idx, &usage, passed, k)
+            // `rank`, with the relative cut counted
+            let scored = Self::score(idx, &usage, passed);
+            let before = scored.len();
+            let kept: Vec<Hit> = scored
+                .into_iter()
+                .filter(|h| h.relevance >= RELATIVE_CUT)
+                .collect();
+            weaker += before - kept.len();
+            kept.into_iter().take(k).collect()
         } else {
             let all: Vec<Cand> = matches
                 .iter()
@@ -833,6 +858,7 @@ impl Memory {
             let all = Self::filter(&st, idx, all, opts.session_id.as_deref(), exclude);
             Self::score(idx, &usage, all).into_iter().take(k).collect()
         };
+        let n_direct = direct.len();
         // 4. Personalized PageRank from the passing hits
         let mut hits = direct;
         if !hits.is_empty() && hits.len() < k {
@@ -844,8 +870,9 @@ impl Memory {
         // 5-6. Thompson-weighted, budgeted selection; the order shown stays the ranked order
         let mut rng = XorShift::new(opts.seed.unwrap_or_else(time_seed));
         let hits = Self::choose(lib, &st, &tokens, hits, opts.budget_chars, &mut rng);
+        // hidden: held back by the gate or by the budget (not by `k` or the session filter)
         let shown_direct = hits.iter().filter(|h| h.why != LINKED).count();
-        let hidden = matches.len() - shown_direct.min(matches.len());
+        let hidden = weaker + (n_direct - shown_direct);
         self.finish(&hits, new_cal);
         Retrieved { hits, hidden }
     }

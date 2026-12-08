@@ -377,6 +377,70 @@ fn search_reports_hidden_count() {
     assert!(!text.contains("hidden"), "{text}");
 }
 
+/// Lines that are memories (not the hidden note) and the hidden count, from torsyn_search output.
+fn shown_and_hidden(text: &str) -> (usize, usize) {
+    let shown = text.lines().filter(|l| l.starts_with("- ")).count();
+    let hidden = text
+        .lines()
+        .find(|l| l.contains("hidden; pass all=true"))
+        .map(|l| l.split(' ').next().unwrap().parse().unwrap())
+        .unwrap_or(0);
+    (shown, hidden)
+}
+
+#[test]
+fn hidden_counts_only_the_gate_and_all_lifts_k() {
+    let e = env();
+    let project = e.project();
+    let mut lib = Library::load(&project).unwrap();
+    // twelve equally strong matches and three weak ones
+    let topics = [
+        "api",
+        "billing",
+        "search",
+        "auth",
+        "mailer",
+        "worker",
+        "reports",
+        "uploads",
+        "metrics",
+        "gateway",
+        "scheduler",
+        "frontend",
+    ];
+    for (i, topic) in topics.iter().enumerate() {
+        let mut r = rule(
+            &format!("r_dock{i:02}"),
+            &format!("Docker compose cache for the {topic} service build"),
+        );
+        r.keywords = vec!["docker compose".into()];
+        lib.add(r);
+    }
+    for (i, place) in ["Lisbon", "Osaka", "Denver"].iter().enumerate() {
+        lib.add(rule(
+            &format!("r_weak{i}"),
+            &format!("Servers and laptops in the {place} office also run docker sometimes, among many other things"),
+        ));
+    }
+    lib.save().unwrap();
+    let s = Server::new(Some(project));
+    let q = "docker compose cache build";
+    // k cuts the strong matches to 2: those are not "weaker", so only the weak ones count as hidden
+    let (text, err) = call(&s, "torsyn_search", json!({"query": q, "k": 2}));
+    let (shown, hidden) = shown_and_hidden(&text);
+    assert!(!err && shown == 2, "{text}");
+    assert!((1..=3).contains(&hidden), "{text}");
+    // all=true lifts k (budget-limited) and shows at least the hidden ones more
+    let (text, err) = call(
+        &s,
+        "torsyn_search",
+        json!({"query": q, "k": 2, "all": true}),
+    );
+    let (all_shown, _) = shown_and_hidden(&text);
+    assert!(!err && all_shown >= shown + hidden, "{text}");
+    assert_eq!(all_shown, 15, "{text}");
+}
+
 #[test]
 fn outside_any_project_lessons_are_personal() {
     let e = env();
