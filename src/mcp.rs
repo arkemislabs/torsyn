@@ -418,6 +418,7 @@ impl Server {
             gate: !all,
             session_id: None,
             seed: None,
+            record: true,
         };
         let mut mem = Memory::new(root.as_deref());
         // all=true lifts k: the character budget alone limits what is shown

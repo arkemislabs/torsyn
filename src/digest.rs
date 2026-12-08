@@ -252,6 +252,8 @@ pub fn episode(root: &Path, session: Option<&str>, chars: usize) -> Result<Optio
         gate: false,
         session_id: None,
         seed: Some(1),
+        // nobody saw these candidates: no shown marks
+        record: false,
     };
     let hits = mem.retrieve_k(&lib, &text, &opts, CANDIDATES).hits;
     let mut subjects: Vec<&Rule> = Vec::new();

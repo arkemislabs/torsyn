@@ -476,6 +476,7 @@ fn opts(gate: bool) -> RetrieveOpts {
         gate,
         session_id: None,
         seed: Some(7),
+        record: true,
     }
 }
 

@@ -255,3 +255,33 @@ fn secrets_are_redacted_before_cutting() {
         assert!(!ep.text.contains(frag), "{frag} leaked: {}", ep.text);
     }
 }
+
+#[test]
+fn candidates_are_not_marked_shown() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    lib.add(Rule::new(
+        "mem-aaa",
+        "Always run the sync migration before starting the retry worker",
+    ));
+    lib.save().unwrap();
+    let t = p.join("t.jsonl");
+    std::fs::write(
+        &t,
+        user_line("start the retry worker after the sync migration"),
+    )
+    .unwrap();
+    register(&p, "s1", &t, "2026-01-01T00:00:00Z");
+    let store = Store::new(&p.join(".torsyn"));
+    let before = store.load();
+    let ep = episode(&p, None, DIGEST_CHARS).unwrap().unwrap();
+    assert!(
+        ep.candidates.iter().any(|c| c.starts_with("mem-aaa")),
+        "{:?}",
+        ep.candidates
+    );
+    let after = store.load();
+    assert_eq!(after.shown, before.shown);
+    assert!(!after.shown.contains_key("mem-aaa"));
+}

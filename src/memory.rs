@@ -503,6 +503,8 @@ pub struct RetrieveOpts {
     pub session_id: Option<String>,
     /// fixes the random draws (calibration and Thompson sampling)
     pub seed: Option<u64>,
+    /// record the hits as shown (and a fresh gate calibration); false writes no state
+    pub record: bool,
 }
 
 /// What a retrieval found: the hits to show and how many direct matches were held back.
@@ -723,6 +725,7 @@ impl Memory {
             gate: true,
             session_id: session_id.map(str::to_string),
             seed: None,
+            record: true,
         };
         self.pipeline(lib, query, &opts, k, exclude, min_match).hits
     }
@@ -734,7 +737,7 @@ impl Memory {
     /// Personalized PageRank from the passing hits, weighted by relevance, adding up to
     /// `MAX_NEIGHBOURS` linked neighbours ranked by p/degree -> weight x a Thompson draw of
     /// usefulness -> budgeted selection. Hits come back best first, neighbours after the direct hits;
-    /// each is recorded as shown in local state.
+    /// each is recorded as shown in local state (unless `record` is false).
     /// The lexical fallback can let common-word queries through at scale; only the significance gate
     /// keeps a fixed false-hit rate.
     pub fn retrieve(&mut self, lib: &Library, query: &str, opts: &RetrieveOpts) -> Retrieved {
@@ -873,7 +876,9 @@ impl Memory {
         // hidden: held back by the gate or by the budget (not by `k` or the session filter)
         let shown_direct = hits.iter().filter(|h| h.why != LINKED).count();
         let hidden = weaker + (n_direct - shown_direct);
-        self.finish(&hits, new_cal);
+        if opts.record {
+            self.finish(&hits, new_cal);
+        }
         Retrieved { hits, hidden }
     }
 
