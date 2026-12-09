@@ -1076,7 +1076,6 @@ impl Memory {
                 present.contains(id)
                     && (!ids.contains(id) || hot.as_ref().is_some_and(|h| !h.contains(id)))
             };
-            st.conflicts.retain(|c| !c.ids.iter().any(|id| closed(id)));
             let stale: HashSet<String> = st
                 .usage
                 .keys()
@@ -1092,6 +1091,9 @@ impl Memory {
                 })
                 .cloned()
                 .collect();
+            // a conflict naming a memory gone that long closes with the rest of its state
+            st.conflicts
+                .retain(|c| !c.ids.iter().any(|id| closed(id) || stale.contains(id)));
             st.prune(|id| (present.contains(id) && !ids.contains(id)) || stale.contains(id));
         })
     }

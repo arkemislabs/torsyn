@@ -394,6 +394,16 @@ fn session_start_prunes_state_of_ids_no_longer_live() {
                 st.origin.insert(id.into(), "old".into());
                 st.useful.insert(id.into(), (2.0, 1.0));
             }
+            st.conflicts.push(torsyn::state::Conflict {
+                ids: vec!["keep".into(), "ancient".into()],
+                note: "long gone".into(),
+                at: String::new(),
+            });
+            st.conflicts.push(torsyn::state::Conflict {
+                ids: vec!["keep".into(), "elsewhere".into()],
+                note: "on another branch".into(),
+                at: String::new(),
+            });
             st.seen.entry("other".into()).or_default().extend([
                 ("keep".to_string(), recent.clone()),
                 ("gone".to_string(), recent.clone()),
@@ -413,6 +423,8 @@ fn session_start_prunes_state_of_ids_no_longer_live() {
     ] {
         assert_eq!(m, ["elsewhere", "keep"]);
     }
+    let notes: Vec<&str> = st.conflicts.iter().map(|c| c.note.as_str()).collect();
+    assert_eq!(notes, ["on another branch"]);
 }
 
 #[test]
