@@ -700,7 +700,7 @@ pub fn session_start(payload: &Value, root: Option<&Path>) -> Result<Option<Valu
     } else {
         // the newest open conflicts, in what the budget has left
         let mut used: usize = lines.iter().map(|l| pytext::len(l) + 1).sum();
-        for line in areamap::conflict_lines(&st) {
+        for line in areamap::conflict_lines(&lib, &st) {
             let cost = pytext::len(&line) + 1;
             if used + cost <= budget {
                 lines.push(line);

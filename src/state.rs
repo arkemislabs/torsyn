@@ -223,10 +223,10 @@ impl State {
         }
     }
 
-    /// Keep only what is about the memories in `live`: usage, seen marks, verification times, origins,
-    /// shown times and usefulness counts of any other id are dropped.
-    pub fn prune(&mut self, live: &std::collections::HashSet<&str>) {
-        let keep = |id: &String| live.contains(id.as_str());
+    /// Drop what is known about each id `drop` says yes to: its usage, seen marks, verification time,
+    /// origin, shown times and usefulness counts.
+    pub fn prune(&mut self, drop: impl Fn(&str) -> bool) {
+        let keep = |id: &String| !drop(id.as_str());
         self.usage.retain(|id, _| keep(id));
         self.verified.retain(|id, _| keep(id));
         self.origin.retain(|id, _| keep(id));
@@ -236,6 +236,28 @@ impl State {
             marks.retain(|id, _| keep(id));
         }
         self.seen.retain(|_, marks| !marks.is_empty());
+    }
+
+    /// The newest time this state records for `id` (last used, verified, shown or seen), if any.
+    pub fn last_touch(&self, id: &str) -> Option<crate::timeutil::Time> {
+        let used = self.usage.get(id).map(|u| u.0.as_str());
+        let verified = self.verified.get(id).map(String::as_str);
+        let shown = self
+            .shown
+            .get(id)
+            .and_then(|t| t.last())
+            .map(String::as_str);
+        let seen = self
+            .seen
+            .values()
+            .filter_map(|m| m.get(id))
+            .map(String::as_str);
+        used.into_iter()
+            .chain(verified)
+            .chain(shown)
+            .chain(seen)
+            .filter_map(crate::timeutil::parse_time)
+            .max()
     }
 
     /// Fold one outcome into a memory's usefulness counts.

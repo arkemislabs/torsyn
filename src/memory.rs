@@ -37,6 +37,9 @@ pub const W_USAGE: f64 = 0.15;
 pub const RECENCY_HALF_LIFE_DAYS: f64 = 30.0;
 /// a fact or decision nobody touched for this long may be out of date
 pub const STALE_DAYS: f64 = 180.0;
+/// local state about an id missing from every library is dropped once nothing was recorded for it
+/// in this long (it may only live on another branch until then)
+pub const ABSENT_DAYS: f64 = 180.0;
 /// "recently" in the profile; also how soon "ending soon" is
 pub const RECENT_DAYS: i64 = 14;
 
@@ -1057,17 +1060,39 @@ impl Memory {
         })
     }
 
-    /// Drop local state about memories that are no longer live, and close the conflicts that have a
-    /// member which is no longer live or (past `hot_max` live memories) has fallen into the archive.
+    /// Drop local state about memories the view holds as superseded, retired or expired, and about
+    /// ids missing from the view with nothing recorded for them in `ABSENT_DAYS`. A memory that is
+    /// merely missing (another branch is checked out, its file did not parse) keeps its state. A
+    /// conflict closes when a member the view holds is no longer live or (past `hot_max` live
+    /// memories) has fallen into the archive; missing members leave it open.
     pub fn prune(&self, lib: &Library, hot_max: usize) -> Result<()> {
         let live = lib.live();
         let ids: HashSet<&str> = live.iter().map(|r| r.id.as_str()).collect();
+        let present: HashSet<&str> = lib.rules.iter().map(|r| r.id.as_str()).collect();
+        let now = timeutil::now();
         self.store.update(|st: &mut State| {
-            let hot = (live.len() > hot_max)
-                .then(|| activation::hot_set(lib, st, timeutil::now(), hot_max));
-            let open = |id: &str| ids.contains(id) && hot.as_ref().is_none_or(|h| h.contains(id));
-            st.conflicts.retain(|c| c.ids.iter().all(|id| open(id)));
-            st.prune(&ids);
+            let hot = (live.len() > hot_max).then(|| activation::hot_set(lib, st, now, hot_max));
+            let closed = |id: &str| {
+                present.contains(id)
+                    && (!ids.contains(id) || hot.as_ref().is_some_and(|h| !h.contains(id)))
+            };
+            st.conflicts.retain(|c| !c.ids.iter().any(|id| closed(id)));
+            let stale: HashSet<String> = st
+                .usage
+                .keys()
+                .chain(st.verified.keys())
+                .chain(st.origin.keys())
+                .chain(st.shown.keys())
+                .chain(st.useful.keys())
+                .chain(st.seen.values().flat_map(|m| m.keys()))
+                .filter(|id| !present.contains(id.as_str()))
+                .filter(|id| {
+                    st.last_touch(id)
+                        .is_some_and(|t| timeutil::total_seconds(&now, &t) > ABSENT_DAYS * 86_400.0)
+                })
+                .cloned()
+                .collect();
+            st.prune(|id| (present.contains(id) && !ids.contains(id)) || stale.contains(id));
         })
     }
 

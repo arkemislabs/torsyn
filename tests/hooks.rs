@@ -378,20 +378,26 @@ fn session_start_prunes_state_of_ids_no_longer_live() {
     lib.retire("gone", "", None).unwrap();
     lib.save().unwrap();
     let store = torsyn::state::Store::new(&project.join(".torsyn"));
+    let recent = torsyn::library::now_iso();
     store
         .update(|st| {
-            for id in ["keep", "gone", "never"] {
-                st.usage
-                    .insert(id.into(), ("2026-12-01T00:00:00Z".into(), 3));
-                st.shown
-                    .insert(id.into(), vec!["2026-12-01T00:00:00Z".into()]);
-                st.verified.insert(id.into(), "2026-12-01T00:00:00Z".into());
+            // "elsewhere" is on another branch, touched recently; "ancient" left long ago
+            for (id, ts) in [
+                ("keep", recent.as_str()),
+                ("gone", recent.as_str()),
+                ("elsewhere", recent.as_str()),
+                ("ancient", "2020-01-01T00:00:00Z"),
+            ] {
+                st.usage.insert(id.into(), (ts.into(), 3));
+                st.shown.insert(id.into(), vec![ts.into()]);
+                st.verified.insert(id.into(), ts.into());
                 st.origin.insert(id.into(), "old".into());
                 st.useful.insert(id.into(), (2.0, 1.0));
             }
             st.seen.entry("other".into()).or_default().extend([
-                ("keep".to_string(), torsyn::library::now_iso()),
-                ("gone".to_string(), torsyn::library::now_iso()),
+                ("keep".to_string(), recent.clone()),
+                ("gone".to_string(), recent.clone()),
+                ("elsewhere".to_string(), recent.clone()),
             ]);
         })
         .unwrap();
@@ -405,8 +411,51 @@ fn session_start_prunes_state_of_ids_no_longer_live() {
         st.useful.keys().collect(),
         st.seen["other"].keys().collect(),
     ] {
-        assert_eq!(m, ["keep"]);
+        assert_eq!(m, ["elsewhere", "keep"]);
     }
+}
+
+#[test]
+fn switching_to_a_branch_without_a_memory_keeps_its_state_and_conflict() {
+    let e = env();
+    let p = e.project();
+    let mut lib = Library::load(&p).unwrap();
+    lib.add(rule("r_a", "Deploy on Fridays"));
+    lib.add(rule("r_b", "Never deploy on Fridays"));
+    lib.save().unwrap();
+    let store = torsyn::state::Store::new(&p.join(".torsyn"));
+    let now = torsyn::library::now_iso();
+    store
+        .update(|st| {
+            st.usage.insert("r_b".into(), (now.clone(), 4));
+            st.verified.insert("r_b".into(), now.clone());
+            st.useful.insert("r_b".into(), (5.0, 1.0));
+            st.origin.insert("r_b".into(), "sess".into());
+            st.conflicts.push(torsyn::state::Conflict {
+                ids: vec!["r_a".into(), "r_b".into()],
+                note: "which day?".into(),
+                at: String::new(),
+            })
+        })
+        .unwrap();
+    // an older branch has no r_b: the checked-out library does not hold it
+    let file = Library::load(&p).unwrap().path;
+    let body = std::fs::read(&file).unwrap();
+    let mut older = Library::load(&p).unwrap();
+    older.rules.retain(|r| r.id != "r_b");
+    older.save().unwrap();
+    let text = ctx(hook("session-start", json!({"session_id": "s1"}), &p));
+    assert!(!text.contains("which day?"), "{text}");
+    let st = store.load();
+    assert_eq!(st.usage["r_b"].1, 4);
+    assert!(st.verified.contains_key("r_b") && st.origin.contains_key("r_b"));
+    assert_eq!(st.useful["r_b"], (5.0, 1.0));
+    assert_eq!(st.conflicts.len(), 1);
+    // back on the branch with r_b: nothing was lost
+    std::fs::write(&file, body).unwrap();
+    let text = ctx(hook("session-start", json!({"session_id": "s2"}), &p));
+    assert!(text.contains("which day?"), "{text}");
+    assert_eq!(store.load().usage["r_b"].1, 4);
 }
 
 // ---------------------------------------------------------------- Stop and catch-up

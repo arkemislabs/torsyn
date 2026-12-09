@@ -168,10 +168,16 @@ pub fn conflict_line(c: &Conflict) -> String {
 /// Most open conflicts session start shows.
 pub const CONFLICTS_SHOWN: usize = 3;
 
-/// The lines for the newest `CONFLICTS_SHOWN` open conflicts, newest first.
-pub fn conflict_lines(st: &State) -> Vec<String> {
+/// The lines for the newest `CONFLICTS_SHOWN` open conflicts whose members are all live in `view`,
+/// newest first (a conflict about a memory on another branch waits until it is back).
+pub fn conflict_lines(view: &Library, st: &State) -> Vec<String> {
     st.conflicts
         .iter()
+        .filter(|c| {
+            c.ids
+                .iter()
+                .all(|id| view.get(id).is_some_and(|r| r.live()))
+        })
         .rev()
         .take(CONFLICTS_SHOWN)
         .map(conflict_line)
@@ -287,7 +293,7 @@ pub fn render(view: &Library, st: &State, budget: usize) -> (Vec<String>, usize)
         covered.insert(rest[i].id.as_str());
     }
     // 4. open conflicts, the newest few
-    let text = conflict_lines(st);
+    let text = conflict_lines(view, st);
     out.section(None, &text);
     let omitted = lessons
         .iter()

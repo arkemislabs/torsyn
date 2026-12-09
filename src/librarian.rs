@@ -566,8 +566,11 @@ fn commit(root: &Path, session: &str, mut b: Batch) -> Result<(String, Vec<Strin
         })?;
     }
     if b.dirty {
-        // what was superseded or merged away leaves the state, and closes its conflicts
-        mem.prune(&b.view, mem.hot_max())?;
+        // what was superseded or merged away leaves the state, and closes its conflicts; the
+        // changes are already saved, so a failure here is logged rather than inviting a retry
+        if let Err(e) = mem.prune(&b.view, mem.hot_max()) {
+            crate::hooks::log_error(&mem.dir, "librarian (prune)", &e.qualified());
+        }
     }
     Ok((text, b.created))
 }
